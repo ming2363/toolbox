@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>用户 · 管理后台 · 百宝箱</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+/* 手机端后台子导航 */
+.admin-subnav{margin-bottom:16px}
+
+/* 搜索栏与统计头 */
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--label2);pointer-events:none}
+.search-wrap .input{padding-left:36px;background:var(--bg2);height:40px}
+
+/* 电脑端表格样式 */
+.table-wrap{display:none}
+.u-table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+.u-table th{padding:12px 18px;font-size:13px;font-weight:600;color:var(--label2);border-bottom:.5px solid var(--sep);white-space:nowrap}
+.u-table td{padding:14px 18px;border-bottom:.5px solid var(--sep);vertical-align:middle}
+.u-table tbody tr{cursor:pointer;transition:background .12s}
+.u-table tbody tr:hover{background:rgba(0,0,0,.02)}
+.u-table tbody tr:active{background:var(--press)}
+.u-table tbody tr:last-child td{border-bottom:0}
+
+.u-cell{display:flex;align-items:center;gap:12px}
+.u-cell .name{font-weight:600;color:var(--label)}
+.u-cell .handle{font-size:13px;color:var(--label2)}
+.status-dot{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.status-dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.status-dot.off{color:var(--label2)}
+.status-dot.off::before{background:var(--label3)}
+
+.usage-cell{min-width:170px}
+.usage-cell .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.usage-cell .bar{height:5px}
+
+/* 面板内分段控件行 */
+.field .seg{flex:1;max-width:220px;margin-left:auto}
+.empty-box{padding:36px 16px;text-align:center;color:var(--label2);font-size:15px}
+
+@media (min-width:768px){
+  .admin-subnav{display:none}
+  .table-wrap{display:block}
+  .mobile-list{display:none}
+}
+</style>
+</head>
+<body class="app-toolbox">
+<div class="shell">
+
+  <!-- 侧边栏（admin 页面：用户、AI 网关、应用、返回首页） -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <span class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+        </svg>
+      </span>
+      <span class="sb-text">百宝箱</span>
+    </div>
+    <a class="sb-item on" href="users.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="9" cy="8" r="3.5"/>
+        <path d="M2.5 19.5c1.2-3.1 3.6-4.8 6.5-4.8s5.3 1.7 6.5 4.8" stroke-linecap="round"/>
+        <circle cx="17" cy="9" r="2.5"/>
+        <path d="M18 15c1.8.5 3.2 1.8 4 4" stroke-linecap="round"/>
+      </svg>
+      <span class="sb-text">用户</span>
+    </a>
+    <a class="sb-item" href="ai.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="5" width="14" height="14" rx="3"/>
+        <path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>
+      </svg>
+      <span class="sb-text">AI 网关</span>
+    </a>
+    <a class="sb-item" href="apps.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+        <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+        <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+        <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+      </svg>
+      <span class="sb-text">应用</span>
+    </a>
+    <a class="sb-item sb-foot" href="../index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 18l-6-6 6-6"/>
+      </svg>
+      <span class="sb-text muted">返回首页</span>
+    </a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html">
+        <svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>
+        百宝箱
+      </a>
+      <span class="nb-title">用户</span>
+    </header>
+
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">管理后台</div>
+        <h1>用户</h1>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <!-- 手机端管理后台内部切换 -->
+      <div class="seg admin-subnav">
+        <button type="button" class="on" onclick="location.href='users.html'">用户</button>
+        <button type="button" onclick="location.href='ai.html'">AI 网关</button>
+        <button type="button" onclick="location.href='apps.html'">应用</button>
+      </div>
+
+      <div class="stack">
+        <!-- 搜索框 -->
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+            <input id="searchIn" type="search" class="input" placeholder="搜索昵称或用户名">
+          </div>
+          <span class="muted num" id="countMeta" style="font-size:13px">共 6 位用户</span>
+        </div>
+
+        <!-- 电脑端表格 -->
+        <section class="group table-wrap">
+          <table class="u-table">
+            <thead>
+              <tr>
+                <th>用户</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>今日用量 / 上限</th>
+                <th>注册时间</th>
+                <th style="width:32px"></th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </section>
+
+        <!-- 手机端分组列表 -->
+        <section class="group mobile-list" id="mobileList"></section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="../index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5L12 3l9 7.5"/>
+      <path d="M5.5 9v11h13V9"/>
+    </svg>
+    首页
+  </a>
+  <a href="../me.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="8" r="3.8"/>
+      <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+    </svg>
+    我的
+  </a>
+  <a class="on" href="users.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+      <path d="M8 9.5h8M8 14h5"/>
+    </svg>
+    管理
+  </a>
+</nav>
+
+<!-- 用户编辑面板 -->
+<div class="sheet" id="userSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3 id="sheetTitle">用户设置</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="saveUserBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label>账号</label>
+      <input id="fAccount" type="text" readonly class="muted">
+    </div>
+    <div class="field">
+      <label>角色</label>
+      <div class="seg" id="roleSeg">
+        <button type="button" data-role="user">普通用户</button>
+        <button type="button" data-role="admin">管理员</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="fEnabled">启用</label>
+      <input id="fEnabled" type="checkbox" class="switch" style="margin-left:auto">
+    </div>
+    <div class="field">
+      <label for="fLimit">每日上限</label>
+      <input id="fLimit" type="number" inputmode="numeric" placeholder="默认 100,000">
+      <span class="unit">Token</span>
+    </div>
+    <div class="field">
+      <label>今日用量</label>
+      <input id="fUsed" type="text" readonly class="num muted">
+    </div>
+  </div>
+</div>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 假数据：6 位用户
+var DEFAULT_LIMIT = 100000;
+var users = [
+  { id: 1, nickname: '张明', username: 'zhangming', role: 'admin', enabled: true, used: 18420, limit: null, createdAt: '2026-09-01' },
+  { id: 2, nickname: '林晓', username: 'linxiao', role: 'user', enabled: true, used: 42680, limit: null, createdAt: '2026-09-12' },
+  { id: 3, nickname: '陈思远', username: 'chensiyuan', role: 'user', enabled: true, used: 65100, limit: 150000, createdAt: '2026-10-03' },
+  { id: 4, nickname: '苏婉', username: 'suwan', role: 'user', enabled: true, used: 9340, limit: null, createdAt: '2026-10-19' },
+  { id: 5, nickname: '周子航', username: 'zhouzihang', role: 'user', enabled: true, used: 3120, limit: null, createdAt: '2026-11-05' },
+  { id: 6, nickname: '王芳', username: 'wangfang', role: 'user', enabled: false, used: 0, limit: 50000, createdAt: '2026-09-20' }
+];
+
+var chev = '<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+var currentId = null;
+var currentRole = 'user';
+
+function formatLimit(u) {
+  if (u.role === 'admin' && !u.limit) return '不限';
+  return (u.limit || DEFAULT_LIMIT).toLocaleString();
+}
+
+function getPercent(u) {
+  var cap = u.limit || DEFAULT_LIMIT;
+  return Math.min(100, Math.round(u.used / cap * 100));
+}
+
+function renderUsers() {
+  var q = (document.getElementById('searchIn').value || '').trim().toLowerCase();
+  var list = users.filter(function (u) {
+    return !q || u.nickname.toLowerCase().indexOf(q) > -1 || u.username.toLowerCase().indexOf(q) > -1;
+  });
+
+  document.getElementById('countMeta').textContent = '共 ' + list.length + ' 位用户';
+
+  var tb = document.getElementById('tableBody');
+  var ml = document.getElementById('mobileList');
+
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="empty-box">无匹配用户</td></tr>';
+    ml.innerHTML = '<div class="empty-box">无匹配用户</div>';
+    return;
+  }
+
+  tb.innerHTML = list.map(function (u) {
+    var roleText = u.role === 'admin' ? '管理员' : '普通用户';
+    var stText = u.enabled ? '正常' : '已禁用';
+    var pct = getPercent(u);
+    return '<tr data-id="' + u.id + '">' +
+      '<td><div class="u-cell"><span class="mono">' + u.nickname.charAt(0) + '</span><div><div class="name">' + u.nickname + '</div><div class="handle">@' + u.username + '</div></div></div></td>' +
+      '<td>' + roleText + '</td>' +
+      '<td><span class="status-dot' + (u.enabled ? '' : ' off') + '">' + stText + '</span></td>' +
+      '<td class="usage-cell num"><div class="top"><span>' + u.used.toLocaleString() + '</span><span class="muted">/ ' + formatLimit(u) + '</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%;background:var(--tint)"></i></div></td>' +
+      '<td class="num muted">' + u.createdAt + '</td>' +
+      '<td>' + chev + '</td>' +
+      '</tr>';
+  }).join('');
+
+  ml.innerHTML = list.map(function (u) {
+    var roleTag = u.role === 'admin' ? ' · 管理员' : '';
+    var stTag = u.enabled ? '' : ' · 已禁用';
+    return '<button type="button" class="row inset" data-id="' + u.id + '">' +
+      '<span class="mono">' + u.nickname.charAt(0) + '</span>' +
+      '<span class="body">' +
+        '<span class="title" style="display:block">' + u.nickname + '<span class="muted" style="font-size:13px">' + roleTag + stTag + '</span></span>' +
+        '<span class="sub num" style="display:block">@' + u.username + ' · 注册于 ' + u.createdAt + '</span>' +
+      '</span>' +
+      '<span class="val num" style="font-size:14px">' + u.used.toLocaleString() + ' / ' + formatLimit(u) + '</span>' +
+      chev +
+      '</button>';
+  }).join('');
+
+  document.querySelectorAll('[data-id]').forEach(function (el) {
+    el.onclick = function () { openUserEdit(+el.dataset.id); };
+  });
+}
+
+function setRoleSeg(role) {
+  currentRole = role;
+  document.querySelectorAll('#roleSeg button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.role === role);
+  });
+}
+
+document.querySelectorAll('#roleSeg button').forEach(function (b) {
+  b.onclick = function () { setRoleSeg(b.dataset.role); };
+});
+
+function openUserEdit(id) {
+  var u = users.find(function (x) { return x.id === id; });
+  if (!u) return;
+  currentId = id;
+  document.getElementById('sheetTitle').textContent = u.nickname;
+  document.getElementById('fAccount').value = u.nickname + ' (@' + u.username + ')';
+  setRoleSeg(u.role);
+  document.getElementById('fEnabled').checked = u.enabled;
+  document.getElementById('fLimit').value = u.limit ? u.limit : '';
+  document.getElementById('fUsed').value = u.used.toLocaleString() + ' Token';
+  openSheet('userSheet');
+}
+
+document.getElementById('saveUserBtn').onclick = function () {
+  var u = users.find(function (x) { return x.id === currentId; });
+  if (u) {
+    u.role = currentRole;
+    u.enabled = document.getElementById('fEnabled').checked;
+    var lv = parseInt(document.getElementById('fLimit').value, 10);
+    u.limit = (!isNaN(lv) && lv > 0) ? lv : null;
+    renderUsers();
+  }
+  closeSheet();
+};
+
+document.getElementById('searchIn').oninput = renderUsers;
+renderUsers();
+</script>
+</body>
+</html>

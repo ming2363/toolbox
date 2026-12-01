@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 / 注册 · 百宝箱</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 28px 22px;
+    }
+    .auth-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .auth-brand-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--tb-primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 6px 16px rgba(79, 91, 213, 0.25);
+    }
+    .auth-title {
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .quick-accounts {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border-color);
+    }
+    .quick-title {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-page">
+    <section class="card auth-card">
+      <div class="auth-brand">
+        <div class="auth-brand-icon" aria-hidden="true">🧰</div>
+        <h1 class="auth-title">百宝箱</h1>
+      </div>
+
+      <!-- 登录 / 注册切换标签 -->
+      <div class="tabs-bar" style="margin-bottom: 20px;" role="tablist">
+        <button type="button" class="tab-btn active" id="tab-login" onclick="switchAuthMode('login')">登录</button>
+        <button type="button" class="tab-btn" id="tab-register" onclick="switchAuthMode('register')">注册</button>
+      </div>
+
+      <!-- 登录表单 -->
+      <form id="form-login" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label" for="login-username">用户名</label>
+          <input id="login-username" class="form-control" type="text" value="zm" placeholder="请输入用户名" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">密码</label>
+          <input id="login-password" class="form-control" type="password" value="12345678" placeholder="请输入密码" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 8px;">登录</button>
+      </form>
+
+      <!-- 注册表单（多昵称字段） -->
+      <form id="form-register" onsubmit="handleRegister(event)" style="display: none;">
+        <div class="form-group">
+          <label class="form-label" for="reg-username">用户名</label>
+          <input id="reg-username" class="form-control" type="text" placeholder="3–20 位字母、数字或下划线" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-nickname">昵称</label>
+          <input id="reg-nickname" class="form-control" type="text" placeholder="请输入昵称" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password">密码</label>
+          <input id="reg-password" class="form-control" type="password" placeholder="至少 8 位密码" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 8px;">注册并进入首页</button>
+      </form>
+
+      <!-- 原型快捷切换账号 -->
+      <div class="quick-accounts">
+        <div class="quick-title">原型演示账号</div>
+        <div class="flex-wrap-gap">
+          <button type="button" class="btn btn-sm btn-outline" onclick="quickFill('zm')">张明（管理员）</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="quickFill('lin')">林晓（普通用户）</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="TB.resetState()">重置数据</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/mock.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    // 切换登录 / 注册模式
+    function switchAuthMode(mode) {
+      var isLogin = mode === 'login';
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-register').classList.toggle('active', !isLogin);
+      document.getElementById('form-login').style.display = isLogin ? 'block' : 'none';
+      document.getElementById('form-register').style.display = isLogin ? 'none' : 'block';
+    }
+
+    // 快捷填充预设账号
+    function quickFill(username) {
+      switchAuthMode('login');
+      document.getElementById('login-username').value = username;
+      document.getElementById('login-password').value = '12345678';
+    }
+
+    // 处理登录并跳转首页
+    function handleLogin(e) {
+      e.preventDefault();
+      var username = document.getElementById('login-username').value.trim();
+      var state = TB.getState();
+      var matched = null;
+      for (var i = 0; i < state.users.length; i++) {
+        if (state.users[i].username === username) {
+          matched = state.users[i];
+          break;
+        }
+      }
+      if (matched) {
+        if (matched.status === 'disabled') {
+          TB.toast('该账号已禁用');
+          return;
+        }
+        state.currentUserId = matched.id;
+      } else {
+        var newId = state.users.length + 1;
+        state.users.push({
+          id: newId,
+          username: username || 'user',
+          nickname: username || '新用户',
+          role: 'user',
+          status: 'active',
+          dailyTokenLimit: null,
+          todayTokens: 0,
+          createdAt: TB.getTodayStr()
+        });
+        state.currentUserId = newId;
+      }
+      TB.saveState(state);
+      window.location.href = 'index.html';
+    }
+
+    // 处理注册并跳转首页
+    function handleRegister(e) {
+      e.preventDefault();
+      var username = document.getElementById('reg-username').value.trim();
+      var nickname = document.getElementById('reg-nickname').value.trim();
+      var state = TB.getState();
+      for (var i = 0; i < state.users.length; i++) {
+        if (state.users[i].username === username) {
+          TB.toast('用户名已存在');
+          return;
+        }
+      }
+      var newId = state.users.length + 1;
+      state.users.push({
+        id: newId,
+        username: username,
+        nickname: nickname || username,
+        role: 'user',
+        status: 'active',
+        dailyTokenLimit: null,
+        todayTokens: 0,
+        createdAt: TB.getTodayStr()
+      });
+      state.currentUserId = newId;
+      TB.saveState(state);
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

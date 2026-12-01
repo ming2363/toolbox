@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>登录 · 百宝箱</title>
+<link rel="stylesheet" href="assets/ios.css">
+<style>
+/* 登录页布局：手机端顶部小插画 + 下方 iOS 分组表单；电脑端左 60% 大插画 + 右 40% 白色卡片 */
+.login-shell{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+
+/* 左侧 / 顶部插画区 */
+.login-illus{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 12px;position:relative;overflow:hidden}
+.login-illus .illus-img{width:100%;max-width:240px;height:auto;display:block}
+.login-illus .illus-caption{display:none}
+
+/* 右侧 / 下方表单容器 */
+.login-panel{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:8px 20px calc(28px + env(safe-area-inset-bottom))}
+.login-card{width:100%;max-width:420px;margin:0 auto;display:grid;gap:18px}
+
+/* 卡片头部：副标题百宝箱 + 标题欢迎登录 */
+.card-head{display:flex;flex-direction:column;gap:8px;text-align:center}
+.brand-sub{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;color:var(--brand)}
+.brand-logo{width:26px;height:26px;border-radius:7px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 12px rgba(208,49,45,.22)}
+.brand-logo svg{width:15px;height:15px}
+.card-head h1{font-size:26px;font-weight:700;color:var(--label);letter-spacing:.01em;line-height:1.2}
+
+/* 表单输入（复用 iOS .group + .field） */
+.login-form .field>label{width:80px;color:var(--label);font-weight:500}
+.login-form .field input{text-align:left}
+
+/* 记住登录与切换区 */
+.login-opts{display:flex;align-items:center;justify-content:space-between;padding:0 4px;font-size:14px;color:var(--label2)}
+.remember{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;color:var(--label)}
+.remember input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:5px;border:1.5px solid var(--label3);background:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.remember input:checked{background:var(--brand);border-color:var(--brand)}
+.remember input:checked::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:2px}
+
+.switch-mode{text-align:center;font-size:14px;color:var(--label2);padding-top:2px}
+.switch-mode button{color:var(--tint);font-weight:600;font-size:14px;margin-left:4px}
+.switch-mode button:hover{text-decoration:underline}
+
+/* 底部演示入口 */
+.demo-links{display:flex;justify-content:center;align-items:center;gap:14px;padding-top:6px;border-top:.5px solid var(--sep);font-size:13px;color:var(--label2)}
+.demo-links a{color:var(--tint)}
+.demo-links a:hover{text-decoration:underline}
+.demo-links i{width:1px;height:12px;background:var(--sep)}
+
+/* 平板适配 */
+@media (min-width:768px) and (max-width:1023px){
+  .login-shell{justify-content:center;padding:40px 24px}
+  .login-illus{padding:0 0 20px}
+  .login-illus .illus-img{max-width:300px}
+  .login-panel{flex:0 1 auto;padding:0}
+  .login-card{background:#fff;border-radius:20px;padding:32px 32px 28px;box-shadow:0 12px 36px rgba(0,0,0,.05)}
+  .login-form .group{border:1px solid var(--sep)}
+}
+
+/* 电脑端：左侧 60% 大插画（浅灰到白渐变）+ 右侧 40% 白色卡片 */
+@media (min-width:1024px){
+  .login-shell{display:grid;grid-template-columns:60% 40%;min-height:100vh}
+  .login-illus{background:linear-gradient(135deg,#F0F1F4 0%,#F8F8FA 48%,#FFFFFF 100%);padding:48px 56px;border-right:1px solid var(--sep);justify-content:center;align-items:center}
+  .login-illus .illus-img{max-width:560px;width:88%}
+  .login-illus .illus-caption{display:flex;align-items:center;gap:10px;position:absolute;top:36px;left:44px;font-size:16px;font-weight:700;color:var(--label)}
+  .login-panel{justify-content:center;align-items:center;padding:48px 36px;background:var(--bg)}
+  .login-card{background:#fff;border-radius:20px;padding:40px 36px 32px;box-shadow:0 14px 44px rgba(208,49,45,.07),0 2px 10px rgba(0,0,0,.03);gap:22px}
+  .card-head{text-align:left}
+  .brand-sub{justify-content:flex-start}
+  .card-head h1{font-size:28px}
+  .login-form .group{border:1px solid var(--sep);border-radius:12px}
+  .login-form .field{min-height:52px}
+}
+</style>
+</head>
+<body class="app-toolbox">
+
+<main class="login-shell">
+  <!-- 左侧大插画（电脑占 60%，手机为顶部小插画） -->
+  <section class="login-illus" aria-label="百宝箱插画">
+    <div class="illus-caption">
+      <span class="brand-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+        </svg>
+      </span>
+      <span>百宝箱</span>
+    </div>
+    <img class="illus-img" src="assets/illus/login.svg" alt="百宝箱">
+  </section>
+
+  <!-- 右侧白色卡片（手机为下方分组表单） -->
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="card-head">
+        <div class="brand-sub">
+          <span class="brand-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+              <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+              <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+              <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+            </svg>
+          </span>
+          <span>百宝箱</span>
+        </div>
+        <h1 id="cardTitle">欢迎登录</h1>
+      </div>
+
+      <!-- 分组输入表单 -->
+      <form class="stack login-form" id="authForm" onsubmit="return false">
+        <div class="group">
+          <div class="field">
+            <label for="fUser">用户名</label>
+            <input id="fUser" type="text" value="zhangming" placeholder="3-20 位字母或数字" autocomplete="username">
+          </div>
+          <div class="field hidden" id="rowNick">
+            <label for="fNick">昵称</label>
+            <input id="fNick" type="text" placeholder="你的称呼" autocomplete="nickname">
+          </div>
+          <div class="field">
+            <label for="fPass">密码</label>
+            <input id="fPass" type="password" value="••••••••" placeholder="至少 8 位" autocomplete="current-password">
+          </div>
+          <div class="field hidden" id="rowPass2">
+            <label for="fPass2">确认密码</label>
+            <input id="fPass2" type="password" placeholder="再次输入密码" autocomplete="new-password">
+          </div>
+        </div>
+
+        <div class="login-opts" id="loginOpts">
+          <label class="remember">
+            <input id="fRemember" type="checkbox" checked>
+            <span>记住登录</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-fill btn-block" id="submitBtn">登录</button>
+      </form>
+
+      <!-- 切换登录 / 注册 -->
+      <div class="switch-mode">
+        <span id="switchPrompt">还没有账号？</span><button type="button" id="switchModeBtn">立即注册</button>
+      </div>
+
+      <!-- 底部演示链接 -->
+      <div class="demo-links">
+        <a href="index.html" id="demoAdmin">演示：管理员登录</a>
+        <i></i>
+        <a href="index.html" id="demoUser">演示：普通用户登录</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/ios.js"></script>
+<script>
+// 登录 / 注册模式切换
+var mode = 'login';
+var cardTitle = document.getElementById('cardTitle');
+var rowNick = document.getElementById('rowNick');
+var rowPass2 = document.getElementById('rowPass2');
+var loginOpts = document.getElementById('loginOpts');
+var submitBtn = document.getElementById('submitBtn');
+var switchPrompt = document.getElementById('switchPrompt');
+var switchModeBtn = document.getElementById('switchModeBtn');
+var fUser = document.getElementById('fUser');
+var fPass = document.getElementById('fPass');
+
+function applyMode(nextMode) {
+  mode = nextMode;
+  var isReg = mode === 'register';
+  cardTitle.textContent = isReg ? '注册账号' : '欢迎登录';
+  rowNick.classList.toggle('hidden', !isReg);
+  rowPass2.classList.toggle('hidden', !isReg);
+  loginOpts.classList.toggle('hidden', isReg);
+  submitBtn.textContent = isReg ? '注册' : '登录';
+  switchPrompt.textContent = isReg ? '已有账号？' : '还没有账号？';
+  switchModeBtn.textContent = isReg ? '立即登录' : '立即注册';
+  if (isReg) {
+    fUser.value = '';
+    fPass.value = '';
+  } else if (!fUser.value) {
+    fUser.value = 'zhangming';
+    fPass.value = '••••••••';
+  }
+}
+
+switchModeBtn.onclick = function () {
+  applyMode(mode === 'login' ? 'register' : 'login');
+};
+
+// 记录角色并跳转首页
+function loginAs(role, username, nickname) {
+  try {
+    localStorage.setItem('tb_role', role);
+    localStorage.setItem('tb_username', username || (role === 'admin' ? 'zhangming' : 'linxiao'));
+    localStorage.setItem('tb_nickname', nickname || (role === 'admin' ? '张明' : '林晓'));
+  } catch (e) {}
+  location.href = 'index.html';
+}
+
+document.getElementById('authForm').onsubmit = function (e) {
+  e.preventDefault();
+  var u = (fUser.value || '').trim();
+  if (mode === 'register') {
+    var nick = (document.getElementById('fNick').value || '').trim() || u || '新用户';
+    loginAs('user', u || 'newuser', nick);
+  } else {
+    var isAdm = !u || u === 'zhangming' || u === 'admin';
+    loginAs(isAdm ? 'admin' : 'user', u || 'zhangming', isAdm ? '张明' : u);
+  }
+};
+
+document.getElementById('demoAdmin').onclick = function (e) {
+  e.preventDefault();
+  loginAs('admin', 'zhangming', '张明');
+};
+
+document.getElementById('demoUser').onclick = function (e) {
+  e.preventDefault();
+  loginAs('user', 'linxiao', '林晓');
+};
+</script>
+</body>
+</html>

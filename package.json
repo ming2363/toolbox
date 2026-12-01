@@ -1,0 +1,41 @@
+{
+  "name": "toolbox",
+  "private": true,
+  "browserslist": [
+    "chrome >= 100",
+    "edge >= 100",
+    "firefox >= 100",
+    "safari >= 15",
+    "ios_saf >= 15"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "db:up": "docker compose -f dev/docker-compose.yml up -d",
+    "migrate": "node --env-file=.env scripts/migrate.mjs",
+    "migrate:test": "node --env-file=.env.test scripts/migrate.mjs",
+    "create-admin": "node --env-file=.env --experimental-transform-types --import ./scripts/ts-hooks.mjs scripts/create-admin.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.0.2",
+    "mysql2": "^3.24.4",
+    "next": "16.3.6",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

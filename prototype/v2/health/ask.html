@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>问答 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+/* 电脑端左会话列表 + 右对话区布局 */
+.ask-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.session-panel{display:none}
+
+/* 会话列表项 */
+.sess-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:.5px solid var(--sep)}
+.sess-head h2{font-size:17px;font-weight:700}
+.sess-item{display:flex;flex-direction:column;gap:4px;padding:13px 16px;width:100%;text-align:left;background:var(--bg2);position:relative;transition:background .15s}
+.sess-item+.sess-item::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.sess-item:hover{background:var(--fill)}
+.sess-item.active{background:var(--soft)}
+.sess-item .s-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sess-item .s-title{font-size:15px;font-weight:600;color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess-item.active .s-title{color:var(--tint)}
+.sess-item .s-time{font-size:12px;color:var(--label2);flex:none}
+.sess-item .s-sub{font-size:13px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 顶部大提问框（含按住说话按钮） */
+.ask-bar-wrap{display:grid;gap:12px}
+.ask-box{padding:0 6px 0 14px;gap:8px}
+.ask-box .voice-trigger{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 11px;border-radius:18px;background:var(--fill);color:var(--label);font-size:13px;font-weight:600;flex:none;user-select:none;-webkit-user-select:none;transition:background .15s,color .15s,transform .15s}
+.ask-box .voice-trigger svg{width:16px;height:16px;color:var(--tint);flex:none}
+.ask-box .voice-trigger.holding{background:var(--tint);color:#fff;transform:scale(.96)}
+.ask-box .voice-trigger.holding svg{color:#fff}
+.ask-box .btn{padding:0 16px;font-size:15px;flex:none}
+
+/* 空会话插画与常问问题 */
+.empty-ask{padding:36px 20px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.empty-illus{width:168px;height:126px;display:grid;place-items:center;background:linear-gradient(160deg,#FFF7F8 0%,var(--soft) 100%);border-radius:20px;overflow:hidden}
+.empty-illus img{width:100%;height:100%;object-fit:contain;display:block}
+.empty-ask h2{font-size:20px;font-weight:700}
+.empty-ask p{font-size:14px;color:var(--label2);max-width:400px}
+.empty-hot{width:100%;max-width:560px;margin-top:4px;padding-top:16px;border-top:.5px solid var(--sep);text-align:left}
+.empty-hot .hot-label{font-size:13px;font-weight:600;color:var(--label2);margin-bottom:10px}
+.hot-q-grid{display:flex;flex-wrap:wrap;gap:8px 10px}
+.hot-q-grid button{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:18px;background:var(--bg);border:.5px solid var(--sep);font-size:14px;color:var(--label);text-align:left;transition:border-color .15s,color .15s,background .15s}
+.hot-q-grid button:hover{border-color:var(--tint);color:var(--tint);background:var(--soft)}
+.hot-q-grid button:active{background:var(--press)}
+
+/* 对话消息流 */
+.chat-stream{display:grid;gap:16px}
+.msg-user{display:flex;justify-content:flex-end}
+.msg-user .bubble{max-width:84%;padding:12px 16px;border-radius:18px 18px 4px 18px;background:var(--tint);color:#fff;font-size:15px;line-height:1.5;word-break:break-word}
+
+.msg-ai{background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}
+.tool-step{display:flex;align-items:center;gap:8px;padding:12px 16px 0;font-size:13px;color:var(--label2)}
+.tool-step svg{width:16px;height:16px;flex:none}
+.ai-body{padding:16px;font-size:15px;line-height:1.65;color:var(--label);white-space:pre-line}
+.ai-body b{font-weight:600;color:var(--label)}
+.ai-cursor{display:inline-block;width:7px;height:16px;vertical-align:-3px;background:var(--tint);margin-left:3px;animation:blink .8s infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* 回答末尾「依据」数据来源链接 */
+.ref-foot{padding:12px 16px 14px;border-top:.5px solid var(--sep);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
+.ref-foot .ref-k{color:var(--label2);font-weight:600}
+.ref-link{display:inline-flex;align-items:center;gap:4px;color:var(--tint);font-weight:500;padding:4px 10px;border-radius:12px;background:var(--soft);transition:opacity .15s}
+.ref-link:hover{opacity:.85}
+.ref-link svg{width:12px;height:12px}
+
+/* 对话状态下的快捷追问栏 */
+.inline-hot{padding:10px 4px 0}
+
+@media (max-width:400px){
+  .ask-box{padding-left:12px;gap:6px}
+  .ask-box>svg{display:none}
+  .ask-box .voice-trigger{padding:0 9px;font-size:12px}
+  .ask-box .btn{padding:0 13px;font-size:14px}
+}
+@media (min-width:1024px){
+  .ask-layout{grid-template-columns:280px minmax(0,1fr);gap:24px}
+  .session-panel{display:block;position:sticky;top:64px}
+  .mobile-sess-btn{display:none}
+}
+@media (min-width:1280px){
+  .ask-layout{grid-template-columns:310px minmax(0,1fr)}
+}
+/* 手机：对话进行中，提问框固定在底部（标签栏上方） */
+@media (max-width:767px){
+  .voice-trigger span{display:none}
+  body.chatting .ask-bar-wrap{position:fixed;left:0;right:0;bottom:calc(55px + env(safe-area-inset-bottom));z-index:25;padding:8px 12px;background:rgba(247,247,248,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
+  body.chatting .ask-bar-wrap .ask-box{box-shadow:none}
+  body.chatting .main{padding-bottom:150px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏（5项统一导航） -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item on" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.2"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>百宝箱</a>
+      <span class="nb-title">问答</span>
+      <div class="nb-right">
+        <button type="button" class="icon-btn mobile-sess-btn" id="newChatMobileTop" aria-label="新对话">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" class="icon-btn mobile-sess-btn" data-sheet="sessionSheet" aria-label="会话列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h11"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>问答</h1></div>
+      <div class="actions">
+        <button type="button" class="btn btn-gray btn-sm" id="newChatTopBtn">新对话</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="ask-layout">
+
+        <!-- 电脑端左侧会话列表（≥1024 显示） -->
+        <aside class="session-panel group">
+          <div class="sess-head">
+            <h2>会话列表</h2>
+            <button type="button" class="text-btn" style="padding:0;font-size:14px;font-weight:600" id="newChatSideBtn">+ 新对话</button>
+          </div>
+          <div id="desktopSessionList"></div>
+        </aside>
+
+        <!-- 右侧主区：提问框 + 空状态 / 对话流 -->
+        <div class="stack">
+
+          <!-- 提问框 .ask-box（含按住说话按钮） -->
+          <div class="ask-bar-wrap">
+            <form class="ask-box" id="askForm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input id="askInput" type="text" placeholder="问问健康助手…" autocomplete="off">
+              <button type="button" class="voice-trigger" id="holdVoiceBtn" aria-label="按住说话">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>
+                <span id="holdVoiceTxt">按住说话</span>
+              </button>
+              <button type="submit" class="btn btn-fill">提问</button>
+            </form>
+
+            <!-- 对话进行中也保留常问问题快捷条 -->
+            <div class="hot-q inline-hot hidden" id="inlineHotBar">
+              <span>常问</span>
+              <button type="button" data-q="我最近睡得怎么样">我最近睡得怎么样</button>
+              <button type="button" data-q="按现在的速度多久到 70 公斤">按现在的速度多久到 70 公斤</button>
+              <button type="button" data-q="今天晚饭吃什么合适">今天晚饭吃什么合适</button>
+              <button type="button" data-q="体脂率 24.4% 算高吗">体脂率 24.4% 算高吗</button>
+            </div>
+          </div>
+
+          <!-- 空会话状态：ask.svg 插画 + .hot-q 常问问题 -->
+          <section class="group empty-ask" id="emptyStateBox">
+            <div class="empty-illus">
+              <img src="../assets/illus/ask.svg" alt="健康问答插画">
+            </div>
+            <div>
+              <h2>结合你的健康数据回答</h2>
+            </div>
+            <div class="empty-hot">
+              <div class="hot-label">常问问题</div>
+              <div class="hot-q hot-q-grid">
+                <button type="button" data-q="我最近睡得怎么样">我最近睡得怎么样</button>
+                <button type="button" data-q="按现在的速度多久到 70 公斤">按现在的速度多久到 70 公斤</button>
+                <button type="button" data-q="今天晚饭吃什么合适">今天晚饭吃什么合适</button>
+                <button type="button" data-q="体脂率 24.4% 算高吗">体脂率 24.4% 算高吗</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 消息流容器 -->
+          <div class="chat-stream hidden" id="chatStream"></div>
+
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏（5项统一导航） -->
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a class="on" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<!-- 手机端会话列表面板 -->
+<div class="sheet" id="sessionSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" id="newChatSheetBtn">新对话</button>
+    <h3>会话列表</h3>
+    <button type="button" class="text-btn" data-close>关闭</button>
+  </div>
+  <div class="group" id="mobileSessionList"></div>
+</div>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 预设问题匹配的真实感回答库
+function matchAnswer(q) {
+  var s = (q || '').trim();
+  if (s.indexOf('睡') > -1 || s.indexOf('熬夜') > -1 || s.indexOf('作息') > -1) {
+    return {
+      tools: '查看了：近 7 天睡眠、昨晚睡眠分期、饮食加餐记录',
+      text: '昨晚（11月28日）你睡了 8 时 58 分，睡眠评分 81 分，睡眠效率 97%，深睡 1 时 42 分（占 19%），睡眠平均心率 59 次/分、平均血氧 95%，时长和恢复质量都不错。\n\n主要问题在于入睡偏晚：昨晚是 03:07 入睡（12:09 起床），近 7 天平均 02:32 入睡，比上一周又晚了 34 分钟。对比你的饮食记录，凌晨 2 点后入睡的第二天，下午加餐热量平均多出 210 千卡。建议先把入睡时间提前到 01:00 前，作息固定后减重会更轻松。',
+      refs: [
+        { label: '近 7 天睡眠', href: 'data.html#sleep' },
+        { label: '心率与血氧', href: 'data.html#heart' },
+        { label: '饮食记录', href: 'food.html#records' }
+      ]
+    };
+  }
+  if (s.indexOf('70') > -1 || s.indexOf('多久') > -1 || s.indexOf('速度') > -1 || s.indexOf('体重') > -1 || s.indexOf('减重') > -1) {
+    return {
+      tools: '查看了：健康档案与目标、近 30 天体重趋势、本周热量摄入',
+      text: '你当前体重 75.6 公斤，距离目标 70.0 公斤还差 5.6 公斤。\n\n过去 30 天你的体重从 77.8 公斤降到 75.6 公斤（累计 −2.2 公斤），本周变化 −0.5 公斤，实际下降速度稳定在每周约 0.5 公斤，和你在健康档案设定的目标速度一致。\n\n按每周 0.5 公斤推算，大约还需要 11 至 12 周（预计 2027 年 2 月中旬）到达 70.0 公斤。目前每日 1,820 千卡预算执行得很稳，不需要再加大热量缺口。',
+      refs: [
+        { label: '体重趋势', href: 'data.html#weight' },
+        { label: 'AI 健康周报', href: 'weekly.html' },
+        { label: '健康档案', href: 'me.html' }
+      ]
+    };
+  }
+  if (s.indexOf('晚饭') > -1 || s.indexOf('晚餐') > -1 || s.indexOf('吃什么') > -1 || s.indexOf('食谱') > -1) {
+    return {
+      tools: '查看了：今日饮食记录、三大营养素进度、我的菜品库',
+      text: '你今天早餐（278 千卡）、午餐（550 千卡）和下午加餐（436 千卡）共摄入 1,264 千卡；算上今日 6,842 步活动消耗的 286 千卡，今天还可以吃 842 千卡（按净预算 1,820 千卡算还剩 556 千卡）。\n\n营养素方面，今天蛋白质已吃到 99 / 91 克（已达标），脂肪 35 / 51 克，但碳水只吃到 136 / 247 克（55%）。晚餐适合补充适量复合碳水与清淡蛋白质：\n1. 番茄牛腩（250 克）+ 半碗杂粮饭（90 克）：约 520 千卡，蛋白质 34 克、碳水 58 克；\n2. 清蒸鲈鱼（200 克）+ 蒜蓉菠菜 + 蒸红薯（150 克）：约 485 千卡，晚间消化负担小。',
+      refs: [
+        { label: '今日饮食与能量', href: 'index.html' },
+        { label: '食谱推荐', href: 'food.html#recipes' },
+        { label: '我的菜品', href: 'food.html#dishes' }
+      ]
+    };
+  }
+  if (s.indexOf('体脂') > -1 || s.indexOf('24.4') > -1 || s.indexOf('BMI') > -1 || s.indexOf('身体成分') > -1) {
+    return {
+      tools: '查看了：11月28日身体成分报告、近 30 天体重趋势、体检报告',
+      text: '以 24 岁男性标准来看，成年男性正常体脂率一般在 15%–20%。你 11月28日 12:47 体脂秤测量的体脂率为 24.4%、BMI 26.2、内脏脂肪等级 11，属于轻度偏高。\n\n不过你的骨骼肌量（27.3 公斤）、肌肉量（54.3 公斤）和蛋白质率（20.8%）基础不错，身体综合得分 80 分。结合你年度体检中总胆固醇 5.82↑、甘油三酯 1.96↑、尿酸 452↑ 轻度偏高，随体重减到 70 公斤、体脂率降到 20% 以内，这些血脂与代谢指标也会同步改善。',
+      refs: [
+        { label: '11月28日身体成分', href: 'data.html#body' },
+        { label: '体重趋势', href: 'data.html#weight' },
+        { label: '体检报告对比', href: 'checkup.html' }
+      ]
+    };
+  }
+  // 其余问题通用真实感回答
+  return {
+    tools: '查看了：今日健康概览、近 7 天睡眠、体重趋势与体检指标',
+    text: '结合你最近的健康数据：当前体重 75.6 公斤（体脂率 24.4%、BMI 26.2，距目标 70.0 公斤还差 5.6 公斤，本周 −0.5 公斤）；今日已摄入 1,264 千卡，还可以吃 842 千卡；昨晚睡眠 8 时 58 分（评分 81，03:07 入睡，近 7 天平均 02:32 入睡），睡眠平均心率 59 次/分、血氧 95%。\n\n整体减重节奏和蛋白质摄入都很稳定，近期最建议优先调整的是把入睡时间从凌晨 2 点后提前到 1 点前，并在饮食中控制高油高嘌呤食物以改善体检中的血脂与尿酸指标。',
+    refs: [
+      { label: '今日健康概览', href: 'index.html' },
+      { label: '近 7 天睡眠', href: 'data.html#sleep' },
+      { label: '身体成分与体重', href: 'data.html#body' }
+    ]
+  };
+}
+
+// 会话数据列表（默认第1项为空会话，方便直接查看空状态与插画；同时带3个历史会话可切换）
+var sessions = [
+  {
+    id: 's_new',
+    title: '新对话',
+    time: '刚刚',
+    sub: '点击常问问题或直接输入提问',
+    messages: []
+  },
+  {
+    id: 's_sleep',
+    title: '近期睡眠与晚睡加餐分析',
+    time: '昨天',
+    sub: '昨晚睡了 8 时 58 分，评分 81，03:07 入睡',
+    messages: [
+      { role: 'user', text: '我最近睡得怎么样' },
+      {
+        role: 'ai',
+        tools: '查看了：近 7 天睡眠、昨晚睡眠分期、饮食加餐记录',
+        text: '昨晚（11月28日）你睡了 8 时 58 分，睡眠评分 81 分，睡眠效率 97%，深睡 1 时 42 分（占 19%），睡眠平均心率 59 次/分、平均血氧 95%，时长和恢复质量都不错。\n\n主要问题在于入睡偏晚：昨晚是 03:07 入睡（12:09 起床），近 7 天平均 02:32 入睡，比上一周又晚了 34 分钟。对比你的饮食记录，凌晨 2 点后入睡的第二天，下午加餐热量平均多出 210 千卡。建议先把入睡时间提前到 01:00 前，作息固定后减重会更轻松。',
+        refs: [
+          { label: '近 7 天睡眠', href: 'data.html#sleep' },
+          { label: '心率与血氧', href: 'data.html#heart' },
+          { label: '饮食记录', href: 'food.html#records' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 's_weight',
+    title: '70 公斤减重进度评估',
+    time: '11月26日',
+    sub: '当前 75.6 公斤，按每周 0.5 公斤约需 11 周',
+    messages: [
+      { role: 'user', text: '按现在的速度多久到 70 公斤' },
+      {
+        role: 'ai',
+        tools: '查看了：健康档案与目标、近 30 天体重趋势、本周热量摄入',
+        text: '你当前体重 75.6 公斤，距离目标 70.0 公斤还差 5.6 公斤。\n\n过去 30 天你的体重从 77.8 公斤降到 75.6 公斤（累计 −2.2 公斤），本周变化 −0.5 公斤，实际下降速度稳定在每周约 0.5 公斤，和你在健康档案设定的目标速度一致。\n\n按每周 0.5 公斤推算，大约还需要 11 至 12 周（预计 2027 年 2 月中旬）到达 70.0 公斤。目前每日 1,820 千卡预算执行得很稳，不需要再加大热量缺口。',
+        refs: [
+          { label: '体重趋势', href: 'data.html#weight' },
+          { label: 'AI 健康周报', href: 'weekly.html' },
+          { label: '健康档案', href: 'me.html' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 's_checkup',
+    title: '体脂率与体检血脂尿酸解读',
+    time: '11月22日',
+    sub: '体脂率 24.4% 轻度偏高，随减重可改善血脂',
+    messages: [
+      { role: 'user', text: '体脂率 24.4% 算高吗' },
+      {
+        role: 'ai',
+        tools: '查看了：11月28日身体成分报告、近 30 天体重趋势、体检报告',
+        text: '以 24 岁男性标准来看，成年男性正常体脂率一般在 15%–20%。你 11月28日 12:47 体脂秤测量的体脂率为 24.4%、BMI 26.2、内脏脂肪等级 11，属于轻度偏高。\n\n不过你的骨骼肌量（27.3 公斤）、肌肉量（54.3 公斤）和蛋白质率（20.8%）基础不错，身体综合得分 80 分。结合你年度体检中总胆固醇 5.82↑、甘油三酯 1.96↑、尿酸 452↑ 轻度偏高，随体重减到 70 公斤、体脂率降到 20% 以内，这些血脂与代谢指标也会同步改善。',
+        refs: [
+          { label: '11月28日身体成分', href: 'data.html#body' },
+          { label: '体重趋势', href: 'data.html#weight' },
+          { label: '体检报告对比', href: 'checkup.html' }
+        ]
+      }
+    ]
+  }
+];
+
+var currentSessionId = 's_new';
+var streamTimer = null;
+
+function getCurrentSession() {
+  return sessions.find(function (s) { return s.id === currentSessionId; }) || sessions[0];
+}
+
+// 渲染桌面端和手机端会话列表
+function renderSessionLists() {
+  var html = sessions.map(function (s) {
+    var act = s.id === currentSessionId ? ' active' : '';
+    return '<button type="button" class="sess-item' + act + '" data-sid="' + s.id + '">' +
+      '<div class="s-top"><span class="s-title">' + s.title + '</span><span class="s-time num">' + s.time + '</span></div>' +
+      '<div class="s-sub">' + s.sub + '</div>' +
+    '</button>';
+  }).join('');
+
+  var dBox = document.getElementById('desktopSessionList');
+  var mBox = document.getElementById('mobileSessionList');
+  dBox.innerHTML = html;
+  mBox.innerHTML = html;
+
+  function bindClick(container, closeAfter) {
+    container.querySelectorAll('.sess-item').forEach(function (btn) {
+      btn.onclick = function () {
+        if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+        currentSessionId = btn.dataset.sid;
+        renderSessionLists();
+        renderChatView();
+        if (closeAfter && window.closeSheet) closeSheet();
+      };
+    });
+  }
+  bindClick(dBox, false);
+  bindClick(mBox, true);
+}
+
+var toolIconSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l2.5-6 4 12 2.5-6H20"/></svg>';
+var arrowSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+// 渲染当前会话内容（空状态或对话消息流）
+function renderChatView() {
+  var sess = getCurrentSession();
+  var emptyBox = document.getElementById('emptyStateBox');
+  var streamBox = document.getElementById('chatStream');
+  var inlineHot = document.getElementById('inlineHotBar');
+
+  if (!sess.messages.length) {
+    document.body.classList.remove('chatting');
+    emptyBox.classList.remove('hidden');
+    streamBox.classList.add('hidden');
+    inlineHot.classList.add('hidden');
+    streamBox.innerHTML = '';
+    return;
+  }
+
+  emptyBox.classList.add('hidden');
+  streamBox.classList.remove('hidden');
+  inlineHot.classList.add('hidden');
+  document.body.classList.add('chatting');
+
+  streamBox.innerHTML = sess.messages.map(function (m, idx) {
+    if (m.role === 'user') {
+      return '<div class="msg-user"><div class="bubble">' + escapeHtml(m.text) + '</div></div>';
+    }
+    var refsHtml = (m.refs || []).map(function (r) {
+      return '<a class="ref-link" href="' + r.href + '"><span>' + r.label + '</span>' + arrowSvg + '</a>';
+    }).join('');
+    return '<article class="msg-ai" id="aiMsg_' + idx + '">' +
+      '<div class="tool-step">' + toolIconSvg + '<span>' + m.tools + '</span></div>' +
+      '<div class="ai-body" id="aiBody_' + idx + '">' + escapeHtml(m.text) + '</div>' +
+      '<div class="ref-foot" id="aiRef_' + idx + '"><span class="ref-k">依据</span>' + refsHtml + '</div>' +
+    '</article>';
+  }).join('');
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// 发送提问并流式逐字展示回答
+function askQuestion(rawQ) {
+  var q = (rawQ || '').trim();
+  if (!q) return;
+  if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+
+  var sess = getCurrentSession();
+  var ans = matchAnswer(q);
+
+  if (sess.messages.length === 0) {
+    sess.title = q.length > 14 ? q.slice(0, 14) + '…' : q;
+  }
+  sess.time = '刚刚';
+  sess.sub = ans.text.replace(/\s+/g, ' ').slice(0, 28) + '…';
+
+  sess.messages.push({ role: 'user', text: q });
+  var aiIdx = sess.messages.length;
+  sess.messages.push({
+    role: 'ai',
+    tools: ans.tools,
+    text: ans.text,
+    refs: ans.refs
+  });
+
+  document.getElementById('askInput').value = '';
+  renderSessionLists();
+  renderChatView();
+
+  // 对最新一条 AI 消息执行流式逐字输出模拟
+  var bodyEl = document.getElementById('aiBody_' + aiIdx);
+  var refEl = document.getElementById('aiRef_' + aiIdx);
+  if (!bodyEl) return;
+
+  var fullText = ans.text;
+  var pos = 0;
+  bodyEl.innerHTML = '<span class="ai-cursor"></span>';
+  if (refEl) refEl.classList.add('hidden');
+
+  // 先停留 350ms 展示「查看了：...」取数步骤行，随后流式输出
+  setTimeout(function () {
+    streamTimer = setInterval(function () {
+      pos += 4;
+      if (pos >= fullText.length) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+        bodyEl.textContent = fullText;
+        if (refEl) refEl.classList.remove('hidden');
+      } else {
+        bodyEl.innerHTML = escapeHtml(fullText.slice(0, pos)) + '<span class="ai-cursor"></span>';
+      }
+    }, 28);
+  }, 350);
+}
+
+// 创建或切换到空白新对话
+function startNewSession() {
+  if (streamTimer) { clearInterval(streamTimer); streamTimer = null; }
+  var existingEmpty = sessions.find(function (s) { return s.messages.length === 0; });
+  if (existingEmpty) {
+    currentSessionId = existingEmpty.id;
+  } else {
+    var newId = 's_' + Date.now();
+    sessions.unshift({
+      id: newId,
+      title: '新对话',
+      time: '刚刚',
+      sub: '点击常问问题或直接输入提问',
+      messages: []
+    });
+    currentSessionId = newId;
+  }
+  renderSessionLists();
+  renderChatView();
+  if (window.closeSheet) closeSheet();
+}
+
+document.getElementById('newChatTopBtn').onclick = startNewSession;
+document.getElementById('newChatSideBtn').onclick = startNewSession;
+document.getElementById('newChatSheetBtn').onclick = startNewSession;
+document.getElementById('newChatMobileTop').onclick = startNewSession;
+
+// 表单提交提问
+document.getElementById('askForm').onsubmit = function (e) {
+  e.preventDefault();
+  var val = document.getElementById('askInput').value.trim();
+  if (val) askQuestion(val);
+};
+
+// 常问问题点击提问
+document.querySelectorAll('[data-q]').forEach(function (btn) {
+  btn.onclick = function () {
+    askQuestion(btn.dataset.q);
+  };
+});
+
+// 按住说话模拟语音输入
+var holdBtn = document.getElementById('holdVoiceBtn');
+var holdTxt = document.getElementById('holdVoiceTxt');
+var holdTimer = null;
+function startHold(e) {
+  e.preventDefault();
+  if (holdTimer) return;
+  holdBtn.classList.add('holding');
+  holdTxt.textContent = '正在听…';
+  holdTimer = setTimeout(function () {
+    holdTimer = null;
+    holdBtn.classList.remove('holding');
+    holdTxt.textContent = '按住说话';
+    var sampleQ = '我最近睡得怎么样';
+    document.getElementById('askInput').value = sampleQ;
+    askQuestion(sampleQ);
+  }, 1200);
+}
+function endHold() {
+  if (holdTimer) {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    holdBtn.classList.remove('holding');
+    holdTxt.textContent = '按住说话';
+  }
+}
+holdBtn.addEventListener('mousedown', startHold);
+holdBtn.addEventListener('touchstart', startHold, { passive: false });
+addEventListener('mouseup', endHold);
+addEventListener('touchend', endHold);
+
+// 初始化渲染与 URL 参数 ?q= 自动提问
+renderSessionLists();
+renderChatView();
+
+var urlQ = new URLSearchParams(location.search).get('q');
+if (urlQ && urlQ.trim()) {
+  askQuestion(urlQ.trim());
+}
+</script>
+</body>
+</html>

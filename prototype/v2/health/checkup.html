@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>体检报告 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+.ck-cols{display:grid;gap:20px}
+.rep.on{background:var(--soft)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{font-size:12px;font-weight:500;color:var(--label2);text-align:left;padding:10px 16px;border-bottom:.5px solid var(--sep);white-space:nowrap}
+.tbl td{padding:11px 16px;border-bottom:.5px solid var(--sep);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .abn{color:var(--brand);font-weight:600}
+.tbl .ref,.tbl .chg{color:var(--label2)}
+.sum{padding:14px 16px;font-size:14px}
+.sum b{color:var(--brand)}
+.empty{text-align:center;padding:24px 16px}
+.empty img{width:220px}
+.empty p{color:var(--label2);margin:8px 0 14px}
+.loading{display:flex;align-items:center;gap:10px;padding:18px 16px;color:var(--label2)}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--fill);border-top-color:var(--brand);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mlist .row .val.abn{color:var(--brand)}
+@media (max-width:767px){.tbl{display:none}}
+@media (min-width:768px){.mlist{display:none}}
+@media (min-width:1024px){.ck-cols{grid-template-columns:320px minmax(0,1fr);align-items:start}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="data.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>数据</a>
+      <span class="nb-title">体检报告</span>
+      <div class="nb-right"></div>
+    </header>
+    <div class="page-head">
+      <div><h1>体检报告</h1></div>
+      <div class="actions"><button class="btn btn-fill btn-sm" id="upBtn">上传报告</button></div>
+    </div>
+    <div class="wrap">
+      <input type="file" id="file" accept="image/*,application/pdf" hidden>
+      <div class="ck-cols">
+        <section>
+          <div class="sec-h"><h2>报告</h2><a class="link" href="#" id="upLink">上传报告</a></div>
+          <div class="group" id="reps"></div>
+        </section>
+        <section id="detail"></section>
+      </div>
+    </div>
+
+  </main>
+</div>
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a class="on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+<script src="../assets/ios.js"></script>
+<script>
+var reps=[
+ {id:'r2',t:'年度体检',d:'2026-10-12',org:'体检中心',items:[
+  ['总胆固醇','5.82','<5.20','mmol/L','↑','5.41'],['甘油三酯','1.96','<1.70','mmol/L','↑','1.62'],['低密度脂蛋白','3.71','<3.40','mmol/L','↑','3.38'],['高密度脂蛋白','1.08','>1.04','mmol/L','','1.12'],
+  ['空腹血糖','5.4','3.9–6.1','mmol/L','','5.2'],['尿酸','452','<420','μmol/L','↑','431'],['谷丙转氨酶 ALT','46','<40','U/L','↑','38'],['血压','128/84','<140/90','mmHg','','124/80'],['BMI','26.4','18.5–24','','↑','25.8']]},
+ {id:'r1',t:'年度体检',d:'2025-10-08',org:'体检中心',items:[
+  ['总胆固醇','5.41','<5.20','mmol/L','↑',''],['甘油三酯','1.62','<1.70','mmol/L','',''],['低密度脂蛋白','3.38','<3.40','mmol/L','',''],['高密度脂蛋白','1.12','>1.04','mmol/L','',''],
+  ['空腹血糖','5.2','3.9–6.1','mmol/L','',''],['尿酸','431','<420','μmol/L','↑',''],['谷丙转氨酶 ALT','38','<40','U/L','',''],['血压','124/80','<140/90','mmHg','',''],['BMI','25.8','18.5–24','','↑','']]}
+];
+var cur='r2';
+var chev='<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+function renderList(){
+  var el=document.getElementById('reps');
+  if(!reps.length){el.innerHTML='<div class="empty"><img src="../assets/illus/checkup.svg" alt=""><p>还没有体检报告</p></div>';return}
+  el.innerHTML=reps.map(function(r){var n=r.items.filter(function(i){return i[4]}).length;return '<button class="row rep'+(r.id===cur?' on':'')+'" data-id="'+r.id+'"><span class="body"><span class="title" style="display:block">'+r.t+' · <span class="num">'+r.d+'</span></span><span class="sub" style="display:block">'+(r.loading?'识别中…':r.items.length+' 项 · '+n+' 项异常')+'</span></span>'+chev+'</button>'}).join('');
+  el.querySelectorAll('[data-id]').forEach(function(b){b.onclick=function(){cur=b.dataset.id;renderList();renderDetail();if(innerWidth<1024)document.getElementById('detail').scrollIntoView({behavior:'smooth'})}});
+}
+function renderDetail(){
+  var r=reps.filter(function(x){return x.id===cur})[0], el=document.getElementById('detail');
+  if(!r){el.innerHTML='';return}
+  if(r.loading){el.innerHTML='<div class="sec-h"><h2>'+r.t+'</h2></div><div class="group"><div class="loading"><span class="spin"></span>正在提取指标</div></div>';return}
+  var abn=r.items.filter(function(i){return i[4]});
+  el.innerHTML='<div class="sec-h"><h2>'+r.t+'</h2><span class="meta num">'+r.d+' · '+r.org+'</span><a class="link" href="ask.html?q=帮我解读 '+r.d+' 的体检报告">问问这份报告</a></div>'+
+   '<div class="stack"><div class="group sum">'+(abn.length?'<b>'+abn.length+' 项异常：</b>'+abn.map(function(i){return i[0]}).join('、'):'各项指标都在参考范围内')+'</div>'+
+   '<div class="group"><table class="tbl"><thead><tr><th>项目</th><th>结果</th><th>参考范围</th><th>单位</th><th>上次</th></tr></thead><tbody>'+
+   r.items.map(function(i){return '<tr><td>'+i[0]+'</td><td class="num'+(i[4]?' abn':'')+'">'+i[1]+(i[4]?' '+i[4]:'')+'</td><td class="ref num">'+i[2]+'</td><td class="ref">'+i[3]+'</td><td class="chg num">'+(i[5]||'—')+'</td></tr>'}).join('')+'</tbody></table>'+
+   '<div class="mlist">'+r.items.map(function(i){return '<div class="row"><span class="body"><span class="title" style="display:block">'+i[0]+'</span><span class="sub" style="display:block">参考 '+i[2]+' '+i[3]+(i[5]?' · 上次 '+i[5]:'')+'</span></span><span class="val num'+(i[4]?' abn':'')+'">'+i[1]+(i[4]?' '+i[4]:'')+'</span></div>'}).join('')+'</div></div></div>';
+}
+var fileIn=document.getElementById('file');
+document.getElementById('upLink').onclick=function(e){e.preventDefault();fileIn.click()};
+var hb=document.getElementById('upBtn'); if(hb) hb.onclick=function(){fileIn.click()};
+fileIn.onchange=function(){
+  if(!fileIn.files.length) return;
+  var r={id:'r'+Date.now(),t:fileIn.files[0].name.replace(/\.[^.]+$/,'').slice(0,12)||'体检报告',d:'2026-11-29',org:'上传',loading:true,items:[]};
+  reps.unshift(r); cur=r.id; renderList(); renderDetail();
+  setTimeout(function(){r.loading=false;r.t='体检报告';r.items=reps[1].items.map(function(i){return i.slice(0,5).concat([i[1]])});renderList();renderDetail()},1600);
+  fileIn.value='';
+};
+renderList(); renderDetail();
+</script>
+</body>
+</html>

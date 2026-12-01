@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>健康数据导入 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+.navbar .nb-back{visibility:visible}
+
+/* 初始选择入口 */
+.empty-import{padding:44px 20px;text-align:center;display:grid;gap:16px;place-items:center;max-width:520px;margin:12px auto}
+.empty-icon{width:56px;height:56px;border-radius:16px;background:color-mix(in srgb,var(--tint) 12%,transparent);color:var(--tint);display:grid;place-items:center}
+.empty-icon svg{width:28px;height:28px}
+.empty-import h2{font-size:20px;font-weight:700}
+.empty-import p{font-size:14px;color:var(--label2);max-width:340px}
+.empty-actions{display:grid;gap:10px;width:100%;max-width:280px;margin-top:4px}
+
+/* 左侧图片列表 */
+.img-item{display:flex;align-items:center;gap:12px;padding:12px 16px;width:100%;text-align:left;background:var(--bg2);position:relative;transition:background .15s}
+.img-item+.img-item::before{content:"";position:absolute;top:0;left:84px;right:0;border-top:.5px solid var(--sep)}
+.img-item.active{background:color-mix(in srgb,var(--tint) 8%,var(--bg2))}
+.img-thumb{width:56px;height:72px;border-radius:8px;overflow:hidden;background:var(--fill);flex:none;border:.5px solid var(--sep)}
+.img-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.img-info{flex:1;min-width:0}
+.img-info .type{font-size:16px;font-weight:600;display:flex;align-items:center;gap:6px}
+.img-info .time{font-size:13px;color:var(--label2);margin-top:3px}
+.img-info .status{font-size:12px;margin-top:4px;font-weight:500}
+.status.ok{color:var(--green)}
+.status.loading{color:var(--label2)}
+.status.err{color:var(--red)}
+
+/* 右侧详情区 */
+.sec-h{flex-wrap:wrap}
+.sec-h h2,.sec-h .link{flex:none;white-space:nowrap}
+.detail-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:14px 16px}
+.detail-preview{width:60px;height:82px;border-radius:10px;overflow:hidden;background:var(--fill);flex:none;border:.5px solid var(--sep);cursor:pointer}
+.detail-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.detail-meta{flex:1;min-width:130px}
+.detail-meta .badge{display:inline-block;font-size:12px;font-weight:600;color:var(--tint);background:color-mix(in srgb,var(--tint) 12%,transparent);padding:2px 8px;border-radius:6px;margin-bottom:4px}
+.detail-meta h3{font-size:18px;font-weight:700}
+.detail-meta .sub{font-size:13px;color:var(--label2);margin-top:2px}
+
+.fields-grid{display:grid}
+.fields-grid .field input{font-weight:500}
+
+/* 识别中 / 失败 / 完成状态 */
+.state-card{padding:44px 20px;text-align:center;display:grid;gap:12px;place-items:center}
+.state-card svg{width:38px;height:38px;color:var(--label2)}
+.state-card .title{font-size:17px;font-weight:600}
+.state-card .sub{font-size:14px;color:var(--label2)}
+.state-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+
+.done-card{padding:48px 20px;text-align:center;display:grid;gap:14px;place-items:center;max-width:480px;margin:20px auto}
+.done-icon{width:56px;height:56px;border-radius:28px;background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green);display:grid;place-items:center}
+.done-icon svg{width:30px;height:30px}
+
+.spin{animation:rot 1s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+@media (min-width:768px){
+  .fields-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fields-grid .field:nth-child(2)::before{display:none}
+  .fields-grid .field:nth-child(even){border-left:.5px solid var(--sep)}
+}
+@media (min-width:1024px){
+  .import-layout{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;align-items:start}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="data.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>数据</a>
+      <span class="nb-title">健康数据导入</span>
+      <div class="nb-right"></div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>健康数据导入</h1></div>
+      <div class="actions" id="headActions" style="display:none">
+        <button class="btn btn-gray btn-sm" id="addMoreBtn">继续选图</button>
+        <button class="btn btn-tinted btn-sm" id="loadSampleTopBtn">用示例图演示</button>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <input type="file" id="albumInput" accept="image/*" multiple class="hidden">
+
+      <!-- 1. 初始选图视图 -->
+      <div class="group empty-import" id="initView">
+        <img class="imp-illus" src="../assets/illus/import.svg" alt="" style="width:220px;max-width:70%;display:block;margin:0 auto 8px"><h2>体重、睡眠、运动、心率</h2>
+        <p>可一次选多张</p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-fill btn-block" id="pickAlbumBtn">从相册选择</button>
+          <button type="button" class="btn btn-tinted btn-block" id="demoSampleBtn">用示例图演示</button>
+        </div>
+      </div>
+
+      <!-- 2. 选图后：左列表 + 右识别结果 -->
+      <div class="import-layout stack hidden" id="workView">
+        <!-- 左栏：图片列表与导入按钮 -->
+        <div class="stack">
+          <section>
+            <div class="sec-h">
+              <h2>已选图片</h2>
+              <span class="meta num" id="imgCountTxt">2 张</span>
+              <button class="link" id="pickMoreLink">添加图片</button>
+            </div>
+            <div class="group" id="imgListBox"></div>
+          </section>
+
+          <button type="button" class="btn btn-fill btn-block" id="confirmImportBtn">导入 2 项</button>
+        </div>
+
+        <!-- 右栏：当前选中图片的识别结果 -->
+        <section>
+          <div class="sec-h">
+            <h2>识别结果</h2>
+            <span class="meta" id="curImgHint">数值可点击修改</span>
+          </div>
+          <div class="group" id="detailBox"></div>
+        </section>
+      </div>
+
+      <!-- 3. 导入完成视图 -->
+      <div class="group done-card hidden" id="doneView">
+        <div class="done-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h2 id="doneTitle">已导入 2 项健康数据</h2>
+        <p class="muted" id="doneSub">体重报告（11月28日 12:47）、睡眠（11月28日）已导入。</p>
+        <div class="state-btns" style="margin-top:8px">
+          <a class="btn btn-fill" href="index.html">回到今日</a>
+          <a class="btn btn-gray" href="data.html">查看数据</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a class="on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 预设模板：体重报告与睡眠字段
+function getWeightFields() {
+  return [
+    { key: '体重', val: '75.6', unit: '公斤' },
+    { key: 'BMI', val: '26.2', unit: '' },
+    { key: '体脂率', val: '24.4', unit: '%' },
+    { key: '身体得分', val: '80', unit: '分' },
+    { key: '肌肉量', val: '54.3', unit: '公斤' },
+    { key: '骨骼肌量', val: '27.3', unit: '公斤' },
+    { key: '去脂体重', val: '57.2', unit: '公斤' },
+    { key: '身体水分', val: '50.3', unit: '%' },
+    { key: '蛋白质率', val: '20.8', unit: '%' },
+    { key: '骨盐率', val: '3.8', unit: '%' },
+    { key: '内脏脂肪等级', val: '11', unit: '' },
+    { key: '基础代谢', val: '1606', unit: '千卡' },
+    { key: '身体年龄', val: '24', unit: '岁' },
+    { key: '心率', val: '87', unit: '次/分' }
+  ];
+}
+
+function getSleepFields() {
+  return [
+    { key: '日期', val: '11月28日', unit: '' },
+    { key: '总时长', val: '8时58分', unit: '' },
+    { key: '评分', val: '81', unit: '分' },
+    { key: '入睡', val: '03:07', unit: '' },
+    { key: '起床', val: '12:09', unit: '' },
+    { key: '深睡', val: '1时42分', unit: '' },
+    { key: '浅睡', val: '5时6分', unit: '' },
+    { key: '快速眼动', val: '2时10分', unit: '' },
+    { key: '清醒', val: '1 次 4 分', unit: '' },
+    { key: '效率', val: '97%', unit: '' },
+    { key: '平均心率', val: '59', unit: '次/分' },
+    { key: '平均血氧', val: '95%', unit: '' },
+    { key: '呼吸', val: '16', unit: '次/分' }
+  ];
+}
+
+var tasks = [];
+var activeIdx = 0;
+
+function showWorkView() {
+  document.getElementById('initView').classList.add('hidden');
+  document.getElementById('doneView').classList.add('hidden');
+  document.getElementById('workView').classList.remove('hidden');
+  document.getElementById('headActions').style.display = '';
+}
+
+// 载入两张示例图演示
+function loadSampleImages() {
+  showWorkView();
+  tasks = [
+    {
+      id: 's1',
+      url: '../assets/samples/mijia-scale-weight.jpg',
+      type: '体重报告',
+      datetime: '2026-11-28 12:47',
+      sourceDesc: '体脂秤',
+      status: 'loading',
+      fields: getWeightFields()
+    },
+    {
+      id: 's2',
+      url: '../assets/samples/mi-fitness-sleep.jpg',
+      type: '睡眠',
+      datetime: '2026-11-28 12:09',
+      sourceDesc: '手环',
+      status: 'loading',
+      fields: getSleepFields()
+    }
+  ];
+  activeIdx = 0;
+  renderAll();
+
+  // 模拟逐张完成识别
+  setTimeout(function () {
+    if (tasks[0]) { tasks[0].status = 'ok'; renderAll(); }
+  }, 800);
+  setTimeout(function () {
+    if (tasks[1]) { tasks[1].status = 'ok'; renderAll(); }
+  }, 1300);
+}
+
+// 用户从相册选择图片（非示例图模拟识别失败）
+function handleUserFiles(fileList) {
+  var files = Array.from(fileList || []);
+  if (!files.length) return;
+  showWorkView();
+
+  var startIdx = tasks.length;
+  files.forEach(function (file, i) {
+    var url = URL.createObjectURL(file);
+    var name = (file.name || '').toLowerCase();
+    var isWeightSample = name.indexOf('mijia-scale-weight') > -1;
+    var isSleepSample = name.indexOf('mi-fitness-sleep') > -1;
+    var item = {
+      id: 'u' + Date.now() + '_' + i,
+      url: url,
+      name: file.name,
+      type: isWeightSample ? '体重报告' : (isSleepSample ? '睡眠' : '未识别'),
+      datetime: '2026-11-28',
+      sourceDesc: file.name,
+      status: 'loading',
+      fields: isWeightSample ? getWeightFields() : (isSleepSample ? getSleepFields() : [])
+    };
+    tasks.push(item);
+
+    setTimeout(function () {
+      item.status = (isWeightSample || isSleepSample) ? 'ok' : 'error';
+      renderAll();
+    }, 1000 + i * 350);
+  });
+
+  activeIdx = startIdx;
+  renderAll();
+}
+
+// 渲染左侧图片列表与底部导入按钮
+function renderList() {
+  document.getElementById('imgCountTxt').textContent = tasks.length + ' 张';
+  var box = document.getElementById('imgListBox');
+  box.innerHTML = tasks.map(function (t, i) {
+    var stHtml = '';
+    if (t.status === 'loading') stHtml = '<div class="status loading">识别中…</div>';
+    else if (t.status === 'ok') stHtml = '<div class="status ok">已识别 ' + t.fields.length + ' 个字段</div>';
+    else stHtml = '<div class="status err">没认出这张图</div>';
+
+    return '<button type="button" class="img-item' + (i === activeIdx ? ' active' : '') + '" data-idx="' + i + '">' +
+      '<div class="img-thumb"><img src="' + t.url + '" alt="图片"></div>' +
+      '<div class="img-info">' +
+        '<div class="type">' + t.type + '</div>' +
+        '<div class="time num">' + t.datetime + '</div>' +
+        stHtml +
+      '</div>' +
+      '<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>' +
+    '</button>';
+  }).join('');
+
+  box.querySelectorAll('.img-item').forEach(function (btn) {
+    btn.onclick = function () {
+      activeIdx = +btn.dataset.idx;
+      renderAll();
+    };
+  });
+
+  var okCount = tasks.filter(function (t) { return t.status === 'ok'; }).length;
+  var importBtn = document.getElementById('confirmImportBtn');
+  importBtn.textContent = '导入 ' + okCount + ' 项';
+  importBtn.disabled = okCount === 0;
+}
+
+// 渲染右侧当前图片详情
+function renderDetail() {
+  var box = document.getElementById('detailBox');
+  var t = tasks[activeIdx];
+  if (!t) {
+    box.innerHTML = '<div class="state-card"><div class="sub">未选择图片</div></div>';
+    return;
+  }
+
+  if (t.status === 'loading') {
+    box.innerHTML =
+      '<div class="detail-head">' +
+        '<div class="detail-preview"><img src="' + t.url + '" alt="预览"></div>' +
+        '<div class="detail-meta"><h3>识别中…</h3><div class="sub">' + t.sourceDesc + '</div></div>' +
+      '</div>' +
+      '<div class="state-card" style="border-top:.5px solid var(--sep)">' +
+        '<svg class="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>' +
+        '<div class="title">识别中</div>' +
+      '</div>';
+    return;
+  }
+
+  if (t.status === 'error') {
+    box.innerHTML =
+      '<div class="detail-head">' +
+        '<div class="detail-preview"><img src="' + t.url + '" alt="预览"></div>' +
+        '<div class="detail-meta"><h3>' + t.sourceDesc + '</h3><div class="sub num">' + t.datetime + '</div></div>' +
+      '</div>' +
+      '<div class="state-card" style="border-top:.5px solid var(--sep)">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>' +
+        '<div class="title">没认出这张图</div>' +
+        '<div class="sub">未检测到体重报告或睡眠数据字段</div>' +
+        '<div class="state-btns">' +
+          '<button type="button" class="btn btn-fill btn-sm" id="retryImgBtn">重试</button>' +
+          '<button type="button" class="btn btn-gray btn-sm" id="manualImgBtn">手动填写</button>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('retryImgBtn').onclick = function () {
+      t.status = 'loading';
+      renderAll();
+      setTimeout(function () {
+        t.status = 'error';
+        renderAll();
+      }, 1000);
+    };
+    document.getElementById('manualImgBtn').onclick = function () {
+      t.type = '体重报告';
+      t.status = 'ok';
+      t.fields = getWeightFields();
+      renderAll();
+    };
+    return;
+  }
+
+  // 正常已识别状态：展示类型、日期时间与可编辑字段分组列表
+  var fieldsHtml = t.fields.map(function (f, fi) {
+    return '<div class="field">' +
+      '<label>' + f.key + '</label>' +
+      '<input type="text" class="num" data-fidx="' + fi + '" value="' + f.val + '">' +
+      (f.unit ? '<span class="unit">' + f.unit + '</span>' : '') +
+    '</div>';
+  }).join('');
+
+  box.innerHTML =
+    '<div class="detail-head">' +
+      '<div class="detail-preview"><img src="' + t.url + '" alt="预览"></div>' +
+      '<div class="detail-meta">' +
+        '<span class="badge">' + t.type + '</span>' +
+        '<h3>' + t.type + '</h3>' +
+        '<div class="sub num">' + t.datetime + ' · ' + t.sourceDesc + '</div>' +
+      '</div>' +
+      '<div class="seg" style="width:156px;flex:none" id="typeSwitchSeg">' +
+        '<button type="button" data-tp="体重报告" class="' + (t.type === '体重报告' ? 'on' : '') + '">体重</button>' +
+        '<button type="button" data-tp="睡眠" class="' + (t.type === '睡眠' ? 'on' : '') + '">睡眠</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="fields-grid" style="border-top:.5px solid var(--sep)">' + fieldsHtml + '</div>';
+
+  box.querySelectorAll('input[data-fidx]').forEach(function (inp) {
+    inp.oninput = function () {
+      t.fields[+inp.dataset.fidx].val = inp.value;
+    };
+  });
+
+  box.querySelectorAll('#typeSwitchSeg button').forEach(function (btn) {
+    btn.onclick = function () {
+      var tp = btn.dataset.tp;
+      if (t.type !== tp) {
+        t.type = tp;
+        t.fields = tp === '体重报告' ? getWeightFields() : getSleepFields();
+        renderAll();
+      }
+    };
+  });
+}
+
+function renderAll() {
+  renderList();
+  renderDetail();
+}
+
+// 绑定按钮事件
+var albumInput = document.getElementById('albumInput');
+document.getElementById('pickAlbumBtn').onclick = function () { albumInput.click(); };
+document.getElementById('pickMoreLink').onclick = function () { albumInput.click(); };
+document.getElementById('addMoreBtn').onclick = function () { albumInput.click(); };
+albumInput.onchange = function () {
+  handleUserFiles(this.files);
+  this.value = '';
+};
+
+document.getElementById('demoSampleBtn').onclick = loadSampleImages;
+document.getElementById('loadSampleTopBtn').onclick = loadSampleImages;
+
+document.getElementById('confirmImportBtn').onclick = function () {
+  var okItems = tasks.filter(function (t) { return t.status === 'ok'; });
+  document.getElementById('workView').classList.add('hidden');
+  document.getElementById('headActions').style.display = 'none';
+  document.getElementById('doneTitle').textContent = '已导入 ' + okItems.length + ' 项健康数据';
+  document.getElementById('doneSub').textContent = okItems.map(function (t) { return t.type + '（' + t.datetime + '）'; }).join('、') + ' 已写入健康记录。';
+  document.getElementById('doneView').classList.remove('hidden');
+};
+</script>
+</body>
+</html>

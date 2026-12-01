@@ -1,0 +1,136 @@
+/* 手机端后台子导航 */
+.admin-subnav{margin-bottom:16px}
+
+/* 搜索栏与统计头 */
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--label2);pointer-events:none}
+.search-wrap .input{padding-left:36px;background:var(--bg2);height:40px}
+
+/* 电脑端表格样式 */
+.table-wrap{display:none}
+.u-table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+.u-table th{padding:12px 18px;font-size:13px;font-weight:600;color:var(--label2);border-bottom:.5px solid var(--sep);white-space:nowrap}
+.u-table td{padding:14px 18px;border-bottom:.5px solid var(--sep);vertical-align:middle}
+.u-table tbody tr{cursor:pointer;transition:background .12s}
+.u-table tbody tr:hover{background:rgba(0,0,0,.02)}
+.u-table tbody tr:active{background:var(--press)}
+.u-table tbody tr:last-child td{border-bottom:0}
+
+.u-cell{display:flex;align-items:center;gap:12px}
+.u-cell .name{font-weight:600;color:var(--label)}
+.u-cell .handle{font-size:13px;color:var(--label2)}
+.status-dot{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.status-dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green)}
+.status-dot.off{color:var(--label2)}
+.status-dot.off::before{background:var(--label3)}
+
+.usage-cell{min-width:170px}
+.usage-cell .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.usage-cell .bar{height:5px}
+
+/* 面板内分段控件行 */
+.field .seg{flex:1;max-width:220px;margin-left:auto}
+.empty-box{padding:36px 16px;text-align:center;color:var(--label2);font-size:15px}
+
+@media (min-width:768px){
+  .admin-subnav{display:none}
+  .table-wrap{display:block}
+  .mobile-list{display:none}
+}
+
+
+/* 电脑端两列布局用满宽度 */
+.ai-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+
+/* 额度与费用卡片 */
+.budget-top{padding:16px;border-bottom:.5px solid var(--sep)}
+.budget-top .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.budget-top .spent{font-size:26px;font-weight:700}
+.budget-top .spent small{font-size:13px;font-weight:500;color:var(--label2);margin-left:4px}
+.budget-top .bar{height:7px;border-radius:4px}
+
+/* 用途标识（克制的等宽代码标签） */
+.code-tag{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--label2);background:var(--fill);padding:1px 6px;border-radius:5px;margin-left:6px;font-weight:500}
+
+/* 今日汇总三列指标 */
+.sum-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:.5px solid var(--sep)}
+.sum-cell{padding:14px 16px;position:relative}
+.sum-cell+.sum-cell::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
+.sum-cell .k{font-size:12px;color:var(--label2)}
+.sum-cell .v{font-size:22px;font-weight:700;margin-top:3px;line-height:1.15;white-space:nowrap}
+.sum-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+/* 调用记录：电脑表格 + 手机分组列表 */
+.calls-table-wrap{display:none}
+.c-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.c-table th{padding:11px 16px;font-size:12px;font-weight:600;color:var(--label2);border-bottom:.5px solid var(--sep);white-space:nowrap}
+.c-table td{padding:12px 16px;border-bottom:.5px solid var(--sep);vertical-align:middle;white-space:nowrap}
+.c-table tbody tr:last-child td{border-bottom:0}
+.st-ok{color:var(--green)}
+.st-err{color:var(--red)}
+
+@media (min-width:768px){
+  .admin-subnav{display:none}
+  .calls-table-wrap{display:block;overflow-x:auto}
+  .calls-mobile{display:none}
+}
+@media (min-width:1024px){
+  .ai-grid{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px}
+}
+@media (max-width:767px){
+  .sum-cell{padding:12px}
+  .sum-cell .v{font-size:18px}
+}
+
+.admin-subnav{margin-bottom:16px}
+
+/* 应用列表项 */
+.app-item{display:flex;align-items:center;gap:14px;padding:14px 16px;position:relative;background:var(--bg2)}
+.app-item+.app-item::before{content:"";position:absolute;top:0;left:78px;right:0;border-top:.5px solid var(--sep)}
+.app-main{display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-align:left;cursor:pointer}
+.app-logo{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none;font-size:20px;font-weight:700}
+.app-logo svg{width:24px;height:24px}
+.app-logo.health{background:linear-gradient(145deg,#FF5E7E,#FF2D55)}
+.app-logo.fate{background:linear-gradient(145deg,#C471F5,#8E37D7)}
+.app-logo.custom{background:linear-gradient(145deg,#2E90FF,#0062CC)}
+
+.app-info{flex:1;min-width:0}
+.app-info .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-info .name{font-size:16px;font-weight:600}
+.app-info .path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--label2);background:var(--fill);padding:1px 6px;border-radius:5px}
+.app-info .state{font-size:13px;color:var(--green)}
+.app-info .state.off{color:var(--label2)}
+.app-info .meta-line{font-size:13px;color:var(--label2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.app-ops{display:flex;align-items:center;gap:8px;flex:none}
+
+/* 面板内分段控件 */
+.field .seg{flex:1;max-width:220px;margin-left:auto}
+.sheet-foot{margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+
+/* 凭证展示盒 */
+.secret-box{padding:16px;display:grid;gap:12px}
+.secret-row{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.secret-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--fill);padding:12px;border-radius:10px;word-break:break-all;user-select:all}
+
+/* 右栏协议列表 */
+.proto-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--label)}
+
+@media (min-width:768px){
+  .admin-subnav{display:none}
+}
+@media (max-width:767px){
+  .app-item{flex-wrap:wrap}
+  .app-ops{width:100%;justify-content:flex-end;padding-left:62px;margin-top:-4px}
+}
+.seg a{display:flex;align-items:center;justify-content:center;height:30px;border-radius:7px;font-size:14px;font-weight:500}
+.seg a.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.sheet-error{color:var(--brand);font-size:13px;padding:10px 16px 0}
+
+/* 用途路由：每行 = 主区域（编辑）+ 操作按钮 */
+.route-row{padding-right:8px}
+.route-main{flex:1;min-width:0;text-align:left;background:none;padding:10px 8px 10px 16px}
+.route-act{font-size:14px;flex:none}
+.route-act.danger{color:var(--red)}
+.def-tag{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:600;color:var(--tint);background:var(--soft)}

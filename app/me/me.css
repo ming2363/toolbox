@@ -1,0 +1,22 @@
+/* 个人资料头部 */
+.profile-card{display:flex;align-items:center;gap:16px;padding:18px}
+/* 浅红底、品牌红字，与健康小助手一致 */
+.avatar{width:60px;height:60px;border-radius:30px;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
+.profile-meta{flex:1;min-width:0}
+.profile-meta h2{font-size:20px;font-weight:700;line-height:1.25}
+.profile-meta .uname{font-size:14px;color:var(--label2);margin-top:2px}
+
+/* 今日 AI 用量内嵌行 */
+.quota-row{padding:14px 16px;position:relative}
+.quota-row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.quota-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.quota-top .title{font-size:16px}
+.quota-top .val{font-size:15px;color:var(--label2)}
+
+/* 红色危险操作行 */
+.row.danger .title{color:var(--red)}
+
+/* 确认面板按钮组 */
+.confirm-actions{display:grid;gap:10px;padding-top:4px}
+.btn-danger{background:var(--red);color:#fff}
+.sheet-error{color:var(--brand);font-size:13px;padding:10px 16px 0}

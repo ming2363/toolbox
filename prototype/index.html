@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>首页 · 百宝箱</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .widget-card {
+      display: block;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .widget-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+    }
+    .metric-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .metric-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .metric-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .metric-unit {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-left: 2px;
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="tb-header">
+    <div class="tb-header-inner">
+      <a href="index.html" class="brand-logo">
+        <span class="brand-icon" aria-hidden="true">🧰</span>
+        <span>百宝箱</span>
+      </a>
+      <div class="header-actions">
+        <a href="admin/users.html" id="nav-admin-link" class="btn btn-sm btn-brand-soft" style="display: none;">
+          <span>管理后台</span>
+        </a>
+        <a href="me.html" class="user-pill" title="个人中心">
+          <span class="avatar-circle" id="header-avatar">张</span>
+          <span id="header-nickname">张明</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 顶部今日摘要卡片区 -->
+    <div class="section-title">
+      <span>今日摘要</span>
+      <span class="badge badge-muted num" id="today-date-badge">2026-11-28</span>
+    </div>
+
+    <div class="widget-grid">
+      <a href="health/index.html" class="card widget-card widget-card-full" id="health-widget-card">
+        <div class="card-header">
+          <div class="card-title">
+            <span aria-hidden="true">🥗</span>
+            <span>今日健康</span>
+          </div>
+          <span class="badge badge-success">进入健康小助手 →</span>
+        </div>
+
+        <div class="widget-metrics">
+          <!-- 热量 已吃 / 预算 -->
+          <div class="widget-metric-box">
+            <div class="metric-head">
+              <span class="metric-label">热量（已吃 / 预算）</span>
+              <span class="num">
+                <span class="metric-val" id="wg-kcal-eaten">0</span>
+                <span class="metric-unit">/ <span id="wg-kcal-budget">1854</span> kcal</span>
+              </span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill green" id="wg-kcal-bar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 体重 -->
+          <div class="widget-metric-box">
+            <div class="metric-head">
+              <span class="metric-label">体重</span>
+              <span class="num">
+                <span class="metric-val" id="wg-weight-val">80.0</span>
+                <span class="metric-unit">kg</span>
+              </span>
+            </div>
+            <div class="flex-between" style="font-size: 12px; color: var(--text-secondary); margin-top: 6px;">
+              <span>目标体重 <strong class="num" id="wg-weight-target">70.0</strong> kg</span>
+              <span class="num" id="wg-weight-diff">距目标 10.0 kg</span>
+            </div>
+          </div>
+
+          <!-- 喝水 已喝 / 目标 -->
+          <div class="widget-metric-box">
+            <div class="metric-head">
+              <span class="metric-label">喝水（已喝 / 目标）</span>
+              <span class="num">
+                <span class="metric-val" id="wg-water-drank">0</span>
+                <span class="metric-unit">/ <span id="wg-water-goal">2400</span> ml</span>
+              </span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="wg-water-bar" style="width: 0%; background: var(--info);"></div>
+            </div>
+          </div>
+        </div>
+      </a>
+    </div>
+
+    <!-- 下方应用入口宫格 -->
+    <div class="section-title">
+      <span>应用中心</span>
+    </div>
+
+    <div class="app-grid" id="app-grid-container">
+      <!-- 由 JS 渲染：健康小助手、知命、2 个灰色敬请期待占位 -->
+    </div>
+  </main>
+
+  <!-- 知命应用弹窗 -->
+  <div class="modal-backdrop" id="modal-fate">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">☯️ 知命 (fate-ai)</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-fate" aria-label="关闭">×</button>
+      </div>
+      <div style="font-size: 14px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 10px;">
+        <div>对外路径：<code class="num">/fate/</code></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" data-close-modal="modal-fate">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/mock.js"></script>
+  <script src="assets/app.js"></script>
+  <script>
+    function renderHome() {
+      var state = TB.getState();
+      var user = TB.getCurrentUser(state);
+      var today = TB.getTodayStr();
+
+      // 顶部栏用户信息与管理员后台入口
+      document.getElementById('header-nickname').textContent = user.nickname;
+      document.getElementById('header-avatar').textContent = (user.nickname || '用').charAt(0);
+      document.getElementById('today-date-badge').textContent = today;
+      var adminLink = document.getElementById('nav-admin-link');
+      adminLink.style.display = user.role === 'admin' ? 'inline-flex' : 'none';
+
+      // 计算今日健康摘要卡片数据
+      var plan = TB.calcHealthPlan(state.health.profile);
+      var intake = TB.getDayIntake(state, today);
+      var water = TB.getDayWater(state, today);
+      var latestWeight = TB.getLatestWeight(state);
+
+      document.getElementById('wg-kcal-eaten').textContent = intake.kcal;
+      document.getElementById('wg-kcal-budget').textContent = plan.effectiveBudget;
+      var kcalPct = Math.min(100, Math.round((intake.kcal / Math.max(1, plan.effectiveBudget)) * 100));
+      var kcalBar = document.getElementById('wg-kcal-bar');
+      kcalBar.style.width = kcalPct + '%';
+      kcalBar.className = 'progress-fill ' + (intake.kcal > plan.effectiveBudget ? 'warning' : 'green');
+
+      document.getElementById('wg-weight-val').textContent = latestWeight.toFixed(1);
+      document.getElementById('wg-weight-target').textContent = plan.targetWeight.toFixed(1);
+      var diff = Number((latestWeight - plan.targetWeight).toFixed(1));
+      document.getElementById('wg-weight-diff').textContent =
+        diff > 0 ? ('距目标 ' + diff + ' kg') : '已达标';
+
+      document.getElementById('wg-water-drank').textContent = water.totalMl;
+      document.getElementById('wg-water-goal').textContent = plan.effectiveWaterMl;
+      var waterPct = Math.min(100, Math.round((water.totalMl / Math.max(1, plan.effectiveWaterMl)) * 100));
+      document.getElementById('wg-water-bar').style.width = waterPct + '%';
+
+      // 渲染应用入口宫格（已启用应用 + 2 个灰色敬请期待占位）
+      var apps = (state.apps || []).slice().sort(function (a, b) {
+        return (a.sort || 0) - (b.sort || 0);
+      });
+      var html = '';
+      for (var i = 0; i < apps.length; i++) {
+        var app = apps[i];
+        if (!app.enabled) continue;
+        if (app.visibleRole === 'admin' && user.role !== 'admin') continue;
+        var href = app.code === 'health' ? 'health/index.html' : (app.protoHref || '#');
+        var clickAttr = app.code === 'fate' ? 'onclick="openFateModal(event)"' : '';
+        var bgStyle = app.code === 'health' ? 'background: var(--ha-primary-light);' : '';
+        html +=
+          '<a href="' + TB.escapeHtml(href) + '" class="app-tile" ' + clickAttr + '>' +
+            '<div class="app-tile-icon" style="' + bgStyle + '">' + TB.escapeHtml(app.icon || '📦') + '</div>' +
+            '<div class="app-tile-name">' + TB.escapeHtml(app.name) + '</div>' +
+          '</a>';
+      }
+
+      // 2 个灰色「敬请期待」占位
+      html +=
+        '<div class="app-tile disabled" aria-disabled="true">' +
+          '<div class="app-tile-icon">📒</div>' +
+          '<div class="app-tile-name">敬请期待</div>' +
+        '</div>' +
+        '<div class="app-tile disabled" aria-disabled="true">' +
+          '<div class="app-tile-icon">🗂️</div>' +
+          '<div class="app-tile-name">敬请期待</div>' +
+        '</div>';
+
+      document.getElementById('app-grid-container').innerHTML = html;
+    }
+
+    function openFateModal(e) {
+      e.preventDefault();
+      TB.openModal('modal-fate');
+    }
+
+    renderHome();
+  </script>
+</body>
+</html>

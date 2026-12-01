@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>记一餐 · 健康小助手</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 150px;
+      border: 2px dashed var(--ha-primary-border);
+      background: var(--ha-primary-light);
+      border-radius: var(--radius-card);
+      color: var(--ha-primary);
+      font-weight: 700;
+      text-align: center;
+      padding: 16px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--ha-primary);
+      background: #D5F2E6;
+    }
+    .dropzone-icon {
+      font-size: 34px;
+      line-height: 1;
+    }
+    .photo-preview {
+      position: relative;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+    .photo-preview img {
+      display: block;
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+    }
+    .photo-preview-actions {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background: var(--bg-card);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .fav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+    }
+    .fav-row + .fav-row { margin-top: 8px; }
+    .fav-info { min-width: 0; flex: 1; }
+    .fav-name { font-weight: 700; overflow-wrap: anywhere; }
+    .fav-meta { font-size: 12px; color: var(--text-secondary); }
+
+    .food-edit-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      background: var(--bg-card);
+    }
+    .food-edit-card + .food-edit-card { margin-top: 10px; }
+    .food-edit-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .food-edit-top .form-control { flex: 1; min-width: 0; font-weight: 700; }
+    .food-edit-mid {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 10px 0;
+      flex-wrap: wrap;
+    }
+    .gram-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 130px;
+      flex-shrink: 0;
+    }
+    .gram-wrap .form-control { min-width: 0; }
+    .food-edit-calc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: right;
+      flex: 1;
+      min-width: 140px;
+    }
+    .food-edit-calc strong {
+      font-size: 16px;
+      color: var(--ha-primary);
+    }
+    .food-edit-per {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .food-edit-per label {
+      display: block;
+      min-width: 0;
+    }
+    .food-edit-per span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .food-edit-per .form-control {
+      padding: 6px 6px;
+      text-align: center;
+    }
+
+    .totals-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+      padding: 12px;
+      background: var(--ha-primary-light);
+      border-radius: var(--radius-md);
+      text-align: center;
+    }
+    .totals-bar .t-label { font-size: 12px; color: var(--text-secondary); }
+    .totals-bar .t-val { font-size: 18px; font-weight: 800; }
+    .totals-bar .t-val.kcal { color: var(--ha-primary); }
+
+    .state-box {
+      text-align: center;
+      padding: 28px 12px;
+    }
+    .state-icon { font-size: 40px; line-height: 1.2; }
+    .state-title { font-size: 17px; font-weight: 800; margin: 8px 0 16px; }
+    .state-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 4px solid var(--ha-primary-light);
+      border-top-color: var(--ha-primary);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 原型演示开关（顶栏右侧） */
+    .proto-sim {
+      position: relative;
+      margin-left: auto;
+    }
+    .proto-sim-toggle {
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-color);
+      background: #1E293B;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .proto-sim-panel {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      padding: 6px 12px;
+      font-size: 13px;
+      z-index: 70;
+    }
+    .proto-sim.open .proto-sim-panel { display: block; }
+    .proto-sim-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--touch-min);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .proto-sim-row input { width: 20px; height: 20px; accent-color: var(--ha-primary); }
+      .meal-type-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .meal-type-group .pill-btn { padding: 0 4px; white-space: nowrap; min-width: 0; }
+  </style>
+</head>
+<body class="theme-health">
+  <div class="health-layout">
+    <!-- 电脑/平板左侧导航 -->
+    <aside class="health-sidebar" aria-label="健康小助手导航">
+      <div class="health-sidebar-brand">
+        <span aria-hidden="true" style="font-size: 22px;">🥗</span>
+        <span class="nav-text">健康小助手</span>
+      </div>
+      <a href="index.html" class="health-sidebar-link">
+        <span aria-hidden="true">📊</span>
+        <span class="nav-text">今日</span>
+      </a>
+      <a href="meal.html" class="health-sidebar-link active">
+        <span aria-hidden="true">🍽️</span>
+        <span class="nav-text">记一餐</span>
+      </a>
+      <a href="trend.html" class="health-sidebar-link">
+        <span aria-hidden="true">📈</span>
+        <span class="nav-text">趋势</span>
+      </a>
+      <a href="me.html" class="health-sidebar-link">
+        <span aria-hidden="true">⚙️</span>
+        <span class="nav-text">我的</span>
+      </a>
+      <div class="health-sidebar-footer">
+        <a href="../index.html" class="health-sidebar-link">
+          <span aria-hidden="true">🧰</span>
+          <span class="nav-text">返回百宝箱</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="health-main-wrap">
+      <header class="health-topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <a href="../index.html" class="btn btn-sm btn-outline">← 百宝箱</a>
+          <strong style="font-size: 16px;">记一餐</strong>
+        </div>
+        <div class="proto-sim" id="proto-sim">
+          <button type="button" class="proto-sim-toggle" onclick="document.getElementById('proto-sim').classList.toggle('open')">原型开关</button>
+          <div class="proto-sim-panel">
+            <label class="proto-sim-row"><input type="checkbox" id="sim-fail" onchange="onSimChange('fail')" /> 模拟识别失败</label>
+            <label class="proto-sim-row"><input type="checkbox" id="sim-quota" onchange="onSimChange('quota')" /> 模拟额度用尽</label>
+          </div>
+        </div>
+      </header>
+
+      <main class="health-content">
+        <div class="health-two-col equal-cols">
+          <!-- 左：输入 -->
+          <div class="col-stack">
+            <section class="card">
+              <div class="form-group">
+                <label class="form-label">餐次</label>
+                <div class="pill-group meal-type-group" id="meal-type-group">
+                  <button type="button" class="pill-btn" data-type="breakfast" onclick="setMealType('breakfast')">🌅 早餐</button>
+                  <button type="button" class="pill-btn" data-type="lunch" onclick="setMealType('lunch')">☀️ 午餐</button>
+                  <button type="button" class="pill-btn" data-type="dinner" onclick="setMealType('dinner')">🌙 晚餐</button>
+                  <button type="button" class="pill-btn" data-type="snack" onclick="setMealType('snack')">🍎 加餐</button>
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="meal-date">日期</label>
+                <input type="date" id="meal-date" class="form-control" onchange="onDateChange()" />
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="tabs-bar" role="tablist" style="margin-bottom: 14px;">
+                <button type="button" class="tab-btn active" id="tab-photo" onclick="switchTab('photo')">
+                  <span class="only-mobile-inline">📷 拍照</span>
+                  <span class="only-desktop-inline">🖼️ 上传图片</span>
+                </button>
+                <button type="button" class="tab-btn" id="tab-text" onclick="switchTab('text')">✏️ 文字</button>
+                <button type="button" class="tab-btn" id="tab-fav" onclick="switchTab('fav')">⭐ 常吃库</button>
+              </div>
+
+              <!-- 拍照 / 上传 -->
+              <div class="tab-panel active" id="panel-photo">
+                <input type="file" id="photo-input" class="sr-only" accept="image/*" onchange="onPhotoSelected(this)" />
+                <label class="dropzone" id="dropzone" for="photo-input">
+                  <span class="dropzone-icon" aria-hidden="true">📷</span>
+                  <span class="only-mobile-inline">拍照</span>
+                  <span class="only-desktop-inline">上传图片，或拖拽到此处</span>
+                </label>
+                <div class="photo-preview" id="photo-preview" style="display: none;">
+                  <img id="photo-img" alt="餐食照片预览" />
+                  <div class="photo-preview-actions">
+                    <label class="btn btn-sm btn-outline" for="photo-input" style="flex: 1;">更换</label>
+                    <button type="button" class="btn btn-sm btn-danger" style="flex: 1;" onclick="removePhoto()">移除</button>
+                  </div>
+                </div>
+                <div class="form-group" style="margin: 14px 0 0;">
+                  <label class="form-label" for="photo-note">补充文字</label>
+                  <input type="text" id="photo-note" class="form-control" placeholder="例如：米饭只吃了一半" oninput="onTextInput(this.value)" />
+                </div>
+              </div>
+
+              <!-- 文字 -->
+              <div class="tab-panel" id="panel-text">
+                <label class="form-label" for="meal-text">吃了什么</label>
+                <textarea id="meal-text" class="form-control" placeholder="例如：一碗牛肉面，一个卤蛋" oninput="onTextInput(this.value)"></textarea>
+              </div>
+
+              <!-- 常吃库 -->
+              <div class="tab-panel" id="panel-fav">
+                <input type="search" id="fav-search" class="form-control" placeholder="搜索常吃的食物" oninput="renderFavList()" style="margin-bottom: 10px;" />
+                <div id="fav-list"></div>
+              </div>
+
+              <div id="recognize-bar" style="margin-top: 16px;">
+                <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-recognize" onclick="startRecognize()">识别</button>
+              </div>
+            </section>
+          </div>
+
+          <!-- 右：识别结果 -->
+          <div class="col-stack">
+            <section class="card" id="result-card">
+              <div class="card-header">
+                <h2 class="card-title">食物清单</h2>
+                <button type="button" class="btn btn-sm btn-brand-soft" onclick="openAddFood()">＋ 添加食物</button>
+              </div>
+
+              <div id="result-body"></div>
+
+              <div id="result-footer" style="display: none;">
+                <div class="totals-bar num">
+                  <div><div class="t-label">热量</div><div class="t-val kcal"><span id="tot-kcal">0</span><small style="font-size:11px; font-weight:500;"> kcal</small></div></div>
+                  <div><div class="t-label">蛋白质</div><div class="t-val"><span id="tot-p">0</span><small style="font-size:11px; font-weight:500;"> g</small></div></div>
+                  <div><div class="t-label">碳水</div><div class="t-val"><span id="tot-c">0</span><small style="font-size:11px; font-weight:500;"> g</small></div></div>
+                  <div><div class="t-label">脂肪</div><div class="t-val"><span id="tot-f">0</span><small style="font-size:11px; font-weight:500;"> g</small></div></div>
+                </div>
+                <button type="button" class="btn btn-primary btn-lg btn-block" id="btn-save" style="margin-top: 14px;" onclick="saveMeal()">保存</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 手机底部导航 -->
+    <nav class="health-bottom-nav" aria-label="底部导航">
+      <a href="index.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>今日</span>
+      </a>
+      <a href="meal.html" class="health-bottom-link active">
+        <span class="nav-icon" aria-hidden="true">🍽️</span>
+        <span>记一餐</span>
+      </a>
+      <a href="trend.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span>趋势</span>
+      </a>
+      <a href="me.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span>我的</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- 添加食物弹窗 -->
+  <div class="modal-backdrop" id="modal-add-food">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">添加食物</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-add-food" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleAddFood(event)">
+        <div class="form-group">
+          <label class="form-label" for="af-name">名称</label>
+          <input type="text" id="af-name" class="form-control" required />
+        </div>
+        <div class="form-row form-row-2" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="form-group">
+            <label class="form-label" for="af-grams">克数 (g)</label>
+            <input type="number" id="af-grams" class="form-control" min="1" step="1" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="af-kcal">热量 (kcal / 100g)</label>
+            <input type="number" id="af-kcal" class="form-control" min="0" max="900" step="1" required />
+          </div>
+        </div>
+        <div class="form-row form-row-3" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="form-group">
+            <label class="form-label" for="af-p">蛋白质 (g)</label>
+            <input type="number" id="af-p" class="form-control" min="0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="af-c">碳水 (g)</label>
+            <input type="number" id="af-c" class="form-control" min="0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="af-f">脂肪 (g)</label>
+            <input type="number" id="af-f" class="form-control" min="0" step="0.1" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-add-food">取消</button>
+          <button type="submit" class="btn btn-primary">添加</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    var MEAL_LABELS = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐' };
+    var SIM_KEY = 'tb_proto_sim';
+
+    // 草稿：餐次、日期、输入方式、文字、照片、食物清单与结果区状态
+    var draft = {
+      mealType: 'snack',
+      date: TB.getTodayStr(),
+      tab: 'photo',
+      text: '',
+      photoUrl: '',
+      items: [],
+      view: 'empty',     // empty | loading | error | list
+      failKind: ''       // fail | quota
+    };
+
+    // 识别结果模拟库：按关键词匹配，每项为 每100g 营养 + 估算克数
+    var MOCK_FOODS = [
+      { keys: ['面', '牛肉面'], items: [
+        { name: '牛肉面', grams: 450, k: 110, p: 5.2, c: 15.1, f: 3.0 },
+        { name: '卤蛋', grams: 50, k: 156, p: 12.6, c: 2.1, f: 10.5 } ] },
+      { keys: ['饭', '米饭'], items: [
+        { name: '白米饭', grams: 200, k: 116, p: 2.6, c: 25.9, f: 0.3 },
+        { name: '青椒肉丝', grams: 150, k: 132, p: 10.2, c: 4.8, f: 8.1 } ] },
+      { keys: ['鸡', '鸡胸'], items: [
+        { name: '香煎鸡胸肉', grams: 150, k: 155, p: 28.5, c: 1.5, f: 3.6 },
+        { name: '清炒西兰花', grams: 150, k: 52, p: 3.5, c: 5.2, f: 2.0 } ] },
+      { keys: ['蛋', '吐司', '早'], items: [
+        { name: '全麦吐司', grams: 80, k: 246, p: 9.8, c: 44.5, f: 3.2 },
+        { name: '水煮鸡蛋', grams: 60, k: 144, p: 13.3, c: 1.1, f: 8.8 },
+        { name: '牛奶', grams: 250, k: 54, p: 3.0, c: 4.8, f: 3.2 } ] },
+      { keys: ['咖啡', '拿铁'], items: [
+        { name: '拿铁咖啡', grams: 350, k: 42, p: 2.3, c: 3.6, f: 2.1 } ] },
+      { keys: ['沙拉', '蔬菜'], items: [
+        { name: '鸡肉蔬菜沙拉', grams: 300, k: 78, p: 7.4, c: 5.6, f: 3.1 } ] }
+    ];
+    var MOCK_DEFAULT = {
+      lunch: [
+        { name: '白米饭', grams: 200, k: 116, p: 2.6, c: 25.9, f: 0.3 },
+        { name: '红烧肉', grams: 100, k: 349, p: 12.0, c: 6.5, f: 30.8 },
+        { name: '炒青菜', grams: 150, k: 36, p: 2.0, c: 3.6, f: 1.8 } ],
+      dinner: [
+        { name: '牛肉面', grams: 450, k: 110, p: 5.2, c: 15.1, f: 3.0 },
+        { name: '凉拌黄瓜', grams: 120, k: 45, p: 1.0, c: 4.2, f: 2.8 } ],
+      snack: [
+        { name: '苹果', grams: 200, k: 52, p: 0.3, c: 13.8, f: 0.2 },
+        { name: '无糖酸奶', grams: 150, k: 62, p: 3.2, c: 4.7, f: 3.3 } ]
+    };
+
+    function $(id) { return document.getElementById(id); }
+
+    // 餐次按当前时间预选：早 4–10、午 10–15、晚 15–21、其余加餐
+    function guessMealType() {
+      var h = new Date().getHours();
+      if (h >= 4 && h < 10) return 'breakfast';
+      if (h >= 10 && h < 15) return 'lunch';
+      if (h >= 15 && h < 21) return 'dinner';
+      return 'snack';
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function newItemId() {
+      return 'mi' + Date.now() + Math.floor(Math.random() * 1000);
+    }
+
+    function makeItem(src, source) {
+      return {
+        id: newItemId(),
+        name: src.name,
+        grams: src.grams,
+        kcalPer100g: src.k,
+        proteinPer100g: src.p,
+        carbPer100g: src.c,
+        fatPer100g: src.f,
+        source: source,
+        favId: src.favId || null,
+        modified: false
+      };
+    }
+
+    /* ---------- 餐次 / 日期 / 标签 ---------- */
+    function setMealType(type) {
+      draft.mealType = type;
+      var btns = document.querySelectorAll('#meal-type-group .pill-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-type') === type);
+      }
+    }
+
+    function onDateChange() {
+      draft.date = $('meal-date').value || TB.getTodayStr();
+    }
+
+    function switchTab(tab) {
+      draft.tab = tab;
+      var names = ['photo', 'text', 'fav'];
+      for (var i = 0; i < names.length; i++) {
+        $('tab-' + names[i]).classList.toggle('active', names[i] === tab);
+        $('panel-' + names[i]).classList.toggle('active', names[i] === tab);
+      }
+      $('recognize-bar').style.display = tab === 'fav' ? 'none' : 'block';
+      if (tab === 'fav') renderFavList();
+      refreshRecognizeBtn();
+    }
+
+    /* ---------- 照片 / 文字输入 ---------- */
+    function setPhoto(file) {
+      if (!file || !/^image\//.test(file.type)) {
+        TB.toast('请选择图片文件');
+        return;
+      }
+      if (draft.photoUrl) URL.revokeObjectURL(draft.photoUrl);
+      draft.photoUrl = URL.createObjectURL(file);
+      $('photo-img').src = draft.photoUrl;
+      $('photo-preview').style.display = 'block';
+      $('dropzone').style.display = 'none';
+      refreshRecognizeBtn();
+    }
+
+    function onPhotoSelected(input) {
+      if (input.files && input.files[0]) setPhoto(input.files[0]);
+    }
+
+    function removePhoto() {
+      if (draft.photoUrl) URL.revokeObjectURL(draft.photoUrl);
+      draft.photoUrl = '';
+      $('photo-input').value = '';
+      $('photo-preview').style.display = 'none';
+      $('dropzone').style.display = 'flex';
+      refreshRecognizeBtn();
+    }
+
+    function onTextInput(val) {
+      draft.text = val;
+      // 两处文字框保持同步
+      if ($('meal-text').value !== val) $('meal-text').value = val;
+      if ($('photo-note').value !== val) $('photo-note').value = val;
+      refreshRecognizeBtn();
+    }
+
+    function refreshRecognizeBtn() {
+      var can = !!draft.photoUrl || draft.text.trim().length > 0;
+      $('btn-recognize').disabled = !can || draft.view === 'loading';
+    }
+
+    function initDropzone() {
+      var dz = $('dropzone');
+      ['dragenter', 'dragover'].forEach(function (evt) {
+        dz.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dz.classList.add('dragover');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (evt) {
+        dz.addEventListener(evt, function (e) {
+          e.preventDefault();
+          dz.classList.remove('dragover');
+        });
+      });
+      dz.addEventListener('drop', function (e) {
+        var files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) setPhoto(files[0]);
+      });
+    }
+
+    /* ---------- 常吃库 ---------- */
+    function renderFavList() {
+      var state = TB.getState();
+      var kw = ($('fav-search').value || '').trim().toLowerCase();
+      var list = (state.health.favoriteFoods || []).slice().sort(function (a, b) {
+        return (b.useCount || 0) - (a.useCount || 0);
+      }).filter(function (f) {
+        return !kw || f.name.toLowerCase().indexOf(kw) >= 0;
+      });
+      if (list.length === 0) {
+        $('fav-list').innerHTML = '<div class="empty-state">没有匹配的食物</div>';
+        return;
+      }
+      var html = '';
+      list.forEach(function (f) {
+        html +=
+          '<div class="fav-row">' +
+            '<div class="fav-info">' +
+              '<div class="fav-name">' + TB.escapeHtml(f.name) + '</div>' +
+              '<div class="fav-meta num">' + f.defaultGrams + ' g · ' + f.kcalPer100g + ' kcal/100g · 用过 ' + (f.useCount || 0) + ' 次</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sm btn-brand-soft" onclick="addFromFavorite(\'' + f.id + '\')">加入</button>' +
+          '</div>';
+      });
+      $('fav-list').innerHTML = html;
+    }
+
+    function addFromFavorite(favId) {
+      var state = TB.getState();
+      var fav = (state.health.favoriteFoods || []).filter(function (f) { return f.id === favId; })[0];
+      if (!fav) return;
+      draft.items.push(makeItem({
+        name: fav.name, grams: fav.defaultGrams,
+        k: fav.kcalPer100g, p: fav.proteinPer100g, c: fav.carbPer100g, f: fav.fatPer100g,
+        favId: fav.id
+      }, 'favorite'));
+      draft.view = 'list';
+      renderResult();
+      TB.toast('已加入 ' + fav.name);
+      scrollToResultOnMobile();
+    }
+
+    /* ---------- 识别 ---------- */
+    function getSim() {
+      try { return localStorage.getItem(SIM_KEY) || ''; } catch (e) { return ''; }
+    }
+
+    function onSimChange(kind) {
+      var other = kind === 'fail' ? 'quota' : 'fail';
+      if ($('sim-' + kind).checked) {
+        $('sim-' + other).checked = false;
+        try { localStorage.setItem(SIM_KEY, kind); } catch (e) {}
+      } else {
+        try { localStorage.removeItem(SIM_KEY); } catch (e) {}
+      }
+    }
+
+    function pickMockItems() {
+      var text = draft.text || '';
+      for (var i = 0; i < MOCK_FOODS.length; i++) {
+        for (var j = 0; j < MOCK_FOODS[i].keys.length; j++) {
+          if (text.indexOf(MOCK_FOODS[i].keys[j]) >= 0) return MOCK_FOODS[i].items;
+        }
+      }
+      if (draft.mealType === 'breakfast') return MOCK_FOODS[3].items;
+      return MOCK_DEFAULT[draft.mealType];
+    }
+
+    function startRecognize() {
+      if (draft.view === 'loading') return;
+      draft.view = 'loading';
+      renderResult();
+      refreshRecognizeBtn();
+      scrollToResultOnMobile();
+      setTimeout(function () {
+        var sim = getSim();
+        if (sim === 'fail' || sim === 'quota') {
+          draft.view = 'error';
+          draft.failKind = sim;
+        } else {
+          // 重新识别只替换上一轮 AI 结果，保留手动添加和常吃库选入的食物
+          draft.items = draft.items.filter(function (it) { return it.source !== 'ai'; });
+          pickMockItems().forEach(function (src) {
+            draft.items.push(makeItem(src, 'ai'));
+          });
+          draft.view = 'list';
+        }
+        renderResult();
+        refreshRecognizeBtn();
+      }, 1500);
+    }
+
+    function goFavFromError() {
+      switchTab('fav');
+      $('fav-search').focus();
+    }
+
+    function manualFromError() {
+      openAddFood();
+    }
+
+    function scrollToResultOnMobile() {
+      if (window.innerWidth < 1024) {
+        $('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    /* ---------- 结果区渲染 ---------- */
+    function renderResult() {
+      var body = $('result-body');
+      var footer = $('result-footer');
+      footer.style.display = 'none';
+
+      if (draft.view === 'loading') {
+        body.innerHTML = '<div class="state-box"><div class="spinner"></div><div class="state-title" style="margin:0;">识别中…</div></div>';
+        return;
+      }
+
+      if (draft.view === 'error') {
+        var title = draft.failKind === 'quota' ? '今日 AI 额度已用完' : '识别失败';
+        var icon = draft.failKind === 'quota' ? '🚫' : '⚠️';
+        body.innerHTML =
+          '<div class="state-box">' +
+            '<div class="state-icon" aria-hidden="true">' + icon + '</div>' +
+            '<div class="state-title">' + title + '</div>' +
+            '<div class="state-actions">' +
+              '<button type="button" class="btn btn-primary" onclick="startRecognize()">重试</button>' +
+              '<button type="button" class="btn btn-outline" onclick="goFavFromError()">从常吃库选</button>' +
+              '<button type="button" class="btn btn-outline" onclick="manualFromError()">手动填写</button>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (draft.items.length === 0) {
+        body.innerHTML = '<div class="empty-state">还没有食物</div>';
+        return;
+      }
+
+      var html = '';
+      draft.items.forEach(function (it) {
+        html +=
+          '<div class="food-edit-card" id="card-' + it.id + '">' +
+            '<div class="food-edit-top">' +
+              '<input type="text" class="form-control" aria-label="食物名称" value="' + TB.escapeHtml(it.name) + '" oninput="onItemField(\'' + it.id + '\',\'name\',this.value)" />' +
+              '<button type="button" class="btn btn-sm btn-danger" onclick="removeItem(\'' + it.id + '\')">删除</button>' +
+            '</div>' +
+            '<div class="food-edit-mid">' +
+              '<div class="gram-wrap">' +
+                '<input type="number" inputmode="decimal" class="form-control num" aria-label="克数" min="0" step="1" value="' + it.grams + '" oninput="onItemField(\'' + it.id + '\',\'grams\',this.value)" />' +
+                '<span>g</span>' +
+              '</div>' +
+              '<div class="food-edit-calc num" id="calc-' + it.id + '"></div>' +
+            '</div>' +
+            '<div class="food-edit-per">' +
+              perInput(it, 'kcalPer100g', '热量/100g') +
+              perInput(it, 'proteinPer100g', '蛋白/100g') +
+              perInput(it, 'carbPer100g', '碳水/100g') +
+              perInput(it, 'fatPer100g', '脂肪/100g') +
+            '</div>' +
+          '</div>';
+      });
+      body.innerHTML = html;
+      draft.items.forEach(function (it) { updateCalc(it); });
+      footer.style.display = 'block';
+      updateTotals();
+    }
+
+    function perInput(it, field, label) {
+      return '<label><span>' + label + '</span>' +
+        '<input type="number" inputmode="decimal" class="form-control num" min="0" step="0.1" value="' + it[field] + '" ' +
+        'oninput="onItemField(\'' + it.id + '\',\'' + field + '\',this.value)" /></label>';
+    }
+
+    function findItem(id) {
+      for (var i = 0; i < draft.items.length; i++) {
+        if (draft.items[i].id === id) return draft.items[i];
+      }
+      return null;
+    }
+
+    // 改字段：不整体重绘，只即时重算该行与合计，避免输入框失焦
+    function onItemField(id, field, val) {
+      var it = findItem(id);
+      if (!it) return;
+      if (field === 'name') {
+        it.name = val;
+      } else {
+        it[field] = val === '' ? 0 : Number(val);
+      }
+      it.modified = true;
+      updateCalc(it);
+      updateTotals();
+    }
+
+    function updateCalc(it) {
+      var n = TB.calcFoodNutrition(it);
+      var el = $('calc-' + it.id);
+      if (el) {
+        el.innerHTML = '<strong>' + n.kcal + ' kcal</strong><br>' +
+          '<span style="white-space:nowrap">蛋白 ' + n.protein + '</span> · ' +
+          '<span style="white-space:nowrap">碳水 ' + n.carb + '</span> · ' +
+          '<span style="white-space:nowrap">脂肪 ' + n.fat + '</span>';
+      }
+    }
+
+    function updateTotals() {
+      var k = 0, p = 0, c = 0, f = 0;
+      draft.items.forEach(function (it) {
+        var n = TB.calcFoodNutrition(it);
+        k += n.kcal; p += n.protein; c += n.carb; f += n.fat;
+      });
+      $('tot-kcal').textContent = Math.round(k);
+      $('tot-p').textContent = p.toFixed(1);
+      $('tot-c').textContent = c.toFixed(1);
+      $('tot-f').textContent = f.toFixed(1);
+    }
+
+    function removeItem(id) {
+      draft.items = draft.items.filter(function (it) { return it.id !== id; });
+      renderResult();
+    }
+
+    /* ---------- 手动添加 ---------- */
+    function openAddFood() {
+      ['af-name', 'af-grams', 'af-kcal', 'af-p', 'af-c', 'af-f'].forEach(function (id) { $(id).value = ''; });
+      TB.openModal('modal-add-food');
+      setTimeout(function () { $('af-name').focus(); }, 50);
+    }
+
+    function handleAddFood(e) {
+      e.preventDefault();
+      var name = $('af-name').value.trim();
+      var grams = Number($('af-grams').value);
+      var kcal = $('af-kcal').value;
+      if (!name || !(grams > 0) || kcal === '') return;
+      var it = makeItem({
+        name: name, grams: grams,
+        k: Number(kcal),
+        p: Number($('af-p').value) || 0,
+        c: Number($('af-c').value) || 0,
+        f: Number($('af-f').value) || 0
+      }, 'manual');
+      it.modified = true;
+      draft.items.push(it);
+      draft.view = 'list';
+      TB.closeModal('modal-add-food');
+      renderResult();
+    }
+
+    /* ---------- 保存 ---------- */
+    function saveMeal() {
+      var valid = draft.items.filter(function (it) {
+        return it.name.trim() && Number(it.grams) > 0;
+      });
+      if (valid.length === 0) {
+        TB.toast('请至少保留一项有名称和克数的食物');
+        return;
+      }
+      var state = TB.getState();
+      var favs = state.health.favoriteFoods;
+      var now = new Date();
+
+      // 常吃库：改过或手动添加的写入（按名称去重更新），常吃库选入的使用次数 +1
+      valid.forEach(function (it, idx) {
+        var name = it.name.trim();
+        var exist = favs.filter(function (f) { return f.name === name; })[0];
+        if (it.source === 'ai' && !it.modified) return;
+        if (exist) {
+          if (it.modified) {
+            exist.defaultGrams = Number(it.grams);
+            exist.kcalPer100g = Number(it.kcalPer100g);
+            exist.proteinPer100g = Number(it.proteinPer100g);
+            exist.carbPer100g = Number(it.carbPer100g);
+            exist.fatPer100g = Number(it.fatPer100g);
+          }
+          exist.useCount = (exist.useCount || 0) + 1;
+        } else {
+          favs.push({
+            id: 'f' + Date.now() + idx,
+            name: name,
+            defaultGrams: Number(it.grams),
+            kcalPer100g: Number(it.kcalPer100g),
+            proteinPer100g: Number(it.proteinPer100g),
+            carbPer100g: Number(it.carbPer100g),
+            fatPer100g: Number(it.fatPer100g),
+            useCount: 1
+          });
+        }
+      });
+
+      state.health.meals.push({
+        id: 'm' + Date.now(),
+        date: draft.date,
+        mealType: draft.mealType,
+        time: pad2(now.getHours()) + ':' + pad2(now.getMinutes()),
+        inputText: draft.text,
+        items: valid.map(function (it) {
+          return {
+            id: it.id,
+            name: it.name.trim(),
+            grams: Number(it.grams),
+            kcalPer100g: Number(it.kcalPer100g),
+            proteinPer100g: Number(it.proteinPer100g),
+            carbPer100g: Number(it.carbPer100g),
+            fatPer100g: Number(it.fatPer100g),
+            source: it.source
+          };
+        })
+      });
+      TB.saveState(state);
+      TB.toast('已保存' + MEAL_LABELS[draft.mealType]);
+      $('btn-save').disabled = true;
+      setTimeout(function () { window.location.href = 'index.html'; }, 400);
+    }
+
+    /* ---------- 初始化 ---------- */
+    (function init() {
+      var q = new URLSearchParams(window.location.search).get('type');
+      setMealType(MEAL_LABELS[q] ? q : guessMealType());
+      $('meal-date').value = draft.date;
+      $('meal-date').max = TB.getTodayStr();
+      var sim = getSim();
+      $('sim-fail').checked = sim === 'fail';
+      $('sim-quota').checked = sim === 'quota';
+      initDropzone();
+      renderResult();
+      refreshRecognizeBtn();
+    })();
+  </script>
+</body>
+</html>

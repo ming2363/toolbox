@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>趋势 · 健康小助手</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 768px) {
+      .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    }
+    .stat-box {
+      background: var(--bg-card);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      border: 1px solid rgba(226, 232, 240, 0.7);
+      padding: 14px;
+    }
+    .stat-box .s-label { font-size: 12px; color: var(--text-secondary); }
+    .stat-box .s-val { font-size: 24px; font-weight: 800; line-height: 1.25; }
+    .stat-box .s-val small { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+    .stat-box .s-val.good { color: var(--ha-primary); }
+    .stat-box .s-val.warn { color: var(--warning); }
+
+    .range-bar { max-width: 360px; }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 1024px) {
+      .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .legend i {
+      display: inline-block;
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .readout {
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .chart-box svg { touch-action: pan-y; }
+  </style>
+</head>
+<body class="theme-health">
+  <div class="health-layout">
+    <!-- 电脑/平板左侧导航 -->
+    <aside class="health-sidebar" aria-label="健康小助手导航">
+      <div class="health-sidebar-brand">
+        <span aria-hidden="true" style="font-size: 22px;">🥗</span>
+        <span class="nav-text">健康小助手</span>
+      </div>
+      <a href="index.html" class="health-sidebar-link">
+        <span aria-hidden="true">📊</span>
+        <span class="nav-text">今日</span>
+      </a>
+      <a href="meal.html" class="health-sidebar-link">
+        <span aria-hidden="true">🍽️</span>
+        <span class="nav-text">记一餐</span>
+      </a>
+      <a href="trend.html" class="health-sidebar-link active">
+        <span aria-hidden="true">📈</span>
+        <span class="nav-text">趋势</span>
+      </a>
+      <a href="me.html" class="health-sidebar-link">
+        <span aria-hidden="true">⚙️</span>
+        <span class="nav-text">我的</span>
+      </a>
+      <div class="health-sidebar-footer">
+        <a href="../index.html" class="health-sidebar-link">
+          <span aria-hidden="true">🧰</span>
+          <span class="nav-text">返回百宝箱</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="health-main-wrap">
+      <header class="health-topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <a href="../index.html" class="btn btn-sm btn-outline">← 百宝箱</a>
+          <strong style="font-size: 16px;">趋势</strong>
+        </div>
+      </header>
+
+      <main class="health-content">
+        <div class="col-stack">
+          <div class="tabs-bar range-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-range="30" onclick="setRange('30')">30 天</button>
+            <button type="button" class="tab-btn" data-range="90" onclick="setRange('90')">90 天</button>
+            <button type="button" class="tab-btn" data-range="all" onclick="setRange('all')">全部</button>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-box"><div class="s-label">当前体重</div><div class="s-val num" id="st-weight">-</div></div>
+            <div class="stat-box"><div class="s-label">区间变化</div><div class="s-val num" id="st-change">-</div></div>
+            <div class="stat-box"><div class="s-label">日均摄入</div><div class="s-val num" id="st-avg">-</div></div>
+            <div class="stat-box"><div class="s-label">超预算天数</div><div class="s-val num" id="st-over">-</div></div>
+          </div>
+
+          <div class="chart-grid">
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">体重</h2>
+                <div class="legend"><span><i style="background: var(--ha-primary);"></i>体重</span><span><i style="background: var(--warning);"></i>目标</span></div>
+              </div>
+              <div class="readout num" id="w-readout"></div>
+              <div class="chart-box" id="chart-weight"></div>
+            </section>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">每日热量摄入</h2>
+                <div class="legend"><span><i style="background: var(--ha-primary);"></i>摄入</span><span><i style="background: var(--warning);"></i>预算</span></div>
+              </div>
+              <div class="readout num" id="k-readout"></div>
+              <div class="chart-box" id="chart-kcal"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 手机底部导航 -->
+    <nav class="health-bottom-nav" aria-label="底部导航">
+      <a href="index.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>今日</span>
+      </a>
+      <a href="meal.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">🍽️</span>
+        <span>记一餐</span>
+      </a>
+      <a href="trend.html" class="health-bottom-link active">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span>趋势</span>
+      </a>
+      <a href="me.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span>我的</span>
+      </a>
+    </nav>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    var currentRange = '30';
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function $(id) { return document.getElementById(id); }
+
+    function parseDate(s) {
+      var p = s.split('-');
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    }
+    function fmtDate(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function shortDate(s) { return s.slice(5); }
+    // 日期 ↔ 天序号（UTC，避免时区影响）
+    function dayNum(s) {
+      var p = s.split('-');
+      return Math.round(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) / 86400000);
+    }
+    function numToShort(n) { return new Date(Math.round(n) * 86400000).toISOString().slice(5, 10); }
+
+    function setRange(r) {
+      currentRange = r;
+      var btns = document.querySelectorAll('.range-bar .tab-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-range') === r);
+      }
+      renderAll();
+    }
+
+    // 区间起始日（含）；全部返回 null
+    function rangeStart() {
+      if (currentRange === 'all') return null;
+      var d = parseDate(TB.getTodayStr());
+      d.setDate(d.getDate() - Number(currentRange) + 1);
+      return fmtDate(d);
+    }
+
+    // 取整到好看的刻度
+    function niceTicks(min, max, count) {
+      var span = Math.max(max - min, 0.0001);
+      var raw = span / count;
+      var mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      var norm = raw / mag;
+      var step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+      var lo = Math.floor(min / step) * step;
+      var hi = Math.ceil(max / step) * step;
+      var ticks = [];
+      for (var v = lo; v <= hi + step / 2; v += step) ticks.push(Number(v.toFixed(4)));
+      return ticks;
+    }
+
+    function weightSeries(state, start) {
+      return (state.health.weights || []).slice().sort(function (a, b) {
+        return a.date.localeCompare(b.date);
+      }).filter(function (w) { return !start || w.date >= start; });
+    }
+
+    // 每日热量：当天有餐食记录以记录汇总为准，否则取历史数据
+    function kcalSeries(state, start) {
+      var map = {};
+      (state.health.calorieHistory || []).forEach(function (c) { map[c.date] = c.kcal; });
+      var mealDates = {};
+      (state.health.meals || []).forEach(function (m) { mealDates[m.date] = true; });
+      Object.keys(mealDates).forEach(function (d) { map[d] = TB.getDayIntake(state, d).kcal; });
+      return Object.keys(map).sort().filter(function (d) { return !start || d >= start; }).map(function (d) {
+        return { date: d, kcal: map[d] };
+      });
+    }
+
+    function el(name, attrs) {
+      var e = document.createElementNS(SVG_NS, name);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    function text(x, y, str, anchor, color, halo) {
+      var t = el('text', { x: x, y: y, 'text-anchor': anchor || 'middle', 'font-size': 11, fill: color || '#64748B' });
+      if (halo) {
+        t.setAttribute('stroke', '#fff');
+        t.setAttribute('stroke-width', 3);
+        t.setAttribute('paint-order', 'stroke');
+      }
+      t.textContent = str;
+      return t;
+    }
+
+    // 通用图表骨架：返回 { svg, plot, xAt, yAt }
+    function buildFrame(box, xMin, xMax, yMin, yMax, yFmt, xLabels) {
+      var W = box.clientWidth || 320;
+      var H = W < 500 ? 230 : 270;
+      var pad = { l: 44, r: 12, t: 12, b: 26 };
+      var pw = W - pad.l - pad.r;
+      var ph = H - pad.t - pad.b;
+      var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'chart-svg', role: 'img' });
+
+      var ticks = niceTicks(yMin, yMax, 4);
+      var lo = ticks[0];
+      var hi = ticks[ticks.length - 1];
+      function yAt(v) { return pad.t + ph - ((v - lo) / (hi - lo)) * ph; }
+      function xAt(v) { return xMax === xMin ? pad.l + pw / 2 : pad.l + ((v - xMin) / (xMax - xMin)) * pw; }
+
+      ticks.forEach(function (t) {
+        svg.appendChild(el('line', { x1: pad.l, x2: W - pad.r, y1: yAt(t), y2: yAt(t), stroke: '#E2E8F0', 'stroke-width': 1 }));
+        svg.appendChild(text(pad.l - 6, yAt(t) + 4, yFmt(t), 'end'));
+      });
+      xLabels.forEach(function (l, i) {
+        var anchor = i === 0 ? 'start' : (i === xLabels.length - 1 ? 'end' : 'middle');
+        svg.appendChild(text(xAt(l.v), H - 6, l.label, anchor));
+      });
+      box.innerHTML = '';
+      box.appendChild(svg);
+      return { svg: svg, pad: pad, W: W, H: H, pw: pw, ph: ph, xAt: xAt, yAt: yAt, lo: lo, hi: hi };
+    }
+
+    function evenLabels(n, xMin, xMax, toStr) {
+      var out = [];
+      var cnt = n < 2 ? 1 : (window.innerWidth < 500 ? 3 : 5);
+      for (var i = 0; i < cnt; i++) {
+        var v = cnt === 1 ? xMin : xMin + (xMax - xMin) * i / (cnt - 1);
+        out.push({ v: v, label: toStr(v) });
+      }
+      return out;
+    }
+
+    // 指针悬停/触摸读数
+    function attachHover(f, pts, readout, render) {
+      var g = el('g', {});
+      f.svg.appendChild(g);
+      var hit = el('rect', { x: f.pad.l, y: f.pad.t, width: f.pw, height: f.ph, fill: 'transparent' });
+      f.svg.appendChild(hit);
+      function onMove(e) {
+        var r = f.svg.getBoundingClientRect();
+        var x = (e.clientX - r.left) * (f.W / r.width);
+        var best = 0;
+        for (var i = 1; i < pts.length; i++) {
+          if (Math.abs(pts[i].x - x) < Math.abs(pts[best].x - x)) best = i;
+        }
+        g.innerHTML = '';
+        g.appendChild(el('line', { x1: pts[best].x, x2: pts[best].x, y1: f.pad.t, y2: f.pad.t + f.ph, stroke: '#94A3B8', 'stroke-dasharray': '3 3' }));
+        g.appendChild(el('circle', { cx: pts[best].x, cy: pts[best].y, r: 4.5, fill: '#fff', stroke: '#1FA97A', 'stroke-width': 2.5 }));
+        readout.textContent = pts[best].label;
+      }
+      hit.addEventListener('pointermove', onMove);
+      hit.addEventListener('pointerdown', onMove);
+      if (pts.length) {
+        readout.textContent = pts[pts.length - 1].label;
+      }
+    }
+
+    function drawWeight(state, plan, start) {
+      var box = $('chart-weight');
+      var data = weightSeries(state, start);
+      if (data.length === 0) {
+        box.innerHTML = '<div class="empty-state">还没有记录</div>';
+        $('w-readout').textContent = '';
+        return;
+      }
+      var t0 = dayNum(data[0].date);
+      var t1 = dayNum(data[data.length - 1].date);
+      var vals = data.map(function (d) { return d.weightKg; }).concat([plan.targetWeight]);
+      var f = buildFrame(box, t0, t1, Math.min.apply(null, vals) - 0.5, Math.max.apply(null, vals) + 0.5,
+        function (v) { return v.toFixed(v % 1 === 0 ? 0 : 1); },
+        evenLabels(data.length, t0, t1, numToShort));
+
+      // 目标体重虚线
+      var ty = f.yAt(plan.targetWeight);
+      f.svg.appendChild(el('line', { x1: f.pad.l, x2: f.W - f.pad.r, y1: ty, y2: ty, stroke: '#F59E0B', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+      f.svg.appendChild(text(f.W - f.pad.r - 2, ty - 5, '目标 ' + plan.targetWeight.toFixed(1), 'end', '#B45309', true));
+
+      var pts = data.map(function (d) {
+        var t = dayNum(d.date);
+        return { x: f.xAt(t), y: f.yAt(d.weightKg), label: d.date + ' · ' + d.weightKg.toFixed(1) + ' kg' };
+      });
+      var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1); }).join(' ');
+      var baseY = f.pad.t + f.ph;
+      f.svg.appendChild(el('path', { d: line + ' L' + pts[pts.length - 1].x.toFixed(1) + ' ' + baseY + ' L' + pts[0].x.toFixed(1) + ' ' + baseY + ' Z', fill: '#1FA97A', 'fill-opacity': 0.1 }));
+      f.svg.appendChild(el('path', { d: line, fill: 'none', stroke: '#1FA97A', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+      if (pts.length <= 40) {
+        pts.forEach(function (p) { f.svg.appendChild(el('circle', { cx: p.x, cy: p.y, r: 3, fill: '#1FA97A' })); });
+      }
+      attachHover(f, pts, $('w-readout'));
+    }
+
+    function drawKcal(state, plan, start) {
+      var box = $('chart-kcal');
+      var data = kcalSeries(state, start);
+      if (data.length === 0) {
+        box.innerHTML = '<div class="empty-state">还没有记录</div>';
+        $('k-readout').textContent = '';
+        return;
+      }
+      var budget = plan.effectiveBudget;
+      var t0 = dayNum(data[0].date);
+      var t1 = dayNum(data[data.length - 1].date);
+      var vals = data.map(function (d) { return d.kcal; }).concat([budget]);
+      var f = buildFrame(box, t0, t1, 0, Math.max.apply(null, vals) * 1.08,
+        function (v) { return String(v); },
+        evenLabels(data.length, t0, t1, numToShort));
+
+      var slot = f.pw / Math.max(1, (t1 - t0) + 1);
+      var barW = Math.max(1.5, Math.min(18, slot * 0.7));
+      var pts = [];
+      data.forEach(function (d) {
+        var t = dayNum(d.date);
+        var cx = f.xAt(t);
+        var y = f.yAt(d.kcal);
+        var over = d.kcal > budget;
+        // 柱子居中于日期位置，首尾不越出绘图区
+        var x = Math.min(f.W - f.pad.r - barW, Math.max(f.pad.l, cx - barW / 2));
+        f.svg.appendChild(el('rect', { x: x, y: y, width: barW, height: f.pad.t + f.ph - y, rx: barW > 4 ? 2 : 0, fill: over ? '#F59E0B' : '#1FA97A', 'fill-opacity': 0.85 }));
+        pts.push({ x: cx, y: y, label: d.date + ' · ' + d.kcal + ' kcal' + (over ? '（超 ' + (d.kcal - budget) + '）' : '') });
+      });
+
+      var by = f.yAt(budget);
+      f.svg.appendChild(el('line', { x1: f.pad.l, x2: f.W - f.pad.r, y1: by, y2: by, stroke: '#F59E0B', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+      f.svg.appendChild(text(f.W - f.pad.r - 2, by - 5, '预算 ' + budget, 'end', '#B45309', true));
+      attachHover(f, pts, $('k-readout'));
+    }
+
+    function renderStats(state, plan, start) {
+      var ws = weightSeries(state, start);
+      var latest = TB.getLatestWeight(state);
+      $('st-weight').innerHTML = latest.toFixed(1) + ' <small>kg</small>';
+
+      if (ws.length >= 2) {
+        var diff = Number((ws[ws.length - 1].weightKg - ws[0].weightKg).toFixed(1));
+        var el1 = $('st-change');
+        el1.innerHTML = (diff > 0 ? '+' : '') + diff.toFixed(1) + ' <small>kg</small>';
+        el1.className = 's-val num ' + (diff <= 0 ? 'good' : 'warn');
+      } else {
+        $('st-change').textContent = '-';
+      }
+
+      var ks = kcalSeries(state, start);
+      if (ks.length) {
+        var sum = 0, over = 0;
+        ks.forEach(function (k) { sum += k.kcal; if (k.kcal > plan.effectiveBudget) over++; });
+        $('st-avg').innerHTML = Math.round(sum / ks.length) + ' <small>kcal</small>';
+        $('st-over').innerHTML = over + ' <small>天</small>';
+      } else {
+        $('st-avg').textContent = '-';
+        $('st-over').textContent = '-';
+      }
+    }
+
+    function renderAll() {
+      var state = TB.getState();
+      var plan = TB.calcHealthPlan(state.health.profile);
+      var start = rangeStart();
+      renderStats(state, plan, start);
+      drawWeight(state, plan, start);
+      drawKcal(state, plan, start);
+    }
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderAll, 120);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

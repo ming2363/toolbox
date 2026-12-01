@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>个人中心 · 百宝箱</title>
+<link rel="stylesheet" href="assets/ios.css">
+<style>
+/* 个人资料头部 */
+.profile-card{display:flex;align-items:center;gap:16px;padding:18px}
+.avatar{width:60px;height:60px;border-radius:30px;background:linear-gradient(145deg,#2E90FF,#0062CC);color:#fff;display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
+.profile-meta{flex:1;min-width:0}
+.profile-meta h2{font-size:20px;font-weight:700;line-height:1.25}
+.profile-meta .uname{font-size:14px;color:var(--label2);margin-top:2px}
+
+/* 今日 AI 用量内嵌行 */
+.quota-row{padding:14px 16px;position:relative}
+.quota-row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.quota-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.quota-top .title{font-size:16px}
+.quota-top .val{font-size:15px;color:var(--label2)}
+
+/* 红色危险操作行 */
+.row.danger .title{color:var(--red)}
+
+/* 确认面板按钮组 */
+.confirm-actions{display:grid;gap:10px;padding-top:4px}
+.btn-danger{background:var(--red);color:#fff}
+</style>
+</head>
+<body class="app-toolbox">
+<div class="shell">
+
+  <!-- 侧边栏（平板/电脑） -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <span class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+        </svg>
+      </span>
+      <span class="sb-text">百宝箱</span>
+    </div>
+    <a class="sb-item" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5L12 3l9 7.5"/>
+        <path d="M5.5 9v11h13V9"/>
+      </svg>
+      <span class="sb-text">首页</span>
+    </a>
+    <a class="sb-item on" href="me.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="3.8"/>
+        <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+      </svg>
+      <span class="sb-text">个人中心</span>
+    </a>
+    <a class="sb-item admin-only" href="admin/users.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+        <path d="M8 9.5h8M8 14h5"/>
+      </svg>
+      <span class="sb-text">管理后台</span>
+    </a>
+  </aside>
+
+  <main class="main with-rail">
+    <header class="navbar">
+      <a class="nb-back" href="index.html">
+        <svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>
+        首页
+      </a>
+      <span class="nb-title">个人中心</span>
+    </header>
+
+    <div class="page-head">
+      <div>
+        
+        <h1>个人中心</h1>
+      </div>
+    </div>
+
+    <div class="wrap content">
+      <!-- 主区 -->
+      <div class="stack">
+
+        <!-- 头像首字 + 昵称 + 用户名 -->
+        <section class="group">
+          <div class="profile-card">
+            <div class="avatar" id="avatarChar">张</div>
+            <div class="profile-meta">
+              <h2 id="dispNick">张明</h2>
+              <div class="uname" id="dispUser">@zhangming · 管理员</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 分组：修改昵称、修改密码、今日 AI 用量 -->
+        <section>
+          <div class="sec-h"><h2>账号与额度</h2></div>
+          <div class="group">
+            <button type="button" class="row" data-sheet="nickSheet">
+              <div class="body"><div class="title">修改昵称</div></div>
+              <span class="val" id="rowNickVal">张明</span>
+              <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+            </button>
+
+            <button type="button" class="row" data-sheet="pwdSheet">
+              <div class="body"><div class="title">修改密码</div></div>
+              <span class="val" id="rowPwdVal">已设置</span>
+              <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+            </button>
+
+            <div class="quota-row">
+              <div class="quota-top">
+                <span class="title">今日 AI 用量</span>
+                <span class="val num">18,420 / 100,000 Token</span>
+              </div>
+              <div class="bar"><i data-w="18.4" style="background:var(--tint)"></i></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 分组：退出当前设备、退出所有设备 -->
+        <section>
+          <div class="sec-h"><h2>会话</h2></div>
+          <div class="group">
+            <button type="button" class="row danger" data-sheet="logoutCurrentSheet">
+              <div class="body"><div class="title">退出当前设备</div></div>
+            </button>
+            <button type="button" class="row danger" data-sheet="logoutAllSheet">
+              <div class="body"><div class="title">退出所有设备</div></div>
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 右栏：今日用量明细与已登录设备 -->
+      <aside class="rail stack" style="margin-top:20px">
+
+        <section>
+          <div class="sec-h">
+            <h2>今日调用明细</h2>
+            <span class="meta num">共 19 次</span>
+          </div>
+          <div class="group">
+            <div class="row">
+              <div class="body">
+                <div class="title">看图识别</div>
+                <div class="sub">健康小助手 · 8 次</div>
+              </div>
+              <span class="val num">11,200 Token</span>
+            </div>
+            <div class="row">
+              <div class="body">
+                <div class="title">文字解析与建议</div>
+                <div class="sub">健康小助手 · 5 次</div>
+              </div>
+              <span class="val num">4,820 Token</span>
+            </div>
+            <div class="row">
+              <div class="body">
+                <div class="title">菜品向量检索</div>
+                <div class="sub">健康小助手 · 6 次</div>
+              </div>
+              <span class="val num">2,400 Token</span>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="sec-h">
+            <h2>当前活跃设备</h2>
+            <span class="meta num">2 台</span>
+          </div>
+          <div class="group">
+            <div class="row">
+              <div class="body">
+                <div class="title">MacBook Pro · Safari</div>
+                <div class="sub num">当前设备 · 刚刚活跃</div>
+              </div>
+              <span class="val" style="font-size:13px;color:var(--green)">在线</span>
+            </div>
+            <div class="row">
+              <div class="body">
+                <div class="title">iPhone 16 Pro · 主屏幕应用</div>
+                <div class="sub num">12:35 活跃</div>
+              </div>
+              <span class="val num" style="font-size:13px">剩余 89 天</span>
+            </div>
+          </div>
+        </section>
+
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5L12 3l9 7.5"/>
+      <path d="M5.5 9v11h13V9"/>
+    </svg>
+    首页
+  </a>
+  <a class="on" href="me.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="8" r="3.8"/>
+      <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+    </svg>
+    我的
+  </a>
+  <a class="admin-only" href="admin/users.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+      <path d="M8 9.5h8M8 14h5"/>
+    </svg>
+    管理
+  </a>
+</nav>
+
+<!-- 面板：修改昵称 -->
+<div class="sheet" id="nickSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3>修改昵称</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="saveNickBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label for="nickInput">昵称</label>
+      <input id="nickInput" type="text" value="张明" placeholder="输入昵称">
+    </div>
+  </div>
+</div>
+
+<!-- 面板：修改密码 -->
+<div class="sheet" id="pwdSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3>修改密码</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="savePwdBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label for="oldPwd">原密码</label>
+      <input id="oldPwd" type="password" placeholder="输入原密码">
+    </div>
+    <div class="field">
+      <label for="newPwd">新密码</label>
+      <input id="newPwd" type="password" placeholder="至少 8 位">
+    </div>
+    <div class="field">
+      <label for="confirmPwd">确认</label>
+      <input id="confirmPwd" type="password" placeholder="再次输入新密码">
+    </div>
+  </div>
+</div>
+
+<!-- 面板：退出当前设备 -->
+<div class="sheet" id="logoutCurrentSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <span></span>
+    <h3>退出当前设备</h3>
+    <button type="button" class="text-btn" data-close>取消</button>
+  </div>
+  <div class="confirm-actions">
+    <a class="btn btn-danger btn-block" href="login.html">退出当前设备</a>
+  </div>
+</div>
+
+<!-- 面板：退出所有设备 -->
+<div class="sheet" id="logoutAllSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <span></span>
+    <h3>退出所有设备</h3>
+    <button type="button" class="text-btn" data-close>取消</button>
+  </div>
+  <div class="confirm-actions">
+    <a class="btn btn-danger btn-block" href="login.html">退出所有设备</a>
+  </div>
+</div>
+
+<script src="assets/ios.js"></script>
+<script>
+// 按登录角色同步显示
+(function () {
+  var role = 'admin';
+  try { role = localStorage.getItem('tb_role') || 'admin'; } catch (e) {}
+  if (role === 'user') {
+    document.querySelectorAll('.admin-only').forEach(function (el) {
+      el.classList.add('hidden');
+    });
+    document.getElementById('dispUser').textContent = '@zhangming · 普通用户';
+  }
+})();
+
+// 保存昵称
+document.getElementById('saveNickBtn').onclick = function () {
+  var v = (document.getElementById('nickInput').value || '').trim();
+  if (v) {
+    document.getElementById('dispNick').textContent = v;
+    document.getElementById('rowNickVal').textContent = v;
+    document.getElementById('avatarChar').textContent = v.charAt(0);
+    try { localStorage.setItem('tb_nickname', v); } catch (e) {}
+  }
+  closeSheet();
+};
+
+// 保存密码
+document.getElementById('savePwdBtn').onclick = function () {
+  document.getElementById('rowPwdVal').textContent = '刚刚修改';
+  document.getElementById('oldPwd').value = '';
+  document.getElementById('newPwd').value = '';
+  document.getElementById('confirmPwd').value = '';
+  closeSheet();
+};
+</script>
+</body>
+</html>

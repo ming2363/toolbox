@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>应用 · 管理后台 · 百宝箱</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+.admin-subnav{margin-bottom:16px}
+
+/* 应用列表项 */
+.app-item{display:flex;align-items:center;gap:14px;padding:14px 16px;position:relative;background:var(--bg2)}
+.app-item+.app-item::before{content:"";position:absolute;top:0;left:78px;right:0;border-top:.5px solid var(--sep)}
+.app-main{display:flex;align-items:center;gap:14px;flex:1;min-width:0;text-align:left;cursor:pointer}
+.app-logo{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none;font-size:20px;font-weight:700}
+.app-logo svg{width:24px;height:24px}
+.app-logo.health{background:linear-gradient(145deg,#FF5E7E,#FF2D55)}
+.app-logo.fate{background:linear-gradient(145deg,#C471F5,#8E37D7)}
+.app-logo.custom{background:linear-gradient(145deg,#2E90FF,#0062CC)}
+
+.app-info{flex:1;min-width:0}
+.app-info .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-info .name{font-size:16px;font-weight:600}
+.app-info .path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--label2);background:var(--fill);padding:1px 6px;border-radius:5px}
+.app-info .state{font-size:13px;color:var(--green)}
+.app-info .state.off{color:var(--label2)}
+.app-info .meta-line{font-size:13px;color:var(--label2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.app-ops{display:flex;align-items:center;gap:8px;flex:none}
+
+/* 面板内分段控件 */
+.field .seg{flex:1;max-width:220px;margin-left:auto}
+.sheet-foot{margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+
+/* 凭证展示盒 */
+.secret-box{padding:16px;display:grid;gap:12px}
+.secret-row{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.secret-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--fill);padding:12px;border-radius:10px;word-break:break-all;user-select:all}
+
+/* 右栏协议列表 */
+.proto-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--label)}
+
+@media (min-width:768px){
+  .admin-subnav{display:none}
+}
+@media (max-width:767px){
+  .app-item{flex-wrap:wrap}
+  .app-ops{width:100%;justify-content:flex-end;padding-left:62px;margin-top:-4px}
+}
+</style>
+</head>
+<body class="app-toolbox">
+<div class="shell">
+
+  <!-- 侧边栏（admin 页面：用户、AI 网关、应用、返回首页） -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <span class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+        </svg>
+      </span>
+      <span class="sb-text">百宝箱</span>
+    </div>
+    <a class="sb-item" href="users.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="9" cy="8" r="3.5"/>
+        <path d="M2.5 19.5c1.2-3.1 3.6-4.8 6.5-4.8s5.3 1.7 6.5 4.8" stroke-linecap="round"/>
+        <circle cx="17" cy="9" r="2.5"/>
+        <path d="M18 15c1.8.5 3.2 1.8 4 4" stroke-linecap="round"/>
+      </svg>
+      <span class="sb-text">用户</span>
+    </a>
+    <a class="sb-item" href="ai.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="5" width="14" height="14" rx="3"/>
+        <path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>
+      </svg>
+      <span class="sb-text">AI 网关</span>
+    </a>
+    <a class="sb-item on" href="apps.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+        <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+        <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+        <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+      </svg>
+      <span class="sb-text">应用</span>
+    </a>
+    <a class="sb-item sb-foot" href="../index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 18l-6-6 6-6"/>
+      </svg>
+      <span class="sb-text muted">返回首页</span>
+    </a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html">
+        <svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>
+        百宝箱
+      </a>
+      <span class="nb-title">应用</span>
+      <div class="nb-right">
+        <button type="button" class="icon-btn mobile-only" id="navAddAppBtn" aria-label="登记应用">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">管理后台</div>
+        <h1>应用</h1>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-fill btn-sm" id="headAddAppBtn">登记应用</button>
+      </div>
+    </div>
+
+    <div class="wrap content">
+      <!-- 主区 -->
+      <div class="stack">
+        <!-- 手机端管理后台内部切换 -->
+        <div class="seg admin-subnav">
+          <button type="button" onclick="location.href='users.html'">用户</button>
+          <button type="button" onclick="location.href='ai.html'">AI 网关</button>
+          <button type="button" class="on" onclick="location.href='apps.html'">应用</button>
+        </div>
+
+        <section>
+          <div class="sec-h">
+            <h2>已登记应用</h2>
+            <span class="meta num" id="appCountMeta">2 个</span>
+            <button type="button" class="link" id="secAddAppBtn">登记应用</button>
+          </div>
+          <div class="group" id="appsList"></div>
+        </section>
+      </div>
+
+
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="../index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5L12 3l9 7.5"/>
+      <path d="M5.5 9v11h13V9"/>
+    </svg>
+    首页
+  </a>
+  <a href="../me.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="8" r="3.8"/>
+      <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+    </svg>
+    我的
+  </a>
+  <a class="on" href="users.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+      <path d="M8 9.5h8M8 14h5"/>
+    </svg>
+    管理
+  </a>
+</nav>
+
+<!-- 面板：编辑 / 登记应用 -->
+<div class="sheet" id="appSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3 id="appSheetTitle">编辑应用</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="saveAppBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label for="apName">名称</label>
+      <input id="apName" type="text" placeholder="如：健康小助手">
+    </div>
+    <div class="field">
+      <label for="apEntry">入口路径</label>
+      <input id="apEntry" type="text" placeholder="/health">
+    </div>
+    <div class="field">
+      <label for="apWidget">卡片接口路径</label>
+      <input id="apWidget" type="text" placeholder="/health/api/widget/today">
+    </div>
+    <div class="field">
+      <label for="apSort">排序</label>
+      <input id="apSort" type="number" inputmode="numeric" value="10">
+    </div>
+    <div class="field">
+      <label for="apEnabled">启用</label>
+      <input id="apEnabled" type="checkbox" class="switch" style="margin-left:auto">
+    </div>
+    <div class="field">
+      <label>可见范围</label>
+      <div class="seg" id="visSeg">
+        <button type="button" data-vis="all" class="on">所有人</button>
+        <button type="button" data-vis="admin">仅管理员</button>
+      </div>
+    </div>
+  </div>
+  <div class="sheet-foot" id="editSecretRow">
+    <button type="button" class="btn btn-gray btn-sm" id="sheetResetSecretBtn">重置凭证</button>
+  </div>
+</div>
+
+<!-- 面板：新凭证（只显示一次 + 复制按钮） -->
+<div class="sheet" id="secretSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <span></span>
+    <h3 id="secretSheetTitle">应用凭证</h3>
+    <button type="button" class="text-btn" data-close>完成</button>
+  </div>
+  <div class="group">
+    <div class="secret-box">
+      <div class="secret-row">
+        <span class="muted">X-App-Code</span>
+        <b class="proto-code" id="secAppCode">health</b>
+      </div>
+      <div class="secret-row">
+        <span class="muted">X-App-Secret</span>
+      </div>
+      <div class="secret-code" id="secAppVal">tb_sec_9f4a8c2e1b7d0536a8c1e4f2</div>
+      <button type="button" class="btn btn-fill btn-block" id="copySecretBtn">复制</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/ios.js"></script>
+<script>
+var chev = '<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+
+var apps = [
+  {
+    id: 1,
+    code: 'health',
+    name: '健康小助手',
+    style: 'health',
+    entry: '/health',
+    widget: '/health/api/widget/today',
+    sort: 10,
+    enabled: true,
+    visible: 'all'
+  },
+  {
+    id: 2,
+    code: 'fate',
+    name: '知命',
+    style: 'fate',
+    entry: '/fate',
+    widget: '/fate/api/widget/today',
+    sort: 20,
+    enabled: false,
+    visible: 'all'
+  }
+];
+
+var activeAppId = null;
+var currentVis = 'all';
+
+function getAppIcon(a) {
+  if (a.style === 'health') {
+    return '<span class="app-logo health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span>';
+  }
+  if (a.style === 'fate') {
+    return '<span class="app-logo fate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><polygon points="14.8,9.2 13.2,13.2 9.2,14.8 10.8,10.8"/></svg></span>';
+  }
+  return '<span class="app-logo custom">' + a.name.charAt(0) + '</span>';
+}
+
+function renderApps() {
+  var sorted = apps.slice().sort(function (a, b) { return a.sort - b.sort; });
+  document.getElementById('appCountMeta').textContent = sorted.length + ' 个';
+  var el = document.getElementById('appsList');
+  el.innerHTML = sorted.map(function (a) {
+    var visText = a.visible === 'admin' ? '仅管理员' : '所有人';
+    var stText = a.enabled ? '已启用' : '未启用';
+    var widgetText = a.widget ? ('卡片：' + a.widget) : '无摘要卡片';
+    return '<div class="app-item">' +
+      '<button type="button" class="app-main" data-edit="' + a.id + '">' +
+        getAppIcon(a) +
+        '<div class="app-info">' +
+          '<div class="top">' +
+            '<span class="name">' + a.name + '</span>' +
+            '<span class="path">' + a.entry + '</span>' +
+            '<span class="state' + (a.enabled ? '' : ' off') + '">' + stText + '</span>' +
+          '</div>' +
+          '<div class="meta-line num">' + visText + ' · 排序 ' + a.sort + ' · ' + widgetText + '</div>' +
+        '</div>' +
+      '</button>' +
+      '<div class="app-ops">' +
+        '<button type="button" class="btn btn-gray btn-sm" data-reset="' + a.id + '">重置凭证</button>' +
+        '<button type="button" class="icon-btn" data-edit="' + a.id + '" aria-label="编辑">' + chev + '</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  el.querySelectorAll('[data-edit]').forEach(function (b) {
+    b.onclick = function () { openAppEdit(+b.dataset.edit); };
+  });
+  el.querySelectorAll('[data-reset]').forEach(function (b) {
+    b.onclick = function () { showNewSecret(+b.dataset.reset); };
+  });
+}
+
+function setVisSeg(v) {
+  currentVis = v;
+  document.querySelectorAll('#visSeg button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.vis === v);
+  });
+}
+
+document.querySelectorAll('#visSeg button').forEach(function (b) {
+  b.onclick = function () { setVisSeg(b.dataset.vis); };
+});
+
+function openAppEdit(id) {
+  activeAppId = id;
+  var a = apps.find(function (x) { return x.id === id; });
+  document.getElementById('appSheetTitle').textContent = a ? '编辑应用' : '登记应用';
+  document.getElementById('apName').value = a ? a.name : '';
+  document.getElementById('apEntry').value = a ? a.entry : '';
+  document.getElementById('apWidget').value = a ? a.widget : '';
+  document.getElementById('apSort').value = a ? a.sort : (apps.length + 1) * 10;
+  document.getElementById('apEnabled').checked = a ? a.enabled : true;
+  setVisSeg(a ? a.visible : 'all');
+  document.getElementById('editSecretRow').classList.toggle('hidden', !a);
+  openSheet('appSheet');
+}
+
+document.getElementById('saveAppBtn').onclick = function () {
+  var name = (document.getElementById('apName').value || '').trim();
+  if (!name) { closeSheet(); return; }
+  var entry = (document.getElementById('apEntry').value || '').trim() || '/app';
+  var widget = (document.getElementById('apWidget').value || '').trim();
+  var sort = parseInt(document.getElementById('apSort').value, 10) || 10;
+  var enabled = document.getElementById('apEnabled').checked;
+
+  if (activeAppId) {
+    var a = apps.find(function (x) { return x.id === activeAppId; });
+    if (a) {
+      a.name = name;
+      a.entry = entry;
+      a.widget = widget;
+      a.sort = sort;
+      a.enabled = enabled;
+      a.visible = currentVis;
+    }
+    renderApps();
+    closeSheet();
+  } else {
+    var code = entry.replace(/^\/+/, '').split('/')[0] || ('app' + (apps.length + 1));
+    var newApp = {
+      id: Date.now(),
+      code: code,
+      name: name,
+      style: 'custom',
+      entry: entry,
+      widget: widget,
+      sort: sort,
+      enabled: enabled,
+      visible: currentVis
+    };
+    apps.push(newApp);
+    renderApps();
+    closeSheet();
+    setTimeout(function () { showNewSecret(newApp.id); }, 180);
+  }
+};
+
+function genRandomHex(len) {
+  var chars = '0123456789abcdef', s = '';
+  for (var i = 0; i < len; i++) s += chars.charAt(Math.floor(Math.random() * 16));
+  return s;
+}
+
+function showNewSecret(id) {
+  var a = apps.find(function (x) { return x.id === id; });
+  if (!a) return;
+  closeSheet();
+  document.getElementById('secretSheetTitle').textContent = a.name + ' · 新凭证';
+  document.getElementById('secAppCode').textContent = a.code;
+  document.getElementById('secAppVal').textContent = 'tb_sec_' + genRandomHex(24);
+  var copyBtn = document.getElementById('copySecretBtn');
+  copyBtn.textContent = '复制';
+  setTimeout(function () { openSheet('secretSheet'); }, 60);
+}
+
+document.getElementById('sheetResetSecretBtn').onclick = function () {
+  if (activeAppId) showNewSecret(activeAppId);
+};
+
+document.getElementById('copySecretBtn').onclick = function () {
+  var btn = this;
+  var text = document.getElementById('secAppVal').textContent;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(function () {});
+  }
+  btn.textContent = '已复制';
+};
+
+['headAddAppBtn', 'secAddAppBtn', 'navAddAppBtn'].forEach(function (id) {
+  var el = document.getElementById(id);
+  if (el) el.onclick = function () { openAppEdit(null); };
+});
+
+renderApps();
+</script>
+</body>
+</html>

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今日 · 健康小助手</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .kcal-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--ha-primary-light);
+      border: 1px solid var(--ha-primary-border);
+      margin-bottom: 16px;
+    }
+    .kcal-big-num {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--ha-primary);
+      line-height: 1.1;
+    }
+    .kcal-big-num.over {
+      color: var(--warning);
+    }
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .macro-box {
+      background: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 10px;
+    }
+    .macro-box-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      font-size: 12px;
+      white-space: nowrap;
+      margin-bottom: 6px;
+    }
+    .meal-section-card {
+      background: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      border: 1px solid var(--border-color);
+    }
+    .meal-record-item {
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .meal-record-summary {
+      padding: 10px 12px;
+      min-height: var(--touch-min);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .meal-record-summary:hover {
+      background: var(--bg-subtle);
+    }
+    .meal-record-details {
+      display: none;
+      padding: 10px 12px;
+      border-top: 1px dashed var(--border-color);
+      background: #FAFBFD;
+      font-size: 13px;
+    }
+    .meal-record-item.expanded .meal-record-details {
+      display: block;
+    }
+    .food-detail-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.5);
+    }
+    .food-detail-row:last-child {
+      border-bottom: none;
+    }
+    .water-log-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: var(--bg-page);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body class="theme-health">
+  <div class="health-layout">
+    <!-- 电脑/平板左侧导航 -->
+    <aside class="health-sidebar" aria-label="健康小助手导航">
+      <div class="health-sidebar-brand">
+        <span aria-hidden="true" style="font-size: 22px;">🥗</span>
+        <span class="nav-text">健康小助手</span>
+      </div>
+      <a href="index.html" class="health-sidebar-link active">
+        <span aria-hidden="true">📊</span>
+        <span class="nav-text">今日</span>
+      </a>
+      <a href="meal.html" class="health-sidebar-link">
+        <span aria-hidden="true">🍽️</span>
+        <span class="nav-text">记一餐</span>
+      </a>
+      <a href="trend.html" class="health-sidebar-link">
+        <span aria-hidden="true">📈</span>
+        <span class="nav-text">趋势</span>
+      </a>
+      <a href="me.html" class="health-sidebar-link">
+        <span aria-hidden="true">⚙️</span>
+        <span class="nav-text">我的</span>
+      </a>
+      <div class="health-sidebar-footer">
+        <a href="../index.html" class="health-sidebar-link">
+          <span aria-hidden="true">🧰</span>
+          <span class="nav-text">返回百宝箱</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="health-main-wrap">
+      <!-- 顶部栏 -->
+      <header class="health-topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <a href="../index.html" class="btn btn-sm btn-outline">← 百宝箱</a>
+          <strong style="font-size: 16px;">今日健康</strong>
+        </div>
+        <span class="badge badge-muted num" id="today-date-label">2026-11-28</span>
+      </header>
+
+      <!-- 主内容：电脑双列（左：剩余热量与营养素、体重、喝水；右：四个餐次 + 记一餐大按钮） -->
+      <main class="health-content">
+        <div class="health-two-col">
+          <!-- 左列 -->
+          <div class="col-stack">
+            <!-- 1. 剩余热量与三大营养素卡片 -->
+            <section class="card">
+              <div class="card-header">
+                <h1 class="card-title">热量与营养素</h1>
+                <a href="onboarding.html" class="btn btn-sm btn-brand-soft">目标：<span class="num" id="td-budget-val">1854</span> kcal</a>
+              </div>
+
+              <div class="kcal-hero">
+                <div>
+                  <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);" id="td-remain-label">剩余热量</div>
+                  <div class="kcal-big-num num" id="td-remain-num">734</div>
+                  <div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;" class="num">
+                    今日已吃 <strong id="td-eaten-num">1120</strong> / 预算 <strong id="td-budget-num2">1854</strong> kcal
+                  </div>
+                </div>
+                <div style="width: 110px; text-align: right;">
+                  <div class="num" style="font-size: 18px; font-weight: 800;" id="td-kcal-pct">60%</div>
+                  <div class="progress-track" style="margin-top: 6px; height: 10px;">
+                    <div class="progress-fill green" id="td-kcal-bar" style="width: 60%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 三大营养素进度 -->
+              <div class="macro-grid">
+                <div class="macro-box">
+                  <div class="macro-box-head">
+                    <strong>蛋白质</strong>
+                    <span class="num text-muted"><span id="td-p-val">0</span>/<span id="td-p-goal">96</span>g</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill green" id="td-p-bar" style="width: 0%;"></div>
+                  </div>
+                </div>
+
+                <div class="macro-box">
+                  <div class="macro-box-head">
+                    <strong>碳水</strong>
+                    <span class="num text-muted"><span id="td-c-val">0</span>/<span id="td-c-goal">252</span>g</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" id="td-c-bar" style="width: 0%; background: var(--tb-primary);"></div>
+                  </div>
+                </div>
+
+                <div class="macro-box">
+                  <div class="macro-box-head">
+                    <strong>脂肪</strong>
+                    <span class="num text-muted"><span id="td-f-val">0</span>/<span id="td-f-goal">52</span>g</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill warning" id="td-f-bar" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. 体重卡片 -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">体重</h2>
+                <button type="button" class="btn btn-sm btn-brand-soft" onclick="openWeightModal()">记体重</button>
+              </div>
+              <div class="flex-between">
+                <div>
+                  <span class="num" style="font-size: 28px; font-weight: 900;" id="td-weight-current">80.0</span>
+                  <span class="text-muted" style="font-size: 14px;">kg</span>
+                </div>
+                <div style="text-align: right; font-size: 13px; color: var(--text-secondary);">
+                  <div>目标体重：<strong class="num" id="td-weight-target">70.0</strong> kg</div>
+                  <div class="num" id="td-weight-gap">距目标 10.0 kg</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. 喝水卡片 -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">喝水</h2>
+                <span class="num" style="font-weight: 700; font-size: 15px;">
+                  <span id="td-water-cur">1250</span> / <span id="td-water-goal">2400</span> ml
+                </span>
+              </div>
+              <div class="progress-track" style="margin-bottom: 14px;">
+                <div class="progress-fill" id="td-water-bar" style="width: 50%; background: var(--info);"></div>
+              </div>
+
+              <div class="flex-wrap-gap" style="margin-bottom: 12px;">
+                <button type="button" class="btn btn-sm btn-primary" onclick="addWaterLog(250)">+ 250 ml</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="openWaterModal()">自定义毫升</button>
+              </div>
+
+              <!-- 当日喝水记录列表（可撤销单条） -->
+              <div style="display: flex; flex-direction: column; gap: 6px;" id="td-water-logs-list"></div>
+            </section>
+          </div>
+
+          <!-- 右列：记一餐大按钮 + 早/午/晚/加餐 四段记录列表 -->
+          <div class="col-stack">
+            <a href="meal.html" class="btn btn-primary btn-block btn-lg">
+              <span aria-hidden="true">🍽️</span>
+              <span>记一餐</span>
+            </a>
+
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">今日餐食记录</h2>
+              </div>
+              <div class="col-stack" id="td-meals-container">
+                <!-- 早 / 午 / 晚 / 加餐 四段由 JS 渲染 -->
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 手机底部导航 -->
+    <nav class="health-bottom-nav" aria-label="底部导航">
+      <a href="index.html" class="health-bottom-link active">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>今日</span>
+      </a>
+      <a href="meal.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">🍽️</span>
+        <span>记一餐</span>
+      </a>
+      <a href="trend.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span>趋势</span>
+      </a>
+      <a href="me.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span>我的</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- 记体重弹窗 -->
+  <div class="modal-backdrop" id="modal-weight">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">记录体重</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-weight" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleSaveWeight(event)">
+        <div class="form-group">
+          <label class="form-label" for="weight-date-input">日期</label>
+          <input type="date" id="weight-date-input" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="weight-val-input">体重 (kg)</label>
+          <input type="number" id="weight-val-input" class="form-control" step="0.1" min="30" max="250" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-weight">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 自定义喝水毫升数弹窗 -->
+  <div class="modal-backdrop" id="modal-water">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">自定义喝水毫升数</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-water" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleSaveCustomWater(event)">
+        <div class="form-group">
+          <label class="form-label" for="water-custom-ml">毫升数 (ml)</label>
+          <input type="number" id="water-custom-ml" class="form-control" min="10" max="3000" step="10" value="350" required />
+        </div>
+        <div class="flex-wrap-gap" style="margin-bottom: 12px;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('water-custom-ml').value=150">150 ml</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('water-custom-ml').value=300">300 ml</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('water-custom-ml').value=500">500 ml</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-water">取消</button>
+          <button type="submit" class="btn btn-primary">添加</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    var MEAL_TYPES = [
+      { key: 'breakfast', label: '🌅 早餐' },
+      { key: 'lunch', label: '☀️ 午餐' },
+      { key: 'dinner', label: '🌙 晚餐' },
+      { key: 'snack', label: '🍎 加餐' }
+    ];
+
+    function renderTodayPage() {
+      var state = TB.getState();
+      var today = TB.getTodayStr();
+      document.getElementById('today-date-label').textContent = today;
+
+      var plan = TB.calcHealthPlan(state.health.profile);
+      var intake = TB.getDayIntake(state, today);
+      var water = TB.getDayWater(state, today);
+      var latestWeight = TB.getLatestWeight(state);
+
+      // 1. 剩余热量与营养素
+      var remain = plan.effectiveBudget - intake.kcal;
+      var remainNumEl = document.getElementById('td-remain-num');
+      var remainLabelEl = document.getElementById('td-remain-label');
+      if (remain >= 0) {
+        remainLabelEl.textContent = '剩余热量';
+        remainNumEl.textContent = remain + ' kcal';
+        remainNumEl.classList.remove('over');
+      } else {
+        remainLabelEl.textContent = '超出每日预算';
+        remainNumEl.textContent = '+' + Math.abs(remain) + ' kcal';
+        remainNumEl.classList.add('over');
+      }
+
+      document.getElementById('td-budget-val').textContent = plan.effectiveBudget;
+      document.getElementById('td-eaten-num').textContent = intake.kcal;
+      document.getElementById('td-budget-num2').textContent = plan.effectiveBudget;
+
+      var kcalPct = Math.round((intake.kcal / Math.max(1, plan.effectiveBudget)) * 100);
+      document.getElementById('td-kcal-pct').textContent = kcalPct + '%';
+      var kcalBar = document.getElementById('td-kcal-bar');
+      kcalBar.style.width = Math.min(100, kcalPct) + '%';
+      kcalBar.className = 'progress-fill ' + (remain < 0 ? 'warning' : 'green');
+
+      // 三大营养素
+      document.getElementById('td-p-val').textContent = intake.protein;
+      document.getElementById('td-p-goal').textContent = plan.proteinG;
+      document.getElementById('td-p-bar').style.width = Math.min(100, Math.round((intake.protein / Math.max(1, plan.proteinG)) * 100)) + '%';
+
+      document.getElementById('td-c-val').textContent = intake.carb;
+      document.getElementById('td-c-goal').textContent = plan.carbG;
+      document.getElementById('td-c-bar').style.width = Math.min(100, Math.round((intake.carb / Math.max(1, plan.carbG)) * 100)) + '%';
+
+      document.getElementById('td-f-val').textContent = intake.fat;
+      document.getElementById('td-f-goal').textContent = plan.fatG;
+      document.getElementById('td-f-bar').style.width = Math.min(100, Math.round((intake.fat / Math.max(1, plan.fatG)) * 100)) + '%';
+
+      // 2. 体重
+      document.getElementById('td-weight-current').textContent = latestWeight.toFixed(1);
+      document.getElementById('td-weight-target').textContent = plan.targetWeight.toFixed(1);
+      var wGap = Number((latestWeight - plan.targetWeight).toFixed(1));
+      document.getElementById('td-weight-gap').textContent = wGap > 0 ? ('距目标 ' + wGap + ' kg') : '已达标';
+
+      // 3. 喝水
+      document.getElementById('td-water-cur').textContent = water.totalMl;
+      document.getElementById('td-water-goal').textContent = plan.effectiveWaterMl;
+      var waterPct = Math.min(100, Math.round((water.totalMl / Math.max(1, plan.effectiveWaterMl)) * 100));
+      document.getElementById('td-water-bar').style.width = waterPct + '%';
+
+      var waterHtml = '';
+      if (water.logs.length === 0) {
+        waterHtml = '<div class="empty-state" style="padding:10px;">还没有记录</div>';
+      } else {
+        for (var i = water.logs.length - 1; i >= 0; i--) {
+          var wl = water.logs[i];
+          waterHtml +=
+            '<div class="water-log-row">' +
+              '<span class="num">' + TB.escapeHtml(wl.time) + ' · <strong>+' + wl.ml + ' ml</strong></span>' +
+              '<button type="button" class="btn btn-sm btn-outline" onclick="undoWaterLog(\'' + wl.id + '\')">撤销</button>' +
+            '</div>';
+        }
+      }
+      document.getElementById('td-water-logs-list').innerHTML = waterHtml;
+
+      // 4. 早/午/晚/加餐 四段记录列表（每条可点击展开看食物明细）
+      var mealsHtml = '';
+      for (var t = 0; t < MEAL_TYPES.length; t++) {
+        var mt = MEAL_TYPES[t];
+        var records = intake.byType[mt.key] || [];
+        var sectionKcal = 0;
+        for (var r = 0; r < records.length; r++) {
+          sectionKcal += records[r].totalKcal;
+        }
+
+        var recordsHtml = '';
+        if (records.length === 0) {
+          recordsHtml = '<div class="empty-state" style="padding:12px 0;">还没有记录</div>';
+        } else {
+          for (var k = 0; k < records.length; k++) {
+            var rec = records[k];
+            var items = rec.items || [];
+            var summaryNames = items.map(function (it) { return it.name; }).join('、');
+            var detailsRows = '';
+            for (var m = 0; m < items.length; m++) {
+              var fi = items[m];
+              var fn = TB.calcFoodNutrition(fi);
+              detailsRows +=
+                '<div class="food-detail-row">' +
+                  '<div>' +
+                    '<strong>' + TB.escapeHtml(fi.name) + '</strong> ' +
+                    '<span class="text-muted num">' + fn.grams + 'g</span>' +
+                  '</div>' +
+                  '<div class="num" style="text-align:right;">' +
+                    '<strong>' + fn.kcal + ' kcal</strong> ' +
+                    '<span class="text-muted" style="font-size:12px;">(蛋白 ' + fn.protein + 'g / 碳水 ' + fn.carb + 'g / 脂肪 ' + fn.fat + 'g)</span>' +
+                  '</div>' +
+                '</div>';
+            }
+
+            // 第一条记录默认展开，方便直观看到明细；其余点击可展开/收起
+            var expandedClass = (t === 0 && k === 0) ? 'expanded' : '';
+            recordsHtml +=
+              '<div class="meal-record-item ' + expandedClass + '" id="meal-card-' + rec.id + '">' +
+                '<div class="meal-record-summary" onclick="toggleMealDetail(\'' + rec.id + '\')">' +
+                  '<div style="min-width:0; flex:1;">' +
+                    '<div style="font-weight:700; font-size:14px;">' + TB.escapeHtml(summaryNames || '餐食记录') + '</div>' +
+                    '<div class="text-muted num" style="font-size:12px;">' + TB.escapeHtml(rec.time || '今日') + ' · 共 ' + items.length + ' 项食物</div>' +
+                  '</div>' +
+                  '<div class="num" style="font-weight:800; color:var(--ha-primary); white-space:nowrap;">' +
+                    rec.totalKcal + ' kcal ▾' +
+                  '</div>' +
+                '</div>' +
+                '<div class="meal-record-details">' +
+                  detailsRows +
+                  '<div style="display:flex; justify-content:flex-end; margin-top:8px;">' +
+                    '<button type="button" class="btn btn-sm btn-danger" onclick="deleteMealRecord(\'' + rec.id + '\')">删除该条记录</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+          }
+        }
+
+        mealsHtml +=
+          '<div class="meal-section-card">' +
+            '<div class="flex-between">' +
+              '<div>' +
+                '<strong>' + mt.label + '</strong> ' +
+                '<span class="badge badge-muted num" style="margin-left:6px;">' + sectionKcal + ' kcal</span>' +
+              '</div>' +
+              '<a href="meal.html?type=' + mt.key + '" class="btn btn-sm btn-outline">+ 记' + mt.label.slice(-2) + '</a>' +
+            '</div>' +
+            recordsHtml +
+          '</div>';
+      }
+
+      document.getElementById('td-meals-container').innerHTML = mealsHtml;
+    }
+
+    function toggleMealDetail(mealId) {
+      var el = document.getElementById('meal-card-' + mealId);
+      if (el) {
+        el.classList.toggle('expanded');
+      }
+    }
+
+    function deleteMealRecord(mealId) {
+      var state = TB.getState();
+      state.health.meals = (state.health.meals || []).filter(function (m) {
+        return m.id !== mealId;
+      });
+      TB.saveState(state);
+      renderTodayPage();
+      TB.toast('已删除餐食记录');
+    }
+
+    // 记体重
+    function openWeightModal() {
+      var state = TB.getState();
+      document.getElementById('weight-date-input').value = TB.getTodayStr();
+      document.getElementById('weight-val-input').value = TB.getLatestWeight(state).toFixed(1);
+      TB.openModal('modal-weight');
+    }
+
+    function handleSaveWeight(e) {
+      e.preventDefault();
+      var dateStr = document.getElementById('weight-date-input').value || TB.getTodayStr();
+      var wVal = Number(document.getElementById('weight-val-input').value);
+      if (!wVal || wVal <= 0) return;
+
+      var state = TB.getState();
+      var weights = state.health.weights || [];
+      var updated = false;
+      for (var i = 0; i < weights.length; i++) {
+        if (weights[i].date === dateStr) {
+          weights[i].weightKg = wVal;
+          updated = true;
+          break;
+        }
+      }
+      if (!updated) {
+        weights.push({ date: dateStr, weightKg: wVal });
+      }
+      // 若记录的是今日或最新日期，同步更新健康档案当前体重以自动重算热量预算
+      if (dateStr >= TB.getTodayStr()) {
+        state.health.profile.currentWeightKg = wVal;
+      }
+      TB.saveState(state);
+      TB.closeModal('modal-weight');
+      renderTodayPage();
+      TB.toast('体重已记录');
+    }
+
+    // 喝水记录与单条撤销
+    function addWaterLog(ml) {
+      var state = TB.getState();
+      var now = new Date();
+      var hh = String(now.getHours()).padStart(2, '0');
+      var mm = String(now.getMinutes()).padStart(2, '0');
+      state.health.waterLogs.push({
+        id: 'w' + Date.now(),
+        date: TB.getTodayStr(),
+        time: hh + ':' + mm,
+        ml: Number(ml) || 250
+      });
+      TB.saveState(state);
+      renderTodayPage();
+      TB.toast('已记录喝水 +' + ml + ' ml');
+    }
+
+    function openWaterModal() {
+      TB.openModal('modal-water');
+    }
+
+    function handleSaveCustomWater(e) {
+      e.preventDefault();
+      var ml = Number(document.getElementById('water-custom-ml').value) || 250;
+      TB.closeModal('modal-water');
+      addWaterLog(ml);
+    }
+
+    function undoWaterLog(logId) {
+      var state = TB.getState();
+      state.health.waterLogs = (state.health.waterLogs || []).filter(function (w) {
+        return w.id !== logId;
+      });
+      TB.saveState(state);
+      renderTodayPage();
+      TB.toast('已撤销该条喝水记录');
+    }
+
+    renderTodayPage();
+  </script>
+</body>
+</html>

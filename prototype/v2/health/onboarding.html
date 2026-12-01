@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>健康档案 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+.navbar .nb-back{visibility:visible}
+
+/* 顶部步骤进度条 */
+.wiz-prog{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.wiz-prog .bar{flex:1;height:6px;border-radius:3px}
+.wiz-prog .step-txt{font-size:13px;font-weight:600;color:var(--label2);white-space:nowrap}
+
+/* 一屏一问主体 */
+.wiz-card{padding:24px 20px;display:grid;gap:22px}
+.wiz-head .step-k{font-size:13px;font-weight:600;color:var(--tint)}
+.wiz-head h2{font-size:26px;font-weight:700;line-height:1.2;margin-top:4px}
+.wiz-head p{font-size:14px;color:var(--label2);margin-top:6px}
+
+/* 选项行 */
+.opt-list{display:grid;gap:10px}
+.opt-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-radius:14px;background:var(--bg);border:1.5px solid transparent;text-align:left;width:100%;transition:border-color .15s,background .15s}
+.opt-btn .t{font-size:16px;font-weight:600;display:block}
+.opt-btn .s{font-size:13px;color:var(--label2);display:block;margin-top:2px}
+.opt-btn .chk{width:22px;height:22px;border-radius:11px;border:1.5px solid var(--label3);display:grid;place-items:center;color:#fff;flex:none}
+.opt-btn .chk svg{width:13px;height:13px;opacity:0}
+.opt-btn.on{border-color:var(--tint);background:color-mix(in srgb,var(--tint) 7%,var(--bg2))}
+.opt-btn.on .chk{background:var(--tint);border-color:var(--tint)}
+.opt-btn.on .chk svg{opacity:1}
+
+/* 大号数值输入区 */
+.big-input-box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 16px;background:var(--bg);border-radius:14px}
+.big-input-line{display:flex;align-items:baseline;justify-content:center;gap:8px}
+.big-input-line input{width:160px;border:0;outline:0;background:transparent;font-size:40px;font-weight:700;text-align:center;color:var(--label)}
+.big-input-line input[type="date"]{width:auto;font-size:24px}
+.big-input-line .u{font-size:17px;font-weight:600;color:var(--label2)}
+.big-sub{font-size:14px;color:var(--label2)}
+.quick-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+.wiz-foot{display:flex;gap:10px;padding-top:4px}
+
+/* 结果页 */
+.res-hero{padding:22px 20px;text-align:center;border-bottom:.5px solid var(--sep)}
+.res-hero .k{font-size:13px;font-weight:600;color:var(--label2)}
+.res-hero .v{font-size:44px;font-weight:700;color:var(--tint);line-height:1.1;margin-top:4px}
+.res-hero .v small{font-size:16px;font-weight:600;color:var(--label2);margin-left:4px}
+.res-hero .s{font-size:13px;color:var(--label2);margin-top:6px}
+
+.calc-grid{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:.5px solid var(--sep)}
+.calc-cell{padding:14px 12px;text-align:center;position:relative}
+.calc-cell+.calc-cell::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+.calc-cell .k{font-size:12px;color:var(--label2)}
+.calc-cell .v{font-size:18px;font-weight:700;margin-top:3px}
+.calc-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+/* 电脑端：左引导问答，右档案总览与实时测算预览 */
+.side-overview{display:none}
+@media (min-width:1024px){
+  .ob-layout{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:24px;align-items:start}
+  .side-overview{display:grid;gap:18px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item on" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="me.html" id="topBackLink"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg><span id="topBackTxt">我的</span></a>
+      <span class="nb-title">健康档案</span>
+      <div class="nb-right"></div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>健康档案</h1></div>
+    </div>
+
+    <div class="wrap">
+      <div class="ob-layout">
+
+        <!-- 左栏：一屏一问引导 -->
+        <div>
+          <div class="wiz-prog">
+            <div class="bar"><i id="progBar" style="background:var(--tint);width:14%"></i></div>
+            <span class="step-txt num" id="progTxt">1 / 7</span>
+          </div>
+
+          <div class="group" id="stepContainer"></div>
+        </div>
+
+        <!-- 右栏（电脑端显示）：7 项步骤快速跳转与实时公式计算预览 -->
+        <aside class="side-overview">
+          <section>
+            <div class="sec-h"><h2>档案项目</h2><span class="meta">点击任一项可跳转</span></div>
+            <div class="group" id="sideStepList"></div>
+          </section>
+
+          <section>
+            <div class="sec-h"><h2>实时计算预览</h2><span class="meta">Mifflin-St Jeor 公式</span></div>
+            <div class="group" id="sideCalcPreview"></div>
+          </section>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 健康档案状态（默认张明数据）
+var state = {
+  sex: 'male',            // male | female
+  birthday: '2002-05-20', // 生日
+  height: 173,            // 身高 cm
+  weight: 75.6,           // 当前体重 kg
+  activity: 1.375,        // 1.2 | 1.375 | 1.55 | 1.725
+  targetWeight: 70.0,     // 目标体重 kg
+  planDays: 140           // 计划多少天达成目标（从今天算起）
+};
+
+var activityOptions = [
+  { val: 1.2, name: '久坐', desc: '办公室工作，几乎不额外运动' },
+  { val: 1.375, name: '轻度活动', desc: '每周轻度运动或快走 1–3 天' },
+  { val: 1.55, name: '中度活动', desc: '每周中等强度训练 3–5 天' },
+  { val: 1.725, name: '高强度活动', desc: '每周高强度运动 6–7 天或体力工作' }
+];
+
+
+// 由生日实时计算年龄
+function getAge(bday) {
+  var p = (bday || '2002-05-20').split('-');
+  var y = parseInt(p[0], 10) || 2002;
+  var m = (parseInt(p[1], 10) || 5) - 1;
+  var d = parseInt(p[2], 10) || 20;
+  var now = new Date();
+  var a = now.getFullYear() - y;
+  if (now.getMonth() < m || (now.getMonth() === m && now.getDate() < d)) a--;
+  return Math.max(10, Math.min(100, a));
+}
+
+// 按系统设计第 3 节公式实时计算全部指标
+function computePlan() {
+  var age = getAge(state.birthday);
+  var w = state.weight;
+  var h = state.height;
+  // Mifflin-St Jeor：男 10w+6.25h-5a+5，女 10w+6.25h-5a-161
+  var bmrRaw = 10 * w + 6.25 * h - 5 * age + (state.sex === 'male' ? 5 : -161);
+  var bmr = Math.round(bmrRaw);
+  var tdee = Math.round(bmrRaw * state.activity);
+  // 缺口 = 周减重×7700÷7（目标≥当前为 0）
+  // 每周减重 = (当前体重 − 目标体重) ÷ 计划天数 × 7
+  var weekly = state.targetWeight >= w ? 0 : (w - state.targetWeight) / state.planDays * 7;
+  var deficit = Math.round(weekly * 7700 / 7);
+  var minBudget = state.sex === 'male' ? 1500 : 1200;
+  var budget = Math.max(tdee - deficit, minBudget);
+  // 蛋白质 1.2g×体重、脂肪 预算×25%÷9、碳水 剩余÷4
+  var protein = Math.round(1.2 * w);
+  var fat = Math.round(budget * 0.25 / 9);
+  var carb = Math.max(0, Math.round((budget - protein * 4 - fat * 9) / 4));
+  // 喝水 体重×30 取整到 50
+  var water = Math.round((w * 30) / 50) * 50;
+
+  return {
+    age: age, bmr: bmr, tdee: tdee, deficit: deficit,
+    budget: budget, protein: protein, fat: fat, carb: carb, water: water
+  };
+}
+
+var chkSvg = '<span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg></span>';
+
+// 当前步骤：0..6 为 7 个问题，7 为计算结果页
+var params = new URLSearchParams(location.search);
+var curStep = parseInt(params.get('step'), 10);
+if (isNaN(curStep) || curStep < 0 || curStep > 7) curStep = 0;
+
+function renderStep() {
+  var plan = computePlan();
+  var pct = curStep < 7 ? Math.round(((curStep + 1) / 7) * 100) : 100;
+  document.getElementById('progBar').style.width = pct + '%';
+  document.getElementById('progTxt').textContent = curStep < 7 ? (curStep + 1) + ' / 7' : '完成评估';
+
+  // 顶部返回按钮行为
+  var backLink = document.getElementById('topBackLink');
+  var backTxt = document.getElementById('topBackTxt');
+  if (curStep > 0) {
+    backTxt.textContent = '上一步';
+    backLink.onclick = function (e) { e.preventDefault(); curStep--; renderStep(); };
+  } else {
+    backTxt.textContent = '我的';
+    backLink.onclick = null;
+    backLink.href = 'me.html';
+  }
+
+  var box = document.getElementById('stepContainer');
+
+  if (curStep === 0) {
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 1 步</div><h2>你的生理性别</h2></div>' +
+        '<div class="opt-list">' +
+          '<button type="button" class="opt-btn ' + (state.sex === 'male' ? 'on' : '') + '" data-sex="male"><div><span class="t">男</span></div>' + chkSvg + '</button>' +
+          '<button type="button" class="opt-btn ' + (state.sex === 'female' ? 'on' : '') + '" data-sex="female"><div><span class="t">女</span></div>' + chkSvg + '</button>' +
+        '</div>' +
+        '<div class="wiz-foot"><button type="button" class="btn btn-fill btn-block" id="nextBtn">继续</button></div>' +
+      '</div>';
+    box.querySelectorAll('[data-sex]').forEach(function (b) {
+      b.onclick = function () { state.sex = b.dataset.sex; renderStep(); };
+    });
+  } else if (curStep === 1) {
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 2 步</div><h2>你的出生日期</h2></div>' +
+        '<div class="big-input-box">' +
+          '<div class="big-input-line"><input type="date" id="bdayIn" class="num" value="' + state.birthday + '"></div>' +
+          '<div class="big-sub num" id="ageSub">当前年龄：' + plan.age + ' 岁</div>' +
+        '</div>' +
+        '<div class="wiz-foot">' +
+          '<button type="button" class="btn btn-gray" id="prevBtn">上一步</button>' +
+          '<button type="button" class="btn btn-fill" style="flex:1" id="nextBtn">继续</button>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('bdayIn').oninput = function () {
+      if (this.value) {
+        state.birthday = this.value;
+        document.getElementById('ageSub').textContent = '当前年龄：' + getAge(this.value) + ' 岁';
+        renderSide();
+      }
+    };
+  } else if (curStep === 2) {
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 3 步</div><h2>你的身高</h2></div>' +
+        '<div class="big-input-box">' +
+          '<div class="big-input-line"><input type="number" id="heightIn" class="num" inputmode="numeric" min="120" max="230" value="' + state.height + '"><span class="u">厘米</span></div>' +
+          '<div class="quick-btns">' +
+            '<button type="button" class="btn btn-gray btn-sm" data-h="165">165</button>' +
+            '<button type="button" class="btn btn-gray btn-sm" data-h="170">170</button>' +
+            '<button type="button" class="btn btn-gray btn-sm" data-h="173">173</button>' +
+            '<button type="button" class="btn btn-gray btn-sm" data-h="178">178</button>' +
+            '<button type="button" class="btn btn-gray btn-sm" data-h="182">182</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="wiz-foot">' +
+          '<button type="button" class="btn btn-gray" id="prevBtn">上一步</button>' +
+          '<button type="button" class="btn btn-fill" style="flex:1" id="nextBtn">继续</button>' +
+        '</div>' +
+      '</div>';
+    var hIn = document.getElementById('heightIn');
+    hIn.oninput = function () {
+      state.height = Math.max(120, Math.min(230, parseFloat(this.value) || 170));
+      renderSide();
+    };
+    box.querySelectorAll('[data-h]').forEach(function (b) {
+      b.onclick = function () { state.height = +b.dataset.h; renderStep(); };
+    });
+  } else if (curStep === 3) {
+    var bmi = (state.weight / Math.pow(state.height / 100, 2)).toFixed(1);
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 4 步</div><h2>当前体重</h2></div>' +
+        '<div class="big-input-box">' +
+          '<div class="big-input-line"><input type="number" id="weightIn" class="num" inputmode="decimal" step="0.1" min="30" max="200" value="' + state.weight.toFixed(1) + '"><span class="u">公斤</span></div>' +
+          '<div class="big-sub num" id="bmiSub">当前 BMI：' + bmi + '</div>' +
+        '</div>' +
+        '<div class="wiz-foot">' +
+          '<button type="button" class="btn btn-gray" id="prevBtn">上一步</button>' +
+          '<button type="button" class="btn btn-fill" style="flex:1" id="nextBtn">继续</button>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('weightIn').oninput = function () {
+      var v = parseFloat(this.value);
+      if (v > 25 && v < 250) {
+        state.weight = v;
+        document.getElementById('bmiSub').textContent = '当前 BMI：' + (v / Math.pow(state.height / 100, 2)).toFixed(1);
+        renderSide();
+      }
+    };
+  } else if (curStep === 4) {
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 5 步</div><h2>日常活动量</h2></div>' +
+        '<div class="opt-list">' +
+          activityOptions.map(function (a) {
+            return '<button type="button" class="opt-btn ' + (state.activity === a.val ? 'on' : '') + '" data-act="' + a.val + '">' +
+              '<div><span class="t">' + a.name + '</span><span class="s">' + a.desc + '</span></div>' + chkSvg +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="wiz-foot">' +
+          '<button type="button" class="btn btn-gray" id="prevBtn">上一步</button>' +
+          '<button type="button" class="btn btn-fill" style="flex:1" id="nextBtn">继续</button>' +
+        '</div>' +
+      '</div>';
+    box.querySelectorAll('[data-act]').forEach(function (b) {
+      b.onclick = function () { state.activity = parseFloat(b.dataset.act); renderStep(); };
+    });
+  } else if (curStep === 5) {
+    var diff = (state.weight - state.targetWeight).toFixed(1);
+    var diffTxt = diff > 0 ? '计划减重 ' + diff + ' 公斤' : '维持当前体重（热量缺口为 0）';
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 6 步</div><h2>目标体重</h2></div>' +
+        '<div class="big-input-box">' +
+          '<div class="big-input-line"><input type="number" id="targetIn" class="num" inputmode="decimal" step="0.1" min="30" max="200" value="' + state.targetWeight.toFixed(1) + '"><span class="u">公斤</span></div>' +
+          '<div class="big-sub num" id="targetSub">' + diffTxt + '</div>' +
+        '</div>' +
+        '<div class="wiz-foot">' +
+          '<button type="button" class="btn btn-gray" id="prevBtn">上一步</button>' +
+          '<button type="button" class="btn btn-fill" style="flex:1" id="nextBtn">继续</button>' +
+        '</div>' +
+      '</div>';
+    document.getElementById('targetIn').oninput = function () {
+      var v = parseFloat(this.value);
+      if (v > 25 && v < 250) {
+        state.targetWeight = v;
+        var d = (state.weight - v).toFixed(1);
+        document.getElementById('targetSub').textContent = d > 0 ? '计划减重 ' + d + ' 公斤' : '维持当前体重（热量缺口为 0）';
+        renderSide();
+      }
+    };
+  } else if (curStep === 6) {
+    box.innerHTML =
+      '<div class="wiz-card">' +
+        '<div class="wiz-head"><div class="step-k">第 7 步</div><h2>计划多少天达成</h2></div>' +
+        '<div class="opt-list">' +
+          [90, 120, 140, 180].map(function (d) {
+            var wk = Math.max(0, (state.weight - state.targetWeight) / d * 7);
+            var end = new Date(2026, 10, 29 + d);
+            var r = { val: d, name: d + ' 天', desc: '每周约 ' + wk.toFixed(2) + ' 公斤 · ' + (end.getMonth() + 1) + '月' + end.getDate() + '日达成' };
+            return '<button type="button" class="opt-btn ' + (state.planDays === r.val ? 'on' : '') + '" data-days="' + r.val + '">' +
+              '<div><span class="t">' + r.name + '</span><span class="s">' + r.desc + '</span></div>' + chkSvg +
+            '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="wiz-foot">' +
+          '<button type="button" class="btn btn-gray" id="prevBtn">上一步</button>' +
+          '<button type="button" class="btn btn-fill" style="flex:1" id="nextBtn">查看计算结果</button>' +
+        '</div>' +
+      '</div>';
+    box.querySelectorAll('[data-days]').forEach(function (b) {
+      b.onclick = function () { state.planDays = parseInt(b.dataset.days, 10); renderStep(); };
+    });
+  } else {
+    // 第 8 屏：完整计算结果页
+    box.innerHTML =
+      '<div class="res-hero">' +
+        '<div class="k">每日热量预算</div>' +
+        '<div class="v num">' + plan.budget.toLocaleString() + '<small>千卡</small></div>' +
+        '<div class="s num">TDEE ' + plan.tdee.toLocaleString() + ' − 每日缺口 ' + plan.deficit + ' 千卡（下限 ' + (state.sex === 'male' ? '1,500' : '1,200') + '）</div>' +
+      '</div>' +
+      '<div class="calc-grid num">' +
+        '<div class="calc-cell"><div class="k">基础代谢 BMR</div><div class="v">' + plan.bmr.toLocaleString() + '<small>千卡</small></div></div>' +
+        '<div class="calc-cell"><div class="k">总消耗 TDEE</div><div class="v">' + plan.tdee.toLocaleString() + '<small>千卡</small></div></div>' +
+        '<div class="calc-cell"><div class="k">热量缺口</div><div class="v">' + plan.deficit + '<small>千卡</small></div></div>' +
+      '</div>' +
+      '<div class="row"><div class="body"><div class="title">蛋白质目标</div><div class="sub">1.2 克 × 体重 ' + state.weight.toFixed(1) + ' 公斤</div></div><span class="val num" style="color:var(--label);font-weight:600">' + plan.protein + ' 克</span></div>' +
+      '<div class="row"><div class="body"><div class="title">脂肪目标</div><div class="sub">热量预算 × 25% ÷ 9</div></div><span class="val num" style="color:var(--label);font-weight:600">' + plan.fat + ' 克</span></div>' +
+      '<div class="row"><div class="body"><div class="title">碳水化合物目标</div><div class="sub">剩余热量 ÷ 4</div></div><span class="val num" style="color:var(--label);font-weight:600">' + plan.carb + ' 克</span></div>' +
+      '<div class="row"><div class="body"><div class="title">每日喝水目标</div><div class="sub">体重 × 30 毫升（取整到 50 毫升）</div></div><span class="val num" style="color:var(--blue);font-weight:600">' + plan.water.toLocaleString() + ' 毫升</span></div>' +
+      '<div class="pad" style="display:flex;gap:10px;border-top:.5px solid var(--sep)">' +
+        '<button type="button" class="btn btn-gray" id="prevBtn">重新调整</button>' +
+        '<a class="btn btn-fill" style="flex:1" href="index.html">完成</a>' +
+      '</div>';
+  }
+
+  var prevB = document.getElementById('prevBtn');
+  if (prevB) prevB.onclick = function () { curStep = Math.max(0, curStep - 1); renderStep(); };
+  var nextB = document.getElementById('nextBtn');
+  if (nextB) nextB.onclick = function () { curStep = Math.min(7, curStep + 1); renderStep(); };
+
+  renderSide();
+}
+
+// 渲染电脑端右栏总览与实时公式预览
+function renderSide() {
+  var plan = computePlan();
+  var actObj = activityOptions.find(function (a) { return a.val === state.activity; }) || activityOptions[1];
+  var stepsMeta = [
+    { k: '性别', v: state.sex === 'male' ? '男' : '女' },
+    { k: '生日', v: state.birthday + '（' + plan.age + ' 岁）' },
+    { k: '身高', v: state.height + ' 厘米' },
+    { k: '当前体重', v: state.weight.toFixed(1) + ' 公斤' },
+    { k: '活动量', v: actObj.name },
+    { k: '目标体重', v: state.targetWeight.toFixed(1) + ' 公斤' },
+    { k: '计划天数', v: state.planDays + ' 天' }
+  ];
+
+  var listEl = document.getElementById('sideStepList');
+  listEl.innerHTML = stepsMeta.map(function (s, idx) {
+    return '<button type="button" class="row" data-jump="' + idx + '" style="' + (idx === curStep ? 'background:color-mix(in srgb,var(--tint) 8%,var(--bg2))' : '') + '">' +
+      '<div class="body"><div class="title" style="' + (idx === curStep ? 'color:var(--tint);font-weight:600' : '') + '">' + (idx + 1) + '. ' + s.k + '</div></div>' +
+      '<span class="val num">' + s.v + '</span>' +
+    '</button>';
+  }).join('');
+
+  listEl.querySelectorAll('[data-jump]').forEach(function (btn) {
+    btn.onclick = function () { curStep = +btn.dataset.jump; renderStep(); };
+  });
+
+  document.getElementById('sideCalcPreview').innerHTML =
+    '<div class="calc-grid num">' +
+      '<div class="calc-cell"><div class="k">BMR</div><div class="v">' + plan.bmr.toLocaleString() + '<small>千卡</small></div></div>' +
+      '<div class="calc-cell"><div class="k">TDEE</div><div class="v">' + plan.tdee.toLocaleString() + '<small>千卡</small></div></div>' +
+      '<div class="calc-cell"><div class="k">每日预算</div><div class="v" style="color:var(--tint)">' + plan.budget.toLocaleString() + '<small>千卡</small></div></div>' +
+    '</div>' +
+    '<div class="row"><div class="body"><div class="title">三大营养素</div></div><span class="val num">蛋白 ' + plan.protein + 'g · 碳水 ' + plan.carb + 'g · 脂肪 ' + plan.fat + 'g</span></div>' +
+    '<div class="row"><div class="body"><div class="title">每日喝水</div></div><span class="val num">' + plan.water.toLocaleString() + ' 毫升</span></div>';
+}
+
+renderStep();
+</script>
+</body>
+</html>

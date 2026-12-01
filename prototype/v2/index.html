@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>首页 · 百宝箱</title>
+<link rel="stylesheet" href="assets/ios.css">
+<style>
+/* 顶部展开区块（Hero + 快捷入口）与下方双栏区拉开间距 */
+.top-zone{display:grid;gap:22px;margin-bottom:24px}
+
+/* Hero 提问区：品牌红大标题 + 大号提问框 + 常问问题 + 电脑端右侧淡插画 */
+.hero-sec{position:relative;padding:20px 18px;border-radius:var(--r-lg);background:linear-gradient(135deg,#FFFFFF 0%,#FFF8F9 60%,var(--soft) 100%);border:1px solid rgba(208,49,45,.12);overflow:hidden}
+.hero-main{position:relative;z-index:1;display:grid;gap:14px;max-width:640px}
+.hero-title{font-size:24px;line-height:1.25}
+.hero-illus{display:none;pointer-events:none;user-select:none}
+
+/* 快捷入口网格：手机 2 列，电脑 4 列 */
+.entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.entry-card{text-align:left;border:1px solid rgba(208,49,45,.08)}
+.entry-card span{padding-right:26px}
+.entry-card .entry-arrow{position:absolute;right:14px;bottom:18px;width:16px;height:16px;color:var(--brand);opacity:.75}
+.entry-card.is-coming{background:linear-gradient(160deg,#F5F5F7 0%,var(--fill) 100%);border-color:var(--sep);cursor:pointer}
+.entry-card.is-coming:hover{box-shadow:none;transform:none}
+.entry-card.is-coming img{filter:grayscale(1);opacity:.45}
+.entry-card.is-coming b{color:var(--label2)}
+.entry-card.is-coming span{color:var(--label2)}
+
+/* 今日健康摘要：圆环 + 4 项核心指标 */
+.health-card{display:block;transition:transform .15s var(--ease)}
+.health-card:active{transform:scale(.995);background:var(--press)}
+.hc-head{display:flex;align-items:center;gap:8px;padding:14px 18px 0;font-size:13px;color:var(--label2)}
+.hc-badge{width:22px;height:22px;border-radius:6px;background:var(--tint);color:#fff;display:grid;place-items:center;flex:none}
+.hc-badge svg{width:13px;height:13px}
+.hc-head b{color:var(--label);font-size:14px;font-weight:600}
+.hc-head .time{margin-left:auto}
+
+.hc-hero{display:flex;align-items:center;gap:20px;padding:16px 18px 18px}
+.hc-ring{position:relative;width:88px;height:88px;flex:none}
+.hc-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.hc-ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.hc-ring .fg{transition:stroke-dashoffset 1s var(--ease)}
+.hc-ring .pct{position:absolute;inset:0;display:grid;place-content:center;font-size:13px;font-weight:600;color:var(--tint)}
+.hc-kcal{flex:1;min-width:0}
+.hc-kcal .lbl{font-size:13px;color:var(--label2)}
+.hc-kcal .big{font-size:34px;font-weight:700;line-height:1.1;margin:2px 0 8px;letter-spacing:-.01em}
+.hc-kcal .big small{font-size:14px;font-weight:500;color:var(--label2);margin-left:4px}
+.hc-kcal .sub-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--label2)}
+.hc-kcal .sub-row b{color:var(--label);font-weight:600;margin-left:4px}
+
+.hc-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:.5px solid var(--sep)}
+.hc-stat{padding:12px 16px;position:relative;min-width:0}
+.hc-stat:nth-child(2n)::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+.hc-stat:nth-child(n+3){border-top:.5px solid var(--sep)}
+.hc-stat .k{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px}
+.hc-stat .v{font-size:20px;font-weight:700;margin-top:4px;line-height:1.15;white-space:nowrap}
+.hc-stat .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+.hc-stat .s{font-size:12px;color:var(--label2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 右栏：今日 AI 用量与最近使用 */
+.quota-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.quota-head .used{font-size:24px;font-weight:700}
+.quota-head .used small{font-size:13px;font-weight:500;color:var(--label2);margin-left:4px}
+.quota-head .cap{font-size:13px;color:var(--label2)}
+.quota-items{margin-top:14px;padding-top:12px;border-top:.5px solid var(--sep);display:grid;gap:8px;font-size:13px}
+.quota-items div{display:flex;justify-content:space-between;color:var(--label2)}
+.quota-items b{color:var(--label);font-weight:500}
+.mono-brand{background:var(--soft);color:var(--brand)}
+
+/* 即将接入面板内容 */
+.coming-body{padding:24px 16px 20px;text-align:center;font-size:16px;color:var(--label)}
+
+@media (min-width:768px){
+  .hero-sec{padding:26px 28px}
+  .hero-title{font-size:28px}
+  .hc-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hc-stat:nth-child(n+3){border-top:0}
+  .hc-stat+.hc-stat::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+}
+@media (min-width:1024px){
+  .hero-sec{padding:30px 32px}
+  .hero-title{font-size:30px}
+  .hero-illus{display:block;position:absolute;right:24px;top:50%;transform:translateY(-50%);width:260px;max-height:176px;opacity:.9}
+  .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+}
+@media (min-width:1280px){
+  .with-rail .content .rail{margin-top:0!important}
+}
+@media (max-width:767px){
+  .ask-box{height:50px;padding:0 5px 0 14px;gap:8px}
+  .ask-box input{font-size:14px}
+  .ask-box .btn{height:40px;padding:0 14px;font-size:14px}
+  .hot-q{gap:6px 12px;font-size:13px}
+  .hot-q button{font-size:13px}
+  .entry-card{min-height:132px;padding:14px}
+  .entry-card b{font-size:15px}
+  .entry-card span{font-size:12px}
+  .entry-card .entry-arrow{display:none}
+  .hc-hero{gap:16px;padding:14px 16px 16px}
+  .hc-ring{width:76px;height:76px}
+  .hc-kcal .big{font-size:28px}
+  .hc-stat{padding:10px 14px}
+  .hc-stat .v{font-size:18px}
+}
+</style>
+</head>
+<body class="app-toolbox">
+<div class="shell">
+
+  <!-- 侧边栏（平板/电脑） -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <span class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+        </svg>
+      </span>
+      <span class="sb-text">百宝箱</span>
+    </div>
+    <a class="sb-item on" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5L12 3l9 7.5"/>
+        <path d="M5.5 9v11h13V9"/>
+      </svg>
+      <span class="sb-text">首页</span>
+    </a>
+    <a class="sb-item" href="me.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="12" cy="8" r="3.8"/>
+        <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+      </svg>
+      <span class="sb-text">个人中心</span>
+    </a>
+    <a class="sb-item admin-only" href="admin/users.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+        <path d="M8 9.5h8M8 14h5"/>
+      </svg>
+      <span class="sb-text">管理后台</span>
+    </a>
+  </aside>
+
+  <main class="main with-rail">
+    <header class="navbar">
+      <span class="nb-title">百宝箱</span>
+      <div class="nb-right">
+        <a class="icon-btn" href="me.html" aria-label="个人中心">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="8" r="3.8"/>
+            <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <!-- 页头：日期 + 问候 -->
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">11月28日 周六</div>
+        <h1 id="greetTitle">下午好，张明</h1>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <!-- 顶部 Hero 区 + 快捷入口（手机 2 列，电脑 4 列） -->
+      <div class="top-zone">
+
+        <!-- Hero 区：品牌红大标题 + 大号提问框 + 常问问题 + 右侧淡插画 -->
+        <section class="hero-sec">
+          <div class="hero-main">
+            <h2 class="brand-title hero-title">今天也照顾好自己</h2>
+            <form class="ask-box" id="askForm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="M20 20l-3.8-3.8"/>
+              </svg>
+              <input id="askInput" type="text" placeholder="问问健康助手" autocomplete="off">
+              <button type="submit" class="btn btn-fill">立即提问</button>
+            </form>
+            <div class="hot-q">
+              <span>常问</span>
+              <button type="button" data-q="我最近睡得怎么样">我最近睡得怎么样</button>
+              <button type="button" data-q="按我现在的体重多久能到 70 公斤">按我现在的体重多久能到 70 公斤</button>
+              <button type="button" data-q="今天晚饭吃什么合适">今天晚饭吃什么合适</button>
+            </div>
+          </div>
+          <img class="hero-illus" src="assets/illus/home-hero.svg" alt="">
+        </section>
+
+        <!-- 应用入口：.entry-card 网格 -->
+        <section>
+          <div class="sec-h">
+            <h2>应用</h2>
+          </div>
+          <div class="entry-grid">
+            <a class="entry-card" href="health/index.html">
+              <img src="assets/illus/entry-health.svg" alt="">
+              <b>健康小助手</b>
+              <span>饮食、问答与健康数据</span>
+              <svg class="entry-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <button type="button" class="entry-card is-coming" data-sheet="comingSheet" data-title="知命">
+              <img src="assets/illus/entry-fate.svg" alt="">
+              <b>知命</b>
+              <span>即将接入</span>
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- 下方双栏：主区今日健康摘要 + 右栏 AI 用量与最近使用 -->
+      <div class="content">
+        <div class="stack">
+
+          <!-- 今日健康摘要 -->
+          <section>
+            <div class="sec-h">
+              <h2>今日摘要</h2>
+              <span class="meta">健康小助手</span>
+              <a class="link" href="health/index.html">打开</a>
+            </div>
+            <a class="group health-card" href="health/index.html">
+              <div class="hc-head">
+                <span class="hc-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/>
+                  </svg>
+                </span>
+                <b>今日健康</b>
+                <span class="time">10 分钟前更新</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </div>
+
+              <div class="hc-hero">
+                <div class="hc-ring">
+                  <svg viewBox="0 0 88 88">
+                    <circle cx="44" cy="44" r="37" stroke="var(--fill)"/>
+                    <circle class="fg" id="hcRing" cx="44" cy="44" r="37" stroke="var(--tint)"/>
+                  </svg>
+                  <div class="pct num">60%</div>
+                </div>
+                <div class="hc-kcal">
+                  <div class="lbl">还可以吃</div>
+                  <div class="big num">842<small>千卡</small></div>
+                  <div class="sub-row num">
+                    <span>已吃<b>1,264</b></span>
+                    <span>预算<b>1,820</b></span>
+                    <span>活动消耗<b>+286</b></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hc-stats">
+                <div class="hc-stat">
+                  <div class="k" style="color:var(--purple)">体重</div>
+                  <div class="v num">75.6<small>公斤</small></div>
+                  <div class="s num">体脂率 24.4% · BMI 26.2 · 目标 70</div>
+                </div>
+                <div class="hc-stat">
+                  <div class="k" style="color:var(--teal)">睡眠</div>
+                  <div class="v num">8<small>时</small>58<small>分</small></div>
+                  <div class="s num">评分 81 · 03:07 入睡</div>
+                </div>
+                <div class="hc-stat">
+                  <div class="k" style="color:var(--orange)">步数</div>
+                  <div class="v num">6,842<small>步</small></div>
+                  <div class="s num">活动消耗 286 千卡</div>
+                </div>
+                <div class="hc-stat">
+                  <div class="k" style="color:var(--red)">心率</div>
+                  <div class="v num">59<small>次/分</small></div>
+                  <div class="s num">睡眠平均 · 血氧 95%</div>
+                </div>
+              </div>
+            </a>
+          </section>
+
+        </div>
+
+        <!-- 右栏（电脑 ≥1280 并排，小屏在下） -->
+        <aside class="rail stack" style="margin-top:20px">
+
+          <!-- 今日 AI 用量 -->
+          <section>
+            <div class="sec-h">
+              <h2>今日 AI 用量</h2>
+              <a class="link" href="me.html">详情</a>
+            </div>
+            <div class="group pad">
+              <div class="quota-head num">
+                <span class="used">18,420<small>Token</small></span>
+                <span class="cap">上限 100,000</span>
+              </div>
+              <div class="bar"><i data-w="18.4" style="background:var(--tint)"></i></div>
+              <div class="quota-items num">
+                <div><span>看图识别</span><b>11,200</b></div>
+                <div><span>文字解析与健康建议</span><b>4,820</b></div>
+                <div><span>菜品向量检索</span><b>2,400</b></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 最近使用 -->
+          <section>
+            <div class="sec-h">
+              <h2>最近使用</h2>
+            </div>
+            <div class="group">
+              <a class="row inset" href="health/index.html">
+                <span class="mono" data-i="bowl"></span>
+                <div class="body">
+                  <div class="title">健康小助手</div>
+                  <div class="sub">记录午餐：番茄炒蛋、杂粮饭、清炒西兰花</div>
+                </div>
+                <span class="val num" style="font-size:13px">10 分钟前</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row inset" href="health/import.html">
+                <span class="mono" data-i="image"></span>
+                <div class="body">
+                  <div class="title">健康数据导入</div>
+                  <div class="sub">体重 75.6 公斤 · 体脂率 24.4% · BMI 26.2</div>
+                </div>
+                <span class="val num" style="font-size:13px">08:12</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row inset" href="health/data.html#sleep">
+                <span class="mono" data-i="moon"></span>
+                <div class="body">
+                  <div class="title">健康数据导入</div>
+                  <div class="sub">睡眠 8时58分 · 评分 81 · 平均心率 59 · 血氧 95%</div>
+                </div>
+                <span class="val num" style="font-size:13px">08:05</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+            </div>
+          </section>
+
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a class="on" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5L12 3l9 7.5"/>
+      <path d="M5.5 9v11h13V9"/>
+    </svg>
+    首页
+  </a>
+  <a href="me.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="8" r="3.8"/>
+      <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+    </svg>
+    我的
+  </a>
+  <a class="admin-only" href="admin/users.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+      <path d="M8 9.5h8M8 14h5"/>
+    </svg>
+    管理
+  </a>
+</nav>
+
+<!-- 知命点击面板 -->
+<div class="sheet" id="comingSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <span></span>
+    <h3>知命</h3>
+    <button type="button" class="text-btn" data-close>关闭</button>
+  </div>
+  <div class="group">
+    <div class="coming-body">即将接入</div>
+  </div>
+</div>
+
+<script src="assets/ios.js"></script>
+<script>
+(function () {
+  // 按登录角色显示或隐藏「管理后台」入口（默认管理员）
+  var role = 'admin';
+  var nick = '张明';
+  try {
+    role = localStorage.getItem('tb_role') || 'admin';
+    nick = localStorage.getItem('tb_nickname') || '张明';
+  } catch (e) {}
+  if (role === 'user') {
+    document.querySelectorAll('.admin-only').forEach(function (el) {
+      el.classList.add('hidden');
+    });
+  }
+  var greetEl = document.getElementById('greetTitle');
+  if (greetEl && nick) {
+    greetEl.textContent = '下午好，' + nick;
+  }
+
+  // Hero 提问框提交 → 跳 health/ask.html?q=
+  var askForm = document.getElementById('askForm');
+  var askInput = document.getElementById('askInput');
+  if (askForm) {
+    askForm.onsubmit = function (e) {
+      e.preventDefault();
+      var q = (askInput.value || '').trim() || '我最近睡得怎么样';
+      location.href = 'health/ask.html?q=' + encodeURIComponent(q);
+    };
+  }
+
+  // 常问问题点击 → 跳 health/ask.html?q=
+  document.querySelectorAll('.hot-q [data-q]').forEach(function (btn) {
+    btn.onclick = function () {
+      location.href = 'health/ask.html?q=' + encodeURIComponent(btn.dataset.q);
+    };
+  });
+
+  // 点击知命同步面板标题
+  document.querySelectorAll('[data-sheet="comingSheet"][data-title]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var h = document.querySelector('#comingSheet h3');
+      if (h) h.textContent = btn.dataset.title;
+    });
+  });
+
+  // 今日健康摘要圆环入场动画（已吃 1264 / (预算 1820 + 活动 286) = 60%）
+  var ring = document.getElementById('hcRing');
+  if (ring) {
+    var c = 2 * Math.PI * 37;
+    ring.style.strokeDasharray = c;
+    ring.style.strokeDashoffset = c;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        ring.style.strokeDashoffset = c * (1 - 1264 / 2106);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

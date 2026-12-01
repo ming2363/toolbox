@@ -1,0 +1,27 @@
+# 三个应用同一域名按路径转发；手机桌面应用在同一窗口内切换，登录 Cookie 共享
+server {
+  listen 443 ssl http2;
+  server_name 你的域名;
+  ssl_certificate     /etc/ssl/你的域名.pem;
+  ssl_certificate_key /etc/ssl/你的域名.key;
+  client_max_body_size 20m;
+
+  location /health/ { proxy_pass http://127.0.0.1:3001; include proxy_params; proxy_buffering off; proxy_read_timeout 180s; }
+  location /fate/   { proxy_pass http://127.0.0.1:3002; include proxy_params; proxy_buffering off; proxy_read_timeout 300s; }
+  location /        { proxy_pass http://127.0.0.1:3000; include proxy_params; proxy_buffering off; proxy_read_timeout 180s; }
+}
+# proxy_params 需包含：Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto、X-Forwarded-Host
+# X-Real-IP 必须设为 $remote_addr（应用按它做登录按 IP 锁定；X-Forwarded-For 的首段由客户端控制，不可信）：
+#   proxy_set_header X-Real-IP $remote_addr;
+#   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+# new-api 后台：子域名 + HTTPS；模型接口不对公网开放，百宝箱走本机 127.0.0.1:3003
+server {
+  listen 443 ssl http2;
+  server_name ai.你的域名;
+  ssl_certificate     /etc/ssl/你的域名.pem;
+  ssl_certificate_key /etc/ssl/你的域名.key;
+
+  location ~ ^/(v1|v1beta)/ { return 403; }
+  location / { proxy_pass http://127.0.0.1:3003; include proxy_params; }
+}

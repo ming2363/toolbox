@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的 · 健康小助手</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 768px) {
+      .kv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .kv-cell {
+      background: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .kv-cell .k { font-size: 12px; color: var(--text-secondary); }
+    .kv-cell .v { font-weight: 700; overflow-wrap: anywhere; }
+
+    .goal-row {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+    .goal-row + .goal-row { margin-top: 12px; }
+    .goal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .goal-val { font-size: 26px; font-weight: 900; color: var(--ha-primary); line-height: 1.2; }
+    .goal-val small { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+    .goal-edit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .goal-edit .form-control { width: 140px; }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--touch-min);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .switch-label input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .switch-track {
+      width: 46px;
+      height: 28px;
+      border-radius: 14px;
+      background: #CBD5E1;
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .switch-track::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.15s;
+    }
+    .switch-label input:checked + .switch-track { background: var(--ha-primary); }
+    .switch-label input:checked + .switch-track::after { transform: translateX(18px); }
+    .switch-label input:focus-visible + .switch-track { outline: 2px solid var(--ha-primary); outline-offset: 2px; }
+
+    .fav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .fav-row:last-child { border-bottom: none; }
+    .fav-info { min-width: 0; flex: 1; }
+    .fav-name { font-weight: 700; overflow-wrap: anywhere; }
+    .fav-meta { font-size: 12px; color: var(--text-secondary); }
+    .fav-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  </style>
+</head>
+<body class="theme-health">
+  <div class="health-layout">
+    <!-- 电脑/平板左侧导航 -->
+    <aside class="health-sidebar" aria-label="健康小助手导航">
+      <div class="health-sidebar-brand">
+        <span aria-hidden="true" style="font-size: 22px;">🥗</span>
+        <span class="nav-text">健康小助手</span>
+      </div>
+      <a href="index.html" class="health-sidebar-link">
+        <span aria-hidden="true">📊</span>
+        <span class="nav-text">今日</span>
+      </a>
+      <a href="meal.html" class="health-sidebar-link">
+        <span aria-hidden="true">🍽️</span>
+        <span class="nav-text">记一餐</span>
+      </a>
+      <a href="trend.html" class="health-sidebar-link">
+        <span aria-hidden="true">📈</span>
+        <span class="nav-text">趋势</span>
+      </a>
+      <a href="me.html" class="health-sidebar-link active">
+        <span aria-hidden="true">⚙️</span>
+        <span class="nav-text">我的</span>
+      </a>
+      <div class="health-sidebar-footer">
+        <a href="../index.html" class="health-sidebar-link">
+          <span aria-hidden="true">🧰</span>
+          <span class="nav-text">返回百宝箱</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="health-main-wrap">
+      <header class="health-topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <a href="../index.html" class="btn btn-sm btn-outline">← 百宝箱</a>
+          <strong style="font-size: 16px;">我的</strong>
+        </div>
+      </header>
+
+      <main class="health-content">
+        <div class="health-two-col equal-cols">
+          <div class="col-stack">
+            <!-- 健康档案 -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">健康档案与目标</h2>
+                <a href="onboarding.html" class="btn btn-sm btn-brand-soft">编辑</a>
+              </div>
+              <div class="kv-grid" id="profile-grid"></div>
+            </section>
+
+            <!-- 热量预算与喝水目标 -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">每日目标</h2>
+              </div>
+
+              <div class="goal-row">
+                <div class="goal-head">
+                  <div>
+                    <div class="text-muted" style="font-size: 13px;">热量预算 <span class="badge" id="kcal-mode-badge"></span></div>
+                    <div class="goal-val num"><span id="kcal-val">-</span> <small>kcal</small></div>
+                  </div>
+                  <label class="switch-label">
+                    <input type="checkbox" id="kcal-switch" onchange="onSwitch('kcal')" />
+                    <span class="switch-track"></span>
+                    手动设置
+                  </label>
+                </div>
+                <div class="goal-edit" id="kcal-edit" style="display: none;">
+                  <input type="number" id="kcal-input" class="form-control num" min="800" max="6000" step="10" onchange="onOverrideInput('kcal')" />
+                  <span class="text-muted">kcal</span>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="restoreAuto('kcal')">恢复自动 <span class="num" id="kcal-auto-val"></span></button>
+                </div>
+              </div>
+
+              <div class="goal-row">
+                <div class="goal-head">
+                  <div>
+                    <div class="text-muted" style="font-size: 13px;">喝水目标 <span class="badge" id="water-mode-badge"></span></div>
+                    <div class="goal-val num" style="color: var(--info);"><span id="water-val">-</span> <small>ml</small></div>
+                  </div>
+                  <label class="switch-label">
+                    <input type="checkbox" id="water-switch" onchange="onSwitch('water')" />
+                    <span class="switch-track"></span>
+                    手动设置
+                  </label>
+                </div>
+                <div class="goal-edit" id="water-edit" style="display: none;">
+                  <input type="number" id="water-input" class="form-control num" min="500" max="6000" step="50" onchange="onOverrideInput('water')" />
+                  <span class="text-muted">ml</span>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="restoreAuto('water')">恢复自动 <span class="num" id="water-auto-val"></span></button>
+                </div>
+              </div>
+
+              <div class="kv-grid" style="margin-top: 12px; grid-template-columns: repeat(3, minmax(0, 1fr));">
+                <div class="kv-cell"><div class="k">蛋白质</div><div class="v num"><span id="macro-p">-</span> g</div></div>
+                <div class="kv-cell"><div class="k">碳水</div><div class="v num"><span id="macro-c">-</span> g</div></div>
+                <div class="kv-cell"><div class="k">脂肪</div><div class="v num"><span id="macro-f">-</span> g</div></div>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-stack">
+            <!-- 常吃库管理 -->
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">常吃库</h2>
+                <span class="badge badge-muted num" id="fav-count"></span>
+              </div>
+              <div id="fav-manage-list"></div>
+            </section>
+
+            <a href="../index.html" class="btn btn-primary btn-block btn-lg">返回百宝箱</a>
+            <button type="button" class="btn btn-outline btn-block" onclick="TB.resetState()">重置原型数据</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 手机底部导航 -->
+    <nav class="health-bottom-nav" aria-label="底部导航">
+      <a href="index.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>今日</span>
+      </a>
+      <a href="meal.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">🍽️</span>
+        <span>记一餐</span>
+      </a>
+      <a href="trend.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span>趋势</span>
+      </a>
+      <a href="me.html" class="health-bottom-link active">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span>我的</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- 编辑常吃食物弹窗 -->
+  <div class="modal-backdrop" id="modal-fav-edit">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">编辑食物</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-fav-edit" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleSaveFav(event)">
+        <input type="hidden" id="fe-id" />
+        <div class="form-group">
+          <label class="form-label" for="fe-name">名称</label>
+          <input type="text" id="fe-name" class="form-control" required />
+        </div>
+        <div class="form-row form-row-2" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="form-group">
+            <label class="form-label" for="fe-grams">默认克数 (g)</label>
+            <input type="number" id="fe-grams" class="form-control" min="1" step="1" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fe-kcal">热量 (kcal / 100g)</label>
+            <input type="number" id="fe-kcal" class="form-control" min="0" max="900" step="1" required />
+          </div>
+        </div>
+        <div class="form-row form-row-3" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+          <div class="form-group">
+            <label class="form-label" for="fe-p">蛋白质 (g)</label>
+            <input type="number" id="fe-p" class="form-control" min="0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fe-c">碳水 (g)</label>
+            <input type="number" id="fe-c" class="form-control" min="0" step="0.1" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fe-f">脂肪 (g)</label>
+            <input type="number" id="fe-f" class="form-control" min="0" step="0.1" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-fav-edit">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 删除常吃食物确认弹窗 -->
+  <div class="modal-backdrop" id="modal-fav-del">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">删除「<span id="fd-name"></span>」</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-fav-del" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="modal-fav-del">取消</button>
+        <button type="button" class="btn btn-danger" onclick="confirmDeleteFav()">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    var pendingDeleteId = null;
+    var SEX_LABEL = { male: '男', female: '女' };
+    var RATE_LABEL = { '0.25': '0.25 kg/周', '0.5': '0.5 kg/周', '0.75': '0.75 kg/周' };
+
+    function $(id) { return document.getElementById(id); }
+
+    function render() {
+      var state = TB.getState();
+      var p = state.health.profile;
+      var plan = TB.calcHealthPlan(p);
+
+      // 档案
+      var cells = [
+        ['性别', SEX_LABEL[plan.sex]],
+        ['年龄', plan.age + ' 岁'],
+        ['身高', plan.height + ' cm'],
+        ['当前体重', TB.getLatestWeight(state).toFixed(1) + ' kg'],
+        ['活动量', plan.activityLabel],
+        ['目标体重', plan.targetWeight.toFixed(1) + ' kg'],
+        ['减重速度', plan.isMaintain ? '维持体重' : (RATE_LABEL[String(plan.weeklyRate)] || plan.weeklyRate + ' kg/周')],
+        ['每日缺口', plan.deficit + ' kcal']
+      ];
+      $('profile-grid').innerHTML = cells.map(function (c) {
+        return '<div class="kv-cell"><div class="k">' + c[0] + '</div><div class="v num">' + TB.escapeHtml(c[1]) + '</div></div>';
+      }).join('');
+
+      // 热量预算
+      renderGoal('kcal', plan.effectiveBudget, plan.autoBudget, plan.hasBudgetOverride);
+      renderGoal('water', plan.effectiveWaterMl, plan.autoWaterMl, plan.hasWaterOverride);
+      $('macro-p').textContent = plan.proteinG;
+      $('macro-c').textContent = plan.carbG;
+      $('macro-f').textContent = plan.fatG;
+
+      renderFavs(state);
+    }
+
+    function renderGoal(kind, effective, auto, isOverride) {
+      $(kind + '-val').textContent = effective;
+      $(kind + '-switch').checked = isOverride;
+      $(kind + '-edit').style.display = isOverride ? 'flex' : 'none';
+      var badge = $(kind + '-mode-badge');
+      badge.textContent = isOverride ? '手动' : '自动';
+      badge.className = 'badge ' + (isOverride ? 'badge-warning' : 'badge-success');
+      $(kind + '-input').value = effective;
+      $(kind + '-auto-val').textContent = auto;
+    }
+
+    function overrideKey(kind) { return kind === 'kcal' ? 'kcalBudgetOverride' : 'waterGoalOverride'; }
+
+    function onSwitch(kind) {
+      var state = TB.getState();
+      var plan = TB.calcHealthPlan(state.health.profile);
+      if ($(kind + '-switch').checked) {
+        state.health.profile[overrideKey(kind)] = kind === 'kcal' ? plan.autoBudget : plan.autoWaterMl;
+      } else {
+        state.health.profile[overrideKey(kind)] = null;
+      }
+      TB.saveState(state);
+      render();
+    }
+
+    function onOverrideInput(kind) {
+      var input = $(kind + '-input');
+      var v = Number(input.value);
+      var min = Number(input.min);
+      var max = Number(input.max);
+      if (!(v >= min && v <= max)) {
+        TB.toast('请输入 ' + min + ' – ' + max + ' 之间的数值');
+        render();
+        return;
+      }
+      var state = TB.getState();
+      state.health.profile[overrideKey(kind)] = Math.round(v);
+      TB.saveState(state);
+      render();
+      TB.toast('已保存');
+    }
+
+    function restoreAuto(kind) {
+      var state = TB.getState();
+      state.health.profile[overrideKey(kind)] = null;
+      TB.saveState(state);
+      render();
+      TB.toast('已恢复自动');
+    }
+
+    /* ---------- 常吃库 ---------- */
+    function renderFavs(state) {
+      var list = (state.health.favoriteFoods || []).slice().sort(function (a, b) {
+        return (b.useCount || 0) - (a.useCount || 0);
+      });
+      $('fav-count').textContent = list.length + ' 项';
+      if (list.length === 0) {
+        $('fav-manage-list').innerHTML = '<div class="empty-state">常吃库还没有食物</div>';
+        return;
+      }
+      $('fav-manage-list').innerHTML = list.map(function (f) {
+        return '<div class="fav-row">' +
+          '<div class="fav-info">' +
+            '<div class="fav-name">' + TB.escapeHtml(f.name) + '</div>' +
+            '<div class="fav-meta num">' + f.defaultGrams + ' g · ' + f.kcalPer100g + ' kcal/100g · 用过 ' + (f.useCount || 0) + ' 次</div>' +
+          '</div>' +
+          '<div class="fav-actions">' +
+            '<button type="button" class="btn btn-sm btn-outline" onclick="openFavEdit(\'' + f.id + '\')">编辑</button>' +
+            '<button type="button" class="btn btn-sm btn-danger" onclick="openFavDelete(\'' + f.id + '\')">删除</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function findFav(state, id) {
+      return (state.health.favoriteFoods || []).filter(function (f) { return f.id === id; })[0];
+    }
+
+    function openFavEdit(id) {
+      var f = findFav(TB.getState(), id);
+      if (!f) return;
+      $('fe-id').value = f.id;
+      $('fe-name').value = f.name;
+      $('fe-grams').value = f.defaultGrams;
+      $('fe-kcal').value = f.kcalPer100g;
+      $('fe-p').value = f.proteinPer100g;
+      $('fe-c').value = f.carbPer100g;
+      $('fe-f').value = f.fatPer100g;
+      TB.openModal('modal-fav-edit');
+    }
+
+    function handleSaveFav(e) {
+      e.preventDefault();
+      var state = TB.getState();
+      var f = findFav(state, $('fe-id').value);
+      if (!f) return;
+      f.name = $('fe-name').value.trim();
+      f.defaultGrams = Number($('fe-grams').value);
+      f.kcalPer100g = Number($('fe-kcal').value);
+      f.proteinPer100g = Number($('fe-p').value) || 0;
+      f.carbPer100g = Number($('fe-c').value) || 0;
+      f.fatPer100g = Number($('fe-f').value) || 0;
+      TB.saveState(state);
+      TB.closeModal('modal-fav-edit');
+      render();
+      TB.toast('已保存');
+    }
+
+    function openFavDelete(id) {
+      var f = findFav(TB.getState(), id);
+      if (!f) return;
+      pendingDeleteId = id;
+      $('fd-name').textContent = f.name;
+      TB.openModal('modal-fav-del');
+    }
+
+    function confirmDeleteFav() {
+      var state = TB.getState();
+      state.health.favoriteFoods = state.health.favoriteFoods.filter(function (f) { return f.id !== pendingDeleteId; });
+      TB.saveState(state);
+      pendingDeleteId = null;
+      TB.closeModal('modal-fav-del');
+      render();
+      TB.toast('已删除');
+    }
+
+    render();
+  </script>
+</body>
+</html>

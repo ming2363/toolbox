@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数据 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+/* 顶部周期切换 */
+.range-bar{max-width:360px;margin-bottom:4px}
+.sec-h{flex-wrap:wrap}
+.sec-h h2,.sec-h .link{flex:none;white-space:nowrap}
+
+/* 图表卡片头部 */
+.chart-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 18px 8px}
+.chart-head .k{font-size:13px;font-weight:600;color:var(--label2)}
+.chart-head .big{font-size:28px;font-weight:700;line-height:1.1;margin-top:2px}
+.chart-head .big small{font-size:13px;font-weight:500;color:var(--label2);margin-left:3px}
+.chart-head .right{text-align:right;font-size:13px;color:var(--label2)}
+.chart-head .right b{display:block;font-size:15px;color:var(--label);font-weight:600}
+
+/* SVG 折线与柱状图 */
+.svg-wrap{padding:6px 14px 14px}
+.svg-wrap svg{width:100%;height:auto;display:block;overflow:visible}
+.pt-hit{cursor:pointer}
+.bar-hit{cursor:pointer}
+.bar-hit rect{transition:opacity .15s}
+.bar-hit:hover rect{opacity:.82}
+
+/* 睡眠分期横条 */
+.sleep-stage-wrap{padding:14px 18px 16px;border-top:.5px solid var(--sep)}
+.stage-meta{display:flex;flex-wrap:wrap;gap:12px 18px;font-size:13px;color:var(--label2);margin-bottom:10px}
+.stage-meta b{color:var(--label);font-weight:600;margin-left:3px}
+.stage-bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:var(--fill)}
+.stage-bar i{display:block;height:100%}
+.stage-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:12px}
+.stage-item{display:flex;align-items:baseline;justify-content:space-between;font-size:13px}
+.stage-item .dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:6px}
+.stage-item .v{font-weight:600}
+.stage-item .pct{color:var(--label2);font-size:12px;margin-left:4px}
+
+/* 身体成分网格 */
+.body-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.body-cell{padding:13px 16px;position:relative;border-top:.5px solid var(--sep)}
+.body-cell:nth-child(1),.body-cell:nth-child(2){border-top:0}
+.body-cell:nth-child(even)::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+.body-cell .k{font-size:13px;color:var(--label2)}
+.body-cell .v{font-size:20px;font-weight:700;margin-top:3px;line-height:1.15}
+.body-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+/* 心率/血氧/呼吸三列 */
+.vital-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:.5px solid var(--sep)}
+.vital-cell{padding:16px;position:relative}
+.vital-cell+.vital-cell::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
+.vital-cell .k{font-size:13px;color:var(--label2)}
+.vital-cell .v{font-size:24px;font-weight:700;margin-top:4px;line-height:1.1}
+.vital-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+.vital-cell .s{font-size:12px;color:var(--label2);margin-top:4px}
+
+@media (min-width:768px){
+  .body-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .body-cell:nth-child(3){border-top:0}
+  .body-cell:nth-child(even)::before{border-left:0}
+  .body-cell:not(:nth-child(3n+1))::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
+}
+@media (min-width:1024px){
+  .data-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  .span-2{grid-column:span 2}
+  .body-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .body-cell:nth-child(4){border-top:0}
+  .body-cell::before{border-left:0!important}
+  .body-cell:not(:nth-child(4n+1))::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)!important}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>百宝箱</a>
+      <span class="nb-title">数据</span>
+      <div class="nb-right">
+        <button class="icon-btn mobile-only" data-sheet="exportSheet" aria-label="导出"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 10.5L12 15l4.5-4.5"/><path d="M5 15v4h14v-4"/></svg></button>
+        <a class="icon-btn mobile-only" href="import.html" aria-label="导入健康数据"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4.5-4 4 3.5L15 12l5 4"/></svg></a>
+      </div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>数据</h1></div>
+      <div class="actions">
+        <button class="btn btn-gray btn-sm" data-sheet="exportSheet">导出</button>
+        <button class="btn btn-gray btn-sm" data-menu="recMenu">记录</button>
+        <a class="btn btn-fill btn-sm" href="import.html">导入健康数据</a>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="range-bar">
+        <div class="seg" id="rangeSeg">
+          <button data-range="week" class="on">周</button>
+          <button data-range="month">月</button>
+          <button data-range="year">年</button>
+        </div>
+      </div>
+
+
+      <div class="group" style="margin-top:16px">
+        <a class="row" href="weekly.html"><div class="body"><div class="title">健康周报</div><div class="sub">11月22日 – 11月28日 · 体重 −0.5 公斤</div></div><svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg></a>
+        <a class="row" href="checkup.html"><div class="body"><div class="title">体检报告</div><div class="sub">2026-10-12 年度体检 · 6 项异常</div></div><svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg></a>
+      </div>
+
+      <div class="data-grid stack" style="margin-top:16px">
+
+        <!-- 1. 体重 (#weight) -->
+        <section id="weight">
+          <div class="sec-h"><h2>体重</h2><span class="meta">目标 70.0 公斤</span></div>
+          <div class="group">
+            <div class="chart-head">
+              <div>
+                <div class="k" id="wDateLabel">11月28日（最新）</div>
+                <div class="big num" id="wValLabel">75.6<small>公斤</small></div>
+              </div>
+              <div class="right">
+                <span id="wDiffTitle">本周变化</span>
+                <b class="num" id="wDiffVal">−0.5 公斤</b>
+              </div>
+            </div>
+            <div class="svg-wrap" id="weightSvgBox"></div>
+          </div>
+        </section>
+
+        <!-- 2. 睡眠 (#sleep) -->
+        <section id="sleep">
+          <div class="sec-h"><h2>睡眠</h2><span class="meta">昨晚评分 81 · 效率 97%</span></div>
+          <div class="group">
+            <div class="chart-head">
+              <div>
+                <div class="k" id="slDateLabel">11月28日（昨晚）</div>
+                <div class="big num" id="slValLabel">8<small>时</small>58<small>分</small></div>
+              </div>
+              <div class="right">
+                <span>入睡 — 起床</span>
+                <b class="num">03:07 — 12:09</b>
+              </div>
+            </div>
+            <div class="svg-wrap" id="sleepSvgBox"></div>
+
+            <!-- 昨晚睡眠分期横条 -->
+            <div class="sleep-stage-wrap">
+              <div class="stage-meta num">
+                <span>评分<b>81</b></span>
+                <span>效率<b>97%</b></span>
+                <span>深睡占比<b>19%</b></span>
+              </div>
+              <div class="stage-bar">
+                <i style="width:19%;background:var(--indigo)" title="深睡 19%"></i>
+                <i style="width:57%;background:var(--teal)" title="浅睡 57%"></i>
+                <i style="width:23%;background:var(--blue)" title="快速眼动 24%"></i>
+                <i style="width:1%;background:var(--orange)" title="清醒 4分"></i>
+              </div>
+              <div class="stage-legend num">
+                <div class="stage-item"><span><i class="dot" style="background:var(--indigo)"></i>深睡</span><span><span class="v">1时42分</span><span class="pct">19%</span></span></div>
+                <div class="stage-item"><span><i class="dot" style="background:var(--teal)"></i>浅睡</span><span><span class="v">5时06分</span><span class="pct">57%</span></span></div>
+                <div class="stage-item"><span><i class="dot" style="background:var(--blue)"></i>快速眼动</span><span><span class="v">2时10分</span><span class="pct">24%</span></span></div>
+                <div class="stage-item"><span><i class="dot" style="background:var(--orange)"></i>清醒</span><span><span class="v">4分</span><span class="pct">1次</span></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 身体成分 (#body) -->
+        <section id="body" class="span-2">
+          <div class="sec-h"><h2>身体成分</h2><span class="meta">体脂秤 · 11月28日 12:47 · 身体得分 80</span><a class="link" href="import.html">更新</a></div>
+          <div class="group body-grid num">
+            <div class="body-cell"><div class="k">BMI</div><div class="v">26.2</div></div>
+            <div class="body-cell"><div class="k">体脂率</div><div class="v">24.4<small>%</small></div></div>
+            <div class="body-cell"><div class="k">肌肉量</div><div class="v">54.3<small>公斤</small></div></div>
+            <div class="body-cell"><div class="k">去脂体重</div><div class="v">57.2<small>公斤</small></div></div>
+            <div class="body-cell"><div class="k">骨骼肌量</div><div class="v">27.3<small>公斤</small></div></div>
+            <div class="body-cell"><div class="k">身体水分</div><div class="v">50.3<small>%</small></div></div>
+            <div class="body-cell"><div class="k">蛋白质率</div><div class="v">20.8<small>%</small></div></div>
+            <div class="body-cell"><div class="k">骨盐率</div><div class="v">3.8<small>%</small></div></div>
+            <div class="body-cell"><div class="k">内脏脂肪等级</div><div class="v">11</div></div>
+            <div class="body-cell"><div class="k">基础代谢</div><div class="v">1,606<small>千卡</small></div></div>
+            <div class="body-cell"><div class="k">身体年龄</div><div class="v">24<small>岁</small></div></div>
+            <div class="body-cell"><div class="k">身体得分</div><div class="v">80<small>分</small></div></div>
+          </div>
+        </section>
+
+        <!-- 4. 步数 (#steps) -->
+        <section id="steps">
+          <div class="sec-h"><h2>步数</h2><span class="meta">目标 8,000 步</span></div>
+          <div class="group">
+            <div class="chart-head">
+              <div>
+                <div class="k" id="stDateLabel">11月28日（今日）</div>
+                <div class="big num" id="stValLabel">6,842<small>步</small></div>
+              </div>
+              <div class="right">
+                <span>活动消耗</span>
+                <b class="num" id="stKcalLabel">286 千卡</b>
+              </div>
+            </div>
+            <div class="svg-wrap" id="stepsSvgBox"></div>
+          </div>
+        </section>
+
+        <!-- 5. 心率 / 血氧 / 压力 (#heart) -->
+        <section id="heart">
+          <div class="sec-h"><h2>心率、血氧与呼吸</h2><span class="meta">11月28日睡眠监测</span></div>
+          <div class="group">
+            <div class="vital-grid num">
+              <div class="vital-cell">
+                <div class="k" style="color:var(--red)">睡眠平均心率</div>
+                <div class="v">59<small>次/分</small></div>
+                <div class="s">区间 52–68</div>
+              </div>
+              <div class="vital-cell">
+                <div class="k" style="color:var(--blue)">平均血氧</div>
+                <div class="v">95<small>%</small></div>
+                <div class="s">最低 93%</div>
+              </div>
+              <div class="vital-cell">
+                <div class="k" style="color:var(--teal)">平均呼吸</div>
+                <div class="v">16<small>次/分</small></div>
+                <div class="s">平稳</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="body"><div class="title">体脂秤测量时心率</div><div class="sub">11月28日 12:47</div></div>
+              <span class="val num">87 次/分</span>
+            </div>
+            <div class="row">
+              <div class="body"><div class="title">全天静息心率均值</div><div class="sub">近 7 天平均</div></div>
+              <span class="val num">61 次/分</span>
+            </div>
+          </div>
+        </section>
+
+
+        <section id="manual">
+          <div class="sec-h"><h2>手动记录</h2><a class="link" href="#" data-menu="recMenu">记录</a></div>
+          <div class="group" id="manList"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a class="on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 周 / 月 / 年 三档假数据
+var chartData = {
+  week: {
+    diffTitle: '本周变化', diffVal: '−0.5 公斤',
+    weights: [
+      { label: '11/22', v: 76.1 }, { label: '11/23', v: 76.0 }, { label: '11/24', v: 75.9 },
+      { label: '11/25', v: 75.9 }, { label: '11/26', v: 75.8 }, { label: '11/27', v: 75.8 },
+      { label: '11/28', v: 75.6 }
+    ],
+    sleeps: [
+      { label: '日', date: '11月22日', min: 455 },
+      { label: '一', date: '11月23日', min: 430 },
+      { label: '二', date: '11月24日', min: 470 },
+      { label: '三', date: '11月25日', min: 445 },
+      { label: '四', date: '11月26日', min: 490 },
+      { label: '五', date: '11月27日', min: 510 },
+      { label: '六', date: '11月28日', min: 538 }
+    ],
+    steps: [
+      { label: '日', date: '11月22日', v: 8420, kcal: 352 },
+      { label: '一', date: '11月23日', v: 6210, kcal: 260 },
+      { label: '二', date: '11月24日', v: 7590, kcal: 318 },
+      { label: '三', date: '11月25日', v: 9120, kcal: 382 },
+      { label: '四', date: '11月26日', v: 5430, kcal: 228 },
+      { label: '五', date: '11月27日', v: 7850, kcal: 329 },
+      { label: '六', date: '11月28日', v: 6842, kcal: 286 }
+    ]
+  },
+  month: {
+    diffTitle: '近30天变化', diffVal: '−2.2 公斤',
+    weights: [
+      { label: '11/01', v: 77.8 }, { label: '11/05', v: 77.4 }, { label: '11/10', v: 77.1 },
+      { label: '11/15', v: 76.6 }, { label: '11/20', v: 76.2 }, { label: '11/24', v: 75.9 },
+      { label: '11/28', v: 75.6 }
+    ],
+    sleeps: [
+      { label: '11/01', date: '11月1日周', min: 448 },
+      { label: '11/05', date: '11月5日周', min: 462 },
+      { label: '11/10', date: '11月10日周', min: 440 },
+      { label: '11/15', date: '11月15日周', min: 475 },
+      { label: '11/20', date: '11月20日周', min: 482 },
+      { label: '11/24', date: '11月24日周', min: 495 },
+      { label: '11/28', date: '11月28日', min: 538 }
+    ],
+    steps: [
+      { label: '11/01', date: '11月1日', v: 7320, kcal: 306 },
+      { label: '11/05', date: '11月5日', v: 8150, kcal: 341 },
+      { label: '11/10', date: '11月10日', v: 6890, kcal: 288 },
+      { label: '11/15', date: '11月15日', v: 9340, kcal: 391 },
+      { label: '11/20', date: '11月20日', v: 7450, kcal: 312 },
+      { label: '11/24', date: '11月24日', v: 8020, kcal: 336 },
+      { label: '11/28', date: '11月28日', v: 6842, kcal: 286 }
+    ]
+  },
+  year: {
+    diffTitle: '今年变化', diffVal: '−5.8 公斤',
+    weights: [
+      { label: '5月', v: 81.4 }, { label: '6月', v: 80.3 }, { label: '7月', v: 79.5 },
+      { label: '8月', v: 78.6 }, { label: '9月', v: 77.9 }, { label: '10月', v: 76.8 },
+      { label: '11月', v: 75.6 }
+    ],
+    sleeps: [
+      { label: '5月', date: '5月日均', min: 435 },
+      { label: '6月', date: '6月日均', min: 442 },
+      { label: '7月', date: '7月日均', min: 450 },
+      { label: '8月', date: '8月日均', min: 460 },
+      { label: '9月', date: '9月日均', min: 455 },
+      { label: '10月', date: '10月日均', min: 472 },
+      { label: '11月', date: '11月日均', min: 488 }
+    ],
+    steps: [
+      { label: '5月', date: '5月日均', v: 6420, kcal: 268 },
+      { label: '6月', date: '6月日均', v: 6980, kcal: 292 },
+      { label: '7月', date: '7月日均', v: 7510, kcal: 314 },
+      { label: '8月', date: '8月日均', v: 8120, kcal: 340 },
+      { label: '9月', date: '9月日均', v: 7840, kcal: 328 },
+      { label: '10月', date: '10月日均', v: 7620, kcal: 319 },
+      { label: '11月', date: '11月日均', v: 7350, kcal: 307 }
+    ]
+  }
+};
+
+var curRange = 'week';
+
+// 绘制体重折线图（含目标 70.0 虚线，支持悬停/点按看数值）
+function renderWeightChart(activeIndex) {
+  var d = chartData[curRange];
+  var pts = d.weights;
+  if (typeof activeIndex !== 'number') activeIndex = pts.length - 1;
+
+  document.getElementById('wDiffTitle').textContent = d.diffTitle;
+  document.getElementById('wDiffVal').textContent = d.diffVal;
+  document.getElementById('wDateLabel').textContent = pts[activeIndex].label + (activeIndex === pts.length - 1 ? '（最新）' : '');
+  document.getElementById('wValLabel').innerHTML = pts[activeIndex].v.toFixed(1) + '<small>公斤</small>';
+
+  var W = 500, H = 190, padL = 36, padR = 18, padT = 18, padB = 28;
+  var minV = 69.0, maxV = Math.max(78.5, Math.ceil(Math.max.apply(null, pts.map(function (p) { return p.v; })) + 1));
+  var plotW = W - padL - padR, plotH = H - padT - padB;
+  function xOf(i) { return padL + (plotW * i / (pts.length - 1)); }
+  function yOf(v) { return padT + plotH * (1 - (v - minV) / (maxV - minV)); }
+
+  var goalY = yOf(70.0);
+  var coords = pts.map(function (p, i) { return [xOf(i), yOf(p.v)]; });
+  var pathD = coords.map(function (c, i) { return (i === 0 ? 'M' : 'L') + c[0].toFixed(1) + ',' + c[1].toFixed(1); }).join(' ');
+  var areaD = pathD + ' L' + coords[coords.length - 1][0].toFixed(1) + ',' + (padT + plotH) + ' L' + coords[0][0].toFixed(1) + ',' + (padT + plotH) + ' Z';
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">' +
+    '<defs><linearGradient id="wGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--purple)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--purple)" stop-opacity="0"/></linearGradient></defs>' +
+    // 顶部与中部参考线
+    '<line x1="' + padL + '" y1="' + padT + '" x2="' + (W - padR) + '" y2="' + padT + '" stroke="var(--sep)" stroke-width="1"/>' +
+    '<text x="0" y="' + (padT + 4) + '" font-size="11" fill="var(--label2)">' + maxV.toFixed(0) + '</text>' +
+    // 目标 70.0 虚线
+    '<line x1="' + padL + '" y1="' + goalY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + goalY.toFixed(1) + '" stroke="var(--green)" stroke-width="1.4" stroke-dasharray="4 4"/>' +
+    '<text x="0" y="' + (goalY + 4).toFixed(1) + '" font-size="11" fill="var(--green)" font-weight="600">70</text>' +
+    '<text x="' + (W - padR) + '" y="' + (goalY - 5).toFixed(1) + '" text-anchor="end" font-size="11" fill="var(--green)">目标 70.0</text>' +
+    // 面积与折线
+    '<path d="' + areaD + '" fill="url(#wGrad)"/>' +
+    '<path d="' + pathD + '" fill="none" stroke="var(--purple)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+    // 选中点竖线
+    '<line x1="' + coords[activeIndex][0].toFixed(1) + '" y1="' + padT + '" x2="' + coords[activeIndex][0].toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="var(--sep)" stroke-width="1" stroke-dasharray="2 2"/>';
+
+  coords.forEach(function (c, i) {
+    var isAct = i === activeIndex;
+    svg += '<g class="pt-hit" data-idx="' + i + '">' +
+      '<circle cx="' + c[0].toFixed(1) + '" cy="' + c[1].toFixed(1) + '" r="' + (isAct ? 5.5 : 3.5) + '" fill="' + (isAct ? 'var(--purple)' : '#fff') + '" stroke="var(--purple)" stroke-width="2.2"/>' +
+      '<text x="' + c[0].toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="' + (isAct ? 'var(--label)' : 'var(--label2)') + '" font-weight="' + (isAct ? '600' : '400') + '">' + pts[i].label + '</text>' +
+      '<rect x="' + (c[0] - 24).toFixed(1) + '" y="' + padT + '" width="48" height="' + plotH + '" fill="transparent"/>' +
+    '</g>';
+  });
+  svg += '</svg>';
+
+  var box = document.getElementById('weightSvgBox');
+  box.innerHTML = svg;
+  box.querySelectorAll('.pt-hit').forEach(function (g) {
+    var idx = +g.dataset.idx;
+    g.onclick = function () { renderWeightChart(idx); };
+    g.onmouseenter = function () { renderWeightChart(idx); };
+  });
+}
+
+// 绘制睡眠时长柱状图
+function renderSleepChart(activeIndex) {
+  var list = chartData[curRange].sleeps;
+  if (typeof activeIndex !== 'number') activeIndex = list.length - 1;
+  var cur = list[activeIndex];
+  var h = Math.floor(cur.min / 60), m = cur.min % 60;
+  document.getElementById('slDateLabel').textContent = cur.date;
+  document.getElementById('slValLabel').innerHTML = h + '<small>时</small>' + (m < 10 ? '0' + m : m) + '<small>分</small>';
+
+  var W = 500, H = 155, padL = 28, padR = 14, padT = 14, padB = 26;
+  var maxMin = 600, plotW = W - padL - padR, plotH = H - padT - padB;
+  var step = plotW / list.length, barW = Math.min(28, step * 0.48);
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">' +
+    '<line x1="' + padL + '" y1="' + (padT + plotH * (1 - 480 / maxMin)).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + (padT + plotH * (1 - 480 / maxMin)).toFixed(1) + '" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width="1"/>' +
+    '<text x="0" y="' + (padT + plotH * (1 - 480 / maxMin) + 4).toFixed(1) + '" font-size="11" fill="var(--label2)">8h</text>';
+
+  list.forEach(function (it, i) {
+    var isAct = i === activeIndex;
+    var cx = padL + step * (i + 0.5);
+    var bh = Math.max(8, (it.min / maxMin) * plotH);
+    var by = padT + plotH - bh;
+    svg += '<g class="bar-hit" data-idx="' + i + '">' +
+      '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" fill="' + (isAct ? 'var(--teal)' : 'color-mix(in srgb,var(--teal) 38%,transparent)') + '"/>' +
+      '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="' + (isAct ? 'var(--label)' : 'var(--label2)') + '" font-weight="' + (isAct ? '600' : '400') + '">' + it.label + '</text>' +
+    '</g>';
+  });
+  svg += '</svg>';
+
+  var box = document.getElementById('sleepSvgBox');
+  box.innerHTML = svg;
+  box.querySelectorAll('.bar-hit').forEach(function (g) {
+    var idx = +g.dataset.idx;
+    g.onclick = function () { renderSleepChart(idx); };
+    g.onmouseenter = function () { renderSleepChart(idx); };
+  });
+}
+
+// 绘制步数柱状图
+function renderStepsChart(activeIndex) {
+  var list = chartData[curRange].steps;
+  if (typeof activeIndex !== 'number') activeIndex = list.length - 1;
+  var cur = list[activeIndex];
+  document.getElementById('stDateLabel').textContent = cur.date;
+  document.getElementById('stValLabel').innerHTML = cur.v.toLocaleString() + '<small>步</small>';
+  document.getElementById('stKcalLabel').textContent = cur.kcal + ' 千卡';
+
+  var W = 500, H = 160, padL = 34, padR = 14, padT = 14, padB = 26;
+  var maxS = 10000, plotW = W - padL - padR, plotH = H - padT - padB;
+  var step = plotW / list.length, barW = Math.min(28, step * 0.48);
+  var goalY = padT + plotH * (1 - 8000 / maxS);
+
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">' +
+    '<line x1="' + padL + '" y1="' + goalY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + goalY.toFixed(1) + '" stroke="var(--sep)" stroke-dasharray="3 3" stroke-width="1"/>' +
+    '<text x="0" y="' + (goalY + 4).toFixed(1) + '" font-size="11" fill="var(--label2)">8k</text>';
+
+  list.forEach(function (it, i) {
+    var isAct = i === activeIndex;
+    var cx = padL + step * (i + 0.5);
+    var bh = Math.max(8, Math.min(1, it.v / maxS) * plotH);
+    var by = padT + plotH - bh;
+    svg += '<g class="bar-hit" data-idx="' + i + '">' +
+      '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" fill="' + (isAct ? 'var(--orange)' : 'color-mix(in srgb,var(--orange) 38%,transparent)') + '"/>' +
+      '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="11" fill="' + (isAct ? 'var(--label)' : 'var(--label2)') + '" font-weight="' + (isAct ? '600' : '400') + '">' + it.label + '</text>' +
+    '</g>';
+  });
+  svg += '</svg>';
+
+  var box = document.getElementById('stepsSvgBox');
+  box.innerHTML = svg;
+  box.querySelectorAll('.bar-hit').forEach(function (g) {
+    var idx = +g.dataset.idx;
+    g.onclick = function () { renderStepsChart(idx); };
+    g.onmouseenter = function () { renderStepsChart(idx); };
+  });
+}
+
+function renderAllCharts() {
+  renderWeightChart();
+  renderSleepChart();
+  renderStepsChart();
+}
+
+document.querySelectorAll('#rangeSeg button').forEach(function (b) {
+  b.onclick = function () {
+    curRange = b.dataset.range;
+    document.querySelectorAll('#rangeSeg button').forEach(function (x) {
+      x.classList.toggle('on', x === b);
+    });
+    renderAllCharts();
+  };
+});
+
+renderAllCharts();
+</script>
+
+
+<!-- 导出数据 -->
+<style>
+.check-row{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 16px;background:#fff;position:relative}
+.check-row+.check-row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.check-row input{width:22px;height:22px;accent-color:var(--brand)}
+.ex-lab{font-size:13px;color:var(--label2);margin:16px 4px 6px}
+</style>
+<div class="sheet" id="exportSheet">
+  <div class="grabber"></div>
+  <div class="sh-head"><button class="text-btn" data-close>取消</button><h3>导出数据</h3><span></span></div>
+  <div class="ex-lab">数据</div>
+  <div class="group" id="exTypes"><label class="check-row">体重体脂<input type="checkbox" value="体重体脂" checked></label><label class="check-row">饮食<input type="checkbox" value="饮食" checked></label><label class="check-row">睡眠<input type="checkbox" value="睡眠" checked></label><label class="check-row">运动与心率<input type="checkbox" value="运动与心率" checked></label><label class="check-row">血压血糖腰围<input type="checkbox" value="血压血糖腰围"></label><label class="check-row">体检报告<input type="checkbox" value="体检报告"></label></div>
+  <div class="ex-lab">时间</div>
+  <div class="seg" id="exRange"><button class="on" data-v="30">近 30 天</button><button data-v="90">近 90 天</button><button data-v="all">全部</button></div>
+  <div class="ex-lab">格式</div>
+  <div class="seg" id="exFmt"><button class="on" data-v="xls">Excel</button><button data-v="csv">CSV</button></div>
+  <button class="btn btn-fill btn-block" id="exGo" style="margin-top:20px">导出</button>
+</div>
+
+<!-- 记录菜单与面板（手动记录） -->
+<div class="menu" id="recMenu">
+  <a href="#" data-sheet="bpSheet">血压</a><a href="#" data-sheet="bgSheet">血糖</a><a href="#" data-sheet="waistSheet">腰围</a><a href="#" data-sheet="exSheet">运动</a>
+</div>
+<div class="sheet" id="bpSheet"><div class="grabber"></div><div class="sh-head"><button class="text-btn" data-close>取消</button><h3>血压</h3><button class="text-btn" style="font-weight:600" data-save="bpSheet">保存</button></div><div class="group"><div class="field"><label>收缩压</label><input type="number" inputmode="numeric" value="126"><span class="unit">mmHg</span></div><div class="field"><label>舒张压</label><input type="number" inputmode="numeric" value="82"><span class="unit">mmHg</span></div><div class="field"><label>时间</label><input type="time" value="08:10"></div></div></div>
+<div class="sheet" id="bgSheet"><div class="grabber"></div><div class="sh-head"><button class="text-btn" data-close>取消</button><h3>血糖</h3><button class="text-btn" style="font-weight:600" data-save="bgSheet">保存</button></div><div class="group"><div class="field"><label>血糖</label><input type="number" step="0.1" inputmode="decimal" value="5.3"><span class="unit">mmol/L</span></div><div class="field"><label>时段</label><select><option>空腹</option><option>餐后 2 小时</option><option>随机</option></select></div></div></div>
+<div class="sheet" id="waistSheet"><div class="grabber"></div><div class="sh-head"><button class="text-btn" data-close>取消</button><h3>腰围</h3><button class="text-btn" style="font-weight:600" data-save="waistSheet">保存</button></div><div class="group"><div class="field"><label>腰围</label><input type="number" step="0.5" inputmode="decimal" value="88"><span class="unit">厘米</span></div></div></div>
+<div class="sheet" id="exSheet"><div class="grabber"></div><div class="sh-head"><button class="text-btn" data-close>取消</button><h3>运动</h3><button class="text-btn" style="font-weight:600" data-save="exSheet">保存</button></div><div class="group"><div class="field"><label>类型</label><select><option>快走</option><option>跑步</option><option>骑行</option><option>力量训练</option><option>游泳</option></select></div><div class="field"><label>时长</label><input type="number" inputmode="numeric" value="40"><span class="unit">分钟</span></div><div class="field"><label>消耗</label><input type="number" inputmode="numeric" value="210"><span class="unit">千卡</span></div></div></div>
+<script>
+// 手动记录（二期）：血压、血糖、腰围、运动
+var man=[{t:'血压',v:'124/80 mmHg',d:'11月27日 08:05'},{t:'运动 · 快走',v:'35 分钟 · 180 千卡',d:'11月27日 19:40'}];
+function renderMan(){document.getElementById('manList').innerHTML=man.map(function(m){return '<div class="row"><div class="body"><div class="title">'+m.t+'</div><div class="sub">'+m.d+'</div></div><span class="val num">'+m.v+'</span></div>'}).join('')}
+renderMan();
+document.querySelectorAll('[data-save]').forEach(function(b){b.onclick=function(){
+  var sh=document.getElementById(b.dataset.save), v=[].map.call(sh.querySelectorAll('input,select'),function(i){return i.value}), now='今天 '+new Date().toTimeString().slice(0,5);
+  var m={bpSheet:{t:'血压',v:v[0]+'/'+v[1]+' mmHg',d:'今天 '+v[2]},bgSheet:{t:'血糖 · '+v[1],v:v[0]+' mmol/L',d:now},waistSheet:{t:'腰围',v:v[0]+' 厘米',d:now},exSheet:{t:'运动 · '+v[0],v:v[1]+' 分钟 · '+v[2]+' 千卡',d:now}}[b.dataset.save];
+  man.unshift(m); renderMan(); closeSheet();
+  document.getElementById('manual').scrollIntoView({behavior:'smooth',block:'center'});
+}});
+
+// 导出：Excel 为多工作表的 Excel 工作簿（每类数据一个工作表），CSV 为分段表格
+(function(){
+  function segVal(id){return document.querySelector('#'+id+' .on').dataset.v}
+  ['exRange','exFmt'].forEach(function(id){document.querySelectorAll('#'+id+' button').forEach(function(b){b.onclick=function(){document.querySelectorAll('#'+id+' button').forEach(function(x){x.classList.toggle('on',x===b)})}})});
+  function days(n){var out=[];for(var i=n-1;i>=0;i--){var d=new Date(2026,10,28-i);out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))}return out}
+  function rnd(seed){var x=Math.sin(seed)*1e4;return x-Math.floor(x)}
+  function build(type,n){
+    var ds=days(n);
+    if(type==='体重体脂') return [['日期','体重(公斤)','体脂率(%)','BMI','肌肉量(公斤)']].concat(ds.map(function(d,i){var w=(80-4.4*(i+1)/ds.length).toFixed(1);return [d,w,(26.3-1.9*(i+1)/ds.length).toFixed(1),(w/1.69/1.69).toFixed(1),(54+rnd(i)*.6).toFixed(1)]}));
+    if(type==='饮食') return [['日期','餐次','食物','克数','热量(千卡)']].concat([].concat.apply([],ds.slice(-7).map(function(d){return [[d,'早餐','小米粥','300','138'],[d,'午餐','番茄炒蛋','200','236'],[d,'晚餐','清炒西兰花','200','140']]})));
+    if(type==='睡眠') return [['日期','总时长(分钟)','评分','入睡','起床','深睡(分钟)']].concat(ds.map(function(d,i){return [d,String(400+Math.round(rnd(i+3)*140)),String(70+Math.round(rnd(i+7)*20)),'02:'+String(Math.round(rnd(i)*50)).padStart(2,'0'),'10:'+String(Math.round(rnd(i+1)*50)).padStart(2,'0'),String(80+Math.round(rnd(i+2)*40))]}));
+    if(type==='运动与心率') return [['日期','步数','活动消耗(千卡)','睡眠平均心率','平均血氧(%)']].concat(ds.map(function(d,i){return [d,String(4000+Math.round(rnd(i+5)*5000)),String(180+Math.round(rnd(i+9)*160)),String(56+Math.round(rnd(i+4)*6)),String(94+Math.round(rnd(i+6)*3))]}));
+    if(type==='血压血糖腰围') return [['日期','类型','数值']].concat(man.map(function(m){return [m.d,m.t,m.v]}));
+    return [['体检日期','项目','结果','参考范围','单位'],['2026-10-12','总胆固醇','5.82','<5.20','mmol/L'],['2026-10-12','甘油三酯','1.96','<1.70','mmol/L'],['2026-10-12','尿酸','452','<420','μmol/L']];
+  }
+  function esc(v){return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function download(name,mime,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+  document.getElementById('exGo').onclick=function(){
+    var types=[].map.call(document.querySelectorAll('#exTypes input:checked'),function(i){return i.value});
+    if(!types.length) return;
+    var r=segVal('exRange'), n=r==='all'?120:+r, fmt=segVal('exFmt'), stamp='20261128';
+    if(fmt==='xls'){
+      var xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+        types.map(function(t){return '<Worksheet ss:Name="'+esc(t)+'"><Table>'+build(t,n).map(function(row){return '<Row>'+row.map(function(c){return '<Cell><Data ss:Type="'+(/^-?[0-9.]+$/.test(c)?'Number':'String')+'">'+esc(c)+'</Data></Cell>'}).join('')+'</Row>'}).join('')+'</Table></Worksheet>'}).join('')+'</Workbook>';
+      download('健康数据_'+stamp+'.xls','application/vnd.ms-excel',xml);
+    }else{
+      var csv='\ufeff'+types.map(function(t){return t+'\n'+build(t,n).map(function(row){return row.map(function(c){return /[",\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c}).join(',')}).join('\n')}).join('\n\n');
+      download('健康数据_'+stamp+'.csv','text/csv;charset=utf-8',csv);
+    }
+    closeSheet();
+  };
+})();
+
+// 从记录面板「血压血糖」进入时直接打开血压面板
+if(new URLSearchParams(location.search).get('sheet')==='export') setTimeout(function(){openSheet('exportSheet')},150);
+if(new URLSearchParams(location.search).get('sheet')==='manual') setTimeout(function(){openSheet('bpSheet')},150);
+</script>
+</body>
+</html>

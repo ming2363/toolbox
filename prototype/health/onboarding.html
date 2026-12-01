@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>健康档案引导 · 健康小助手</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .ob-wrap {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .step-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .step-dot {
+      min-height: var(--touch-min);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 6px;
+    }
+    .step-dot.active {
+      background: var(--ha-primary);
+      color: #fff;
+      border-color: var(--ha-primary);
+    }
+    .step-dot.done {
+      background: var(--ha-primary-light);
+      color: var(--ha-primary);
+      border-color: var(--ha-primary-border);
+    }
+    .choice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .choice-card {
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      background: var(--bg-card);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 60px;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .choice-card.selected {
+      border-color: var(--ha-primary);
+      background: var(--ha-primary-light);
+    }
+    .result-hero {
+      background: var(--ha-primary-light);
+      border: 1px solid var(--ha-primary-border);
+      border-radius: var(--radius-card);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .result-hero-num {
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--ha-primary);
+      line-height: 1.15;
+      margin: 6px 0;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .formula-cell {
+      background: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .formula-cell-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .formula-cell-val {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body class="theme-health">
+  <div class="health-layout">
+    <!-- 电脑/平板左侧导航 -->
+    <aside class="health-sidebar" aria-label="健康小助手导航">
+      <div class="health-sidebar-brand">
+        <span aria-hidden="true" style="font-size: 22px;">🥗</span>
+        <span class="nav-text">健康小助手</span>
+      </div>
+      <a href="index.html" class="health-sidebar-link">
+        <span aria-hidden="true">📊</span>
+        <span class="nav-text">今日</span>
+      </a>
+      <a href="meal.html" class="health-sidebar-link">
+        <span aria-hidden="true">🍽️</span>
+        <span class="nav-text">记一餐</span>
+      </a>
+      <a href="trend.html" class="health-sidebar-link">
+        <span aria-hidden="true">📈</span>
+        <span class="nav-text">趋势</span>
+      </a>
+      <a href="me.html" class="health-sidebar-link active">
+        <span aria-hidden="true">⚙️</span>
+        <span class="nav-text">我的</span>
+      </a>
+      <div class="health-sidebar-footer">
+        <a href="../index.html" class="health-sidebar-link">
+          <span aria-hidden="true">🧰</span>
+          <span class="nav-text">返回百宝箱</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="health-main-wrap">
+      <!-- 顶部栏 -->
+      <header class="health-topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <a href="../index.html" class="btn btn-sm btn-outline">← 百宝箱</a>
+          <strong style="font-size: 16px;">健康档案与目标测算</strong>
+        </div>
+        <a href="index.html" class="btn btn-sm btn-outline">返回今日</a>
+      </header>
+
+      <main class="health-content">
+        <div class="ob-wrap">
+          <!-- 4 步进度切换栏 -->
+          <div class="step-bar" role="tablist">
+            <button type="button" class="step-dot active" id="sdot-1" onclick="goStep(1)">1. 基本信息</button>
+            <button type="button" class="step-dot" id="sdot-2" onclick="goStep(2)">2. 活动量</button>
+            <button type="button" class="step-dot" id="sdot-3" onclick="goStep(3)">3. 目标</button>
+            <button type="button" class="step-dot" id="sdot-4" onclick="goStep(4)">4. 测算结果</button>
+          </div>
+
+          <!-- 第 1 步：性别、生日（年龄）、身高、当前体重 -->
+          <section class="card" id="step-panel-1">
+            <div class="card-header">
+              <h1 class="card-title">第 1 步：身体基本信息</h1>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">性别</label>
+              <div class="pill-group">
+                <button type="button" class="pill-btn active" id="sex-male" onclick="setSex('male')">♂ 男</button>
+                <button type="button" class="pill-btn" id="sex-female" onclick="setSex('female')">♀ 女</button>
+              </div>
+            </div>
+
+            <div class="form-row form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="ob-birthday">生日</label>
+                <input type="date" id="ob-birthday" class="form-control" value="1996-05-15" onchange="onBirthdayChange()" />
+                <div class="text-muted" style="margin-top: 6px; font-size: 13px;">年龄 <span class="num" id="ob-age">30</span> 岁</div>
+              </div>
+            </div>
+
+            <div class="form-row form-row-2">
+              <div class="form-group">
+                <label class="form-label" for="ob-height">身高 (cm)</label>
+                <input type="number" id="ob-height" class="form-control" value="175" min="100" max="230" step="0.5" oninput="recalcPreview()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="ob-weight">当前体重 (kg)</label>
+                <input type="number" id="ob-weight" class="form-control" value="80" min="30" max="250" step="0.1" oninput="recalcPreview()" />
+              </div>
+            </div>
+
+            <div class="flex-between" style="margin-top: 8px;">
+              <span></span>
+              <button type="button" class="btn btn-primary" onclick="goStep(2)">下一步：选择活动量 →</button>
+            </div>
+          </section>
+
+          <!-- 第 2 步：活动量（久坐 / 轻度 / 中度 / 高强度） -->
+          <section class="card" id="step-panel-2" style="display: none;">
+            <div class="card-header">
+              <h2 class="card-title">第 2 步：日常活动量</h2>
+            </div>
+
+            <div class="choice-list" id="activity-choices">
+              <button type="button" class="choice-card" data-act="sedentary" onclick="setActivity('sedentary')">
+                <div>
+                  <div style="font-weight: 700;">久坐不动</div>
+                  <div class="text-muted" style="font-size: 13px;">办公室工作，几乎不运动</div>
+                </div>
+                <span class="badge badge-muted num">系数 1.2</span>
+              </button>
+              <button type="button" class="choice-card selected" data-act="light" onclick="setActivity('light')">
+                <div>
+                  <div style="font-weight: 700;">轻度活动</div>
+                  <div class="text-muted" style="font-size: 13px;">每周轻量运动 1–3 天或日常走动较多</div>
+                </div>
+                <span class="badge badge-brand num">系数 1.375</span>
+              </button>
+              <button type="button" class="choice-card" data-act="moderate" onclick="setActivity('moderate')">
+                <div>
+                  <div style="font-weight: 700;">中度活动</div>
+                  <div class="text-muted" style="font-size: 13px;">每周中等强度运动 3–5 天</div>
+                </div>
+                <span class="badge badge-muted num">系数 1.55</span>
+              </button>
+              <button type="button" class="choice-card" data-act="high" onclick="setActivity('high')">
+                <div>
+                  <div style="font-weight: 700;">高强度活动</div>
+                  <div class="text-muted" style="font-size: 13px;">每周高强度训练 6–7 天或体力劳动</div>
+                </div>
+                <span class="badge badge-muted num">系数 1.725</span>
+              </button>
+            </div>
+
+            <div class="flex-between" style="margin-top: 20px;">
+              <button type="button" class="btn btn-outline" onclick="goStep(1)">← 上一步</button>
+              <button type="button" class="btn btn-primary" onclick="goStep(3)">下一步：设定目标 →</button>
+            </div>
+          </section>
+
+          <!-- 第 3 步：目标体重、减重速度 -->
+          <section class="card" id="step-panel-3" style="display: none;">
+            <div class="card-header">
+              <h2 class="card-title">第 3 步：目标体重与减重速度</h2>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="ob-target-weight">目标体重 (kg)</label>
+              <input type="number" id="ob-target-weight" class="form-control" value="70" min="30" max="250" step="0.1" oninput="recalcPreview()" />
+            </div>
+
+            <div class="form-group" id="rate-section">
+              <label class="form-label">每周减重速度</label>
+              <div class="choice-list" id="rate-choices">
+                <button type="button" class="choice-card" data-rate="0.25" onclick="setWeeklyRate(0.25)">
+                  <div>
+                    <div style="font-weight: 700;" class="num">0.25 kg / 周（平缓）</div>
+                    <div class="text-muted num" style="font-size: 13px;">每日热量缺口 275 kcal</div>
+                  </div>
+                  <span class="badge badge-muted num">-275 kcal/日</span>
+                </button>
+                <button type="button" class="choice-card selected" data-rate="0.5" onclick="setWeeklyRate(0.5)">
+                  <div>
+                    <div style="font-weight: 700;" class="num">0.5 kg / 周（推荐）</div>
+                    <div class="text-muted num" style="font-size: 13px;">每日热量缺口 550 kcal</div>
+                  </div>
+                  <span class="badge badge-brand num">-550 kcal/日</span>
+                </button>
+                <button type="button" class="choice-card" data-rate="0.75" onclick="setWeeklyRate(0.75)">
+                  <div>
+                    <div style="font-weight: 700;" class="num">0.75 kg / 周（积极）</div>
+                    <div class="text-muted num" style="font-size: 13px;">每日热量缺口 825 kcal</div>
+                  </div>
+                  <span class="badge badge-muted num">-825 kcal/日</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex-between" style="margin-top: 20px;">
+              <button type="button" class="btn btn-outline" onclick="goStep(2)">← 上一步</button>
+              <button type="button" class="btn btn-primary" onclick="goStep(4)">查看计算结果 →</button>
+            </div>
+          </section>
+
+          <!-- 第 4 步：程序计算出的每日热量预算、三大营养素目标、喝水目标 -->
+          <section class="card" id="step-panel-4" style="display: none;">
+            <div class="card-header">
+              <h2 class="card-title">第 4 步：每日目标测算结果</h2>
+              <span class="badge badge-success">Mifflin-St Jeor 公式</span>
+            </div>
+
+            <!-- 每日热量预算大字 -->
+            <div class="result-hero">
+              <div style="font-size: 14px; font-weight: 600; color: var(--text-secondary);">每日热量预算</div>
+              <div class="result-hero-num num"><span id="res-budget">1854</span> <span style="font-size: 18px; font-weight: 600;">kcal</span></div>
+              <div style="font-size: 13px; color: var(--text-secondary);" class="num" id="res-floor-tag">
+                安全下限：男 1500 kcal / 女 1200 kcal
+              </div>
+            </div>
+
+            <!-- 公式中间值：BMR、TDEE、每日热量缺口 -->
+            <div class="formula-grid">
+              <div class="formula-cell">
+                <div class="formula-cell-label">基础代谢 (BMR)</div>
+                <div class="formula-cell-val num"><span id="res-bmr">1748.75</span> <small style="font-weight:500; font-size:12px;">kcal</small></div>
+              </div>
+              <div class="formula-cell">
+                <div class="formula-cell-label">每日总消耗 (TDEE)</div>
+                <div class="formula-cell-val num"><span id="res-tdee">2404</span> <small style="font-weight:500; font-size:12px;">kcal</small></div>
+              </div>
+              <div class="formula-cell">
+                <div class="formula-cell-label">每日热量缺口</div>
+                <div class="formula-cell-val num"><span id="res-deficit">550</span> <small style="font-weight:500; font-size:12px;">kcal</small></div>
+              </div>
+            </div>
+
+            <!-- 三大营养素目标 + 喝水目标 -->
+            <div class="section-title" style="margin-top: 8px;">
+              <span>三大营养素与喝水目标</span>
+            </div>
+            <div class="formula-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <div class="formula-cell">
+                <div class="formula-cell-label">蛋白质目标 (1.2g/kg)</div>
+                <div class="formula-cell-val num" style="color: var(--ha-primary);"><span id="res-protein">96</span> g</div>
+              </div>
+              <div class="formula-cell">
+                <div class="formula-cell-label">脂肪目标 (25% 预算)</div>
+                <div class="formula-cell-val num" style="color: var(--warning);"><span id="res-fat">52</span> g</div>
+              </div>
+              <div class="formula-cell">
+                <div class="formula-cell-label">碳水化合物目标 (剩余热量)</div>
+                <div class="formula-cell-val num" style="color: var(--tb-primary);"><span id="res-carb">252</span> g</div>
+              </div>
+              <div class="formula-cell">
+                <div class="formula-cell-label">每日喝水目标 (30ml/kg)</div>
+                <div class="formula-cell-val num" style="color: var(--info);"><span id="res-water">2400</span> ml</div>
+              </div>
+            </div>
+
+            <div class="flex-between" style="margin-top: 20px;">
+              <button type="button" class="btn btn-outline" onclick="goStep(3)">← 修改参数</button>
+              <button type="button" class="btn btn-primary btn-lg" onclick="saveOnboarding()">保存并进入今日页</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <!-- 手机底部导航 -->
+    <nav class="health-bottom-nav" aria-label="底部导航">
+      <a href="index.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span>今日</span>
+      </a>
+      <a href="meal.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">🍽️</span>
+        <span>记一餐</span>
+      </a>
+      <a href="trend.html" class="health-bottom-link">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span>趋势</span>
+      </a>
+      <a href="me.html" class="health-bottom-link active">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span>我的</span>
+      </a>
+    </nav>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    var draftProfile = {
+      sex: 'male',
+      birthday: '1996-05-15',
+      age: 30,
+      heightCm: 175,
+      currentWeightKg: 80,
+      activityLevel: 'light',
+      targetWeightKg: 70,
+      weeklyRateKg: 0.5
+    };
+
+    function initOnboarding() {
+      var state = TB.getState();
+      var p = state.health.profile;
+      draftProfile.sex = p.sex || 'male';
+      draftProfile.birthday = p.birthday || '1996-05-15';
+      draftProfile.age = p.age || TB.calcAgeFromBirthday(draftProfile.birthday);
+      draftProfile.heightCm = Number(p.heightCm) || 175;
+      draftProfile.currentWeightKg = Number(p.currentWeightKg) || 80;
+      draftProfile.activityLevel = p.activityLevel || 'light';
+      draftProfile.targetWeightKg = Number(p.targetWeightKg) || 70;
+      draftProfile.weeklyRateKg = Number(p.weeklyRateKg) || 0.5;
+
+      document.getElementById('ob-birthday').value = draftProfile.birthday;
+      document.getElementById('ob-age').textContent = draftProfile.age;
+      document.getElementById('ob-height').value = draftProfile.heightCm;
+      document.getElementById('ob-weight').value = draftProfile.currentWeightKg;
+      document.getElementById('ob-target-weight').value = draftProfile.targetWeightKg;
+
+      setSex(draftProfile.sex);
+      setActivity(draftProfile.activityLevel);
+      setWeeklyRate(draftProfile.weeklyRateKg);
+      recalcPreview();
+    }
+
+    function goStep(stepNum) {
+      for (var i = 1; i <= 4; i++) {
+        var panel = document.getElementById('step-panel-' + i);
+        var dot = document.getElementById('sdot-' + i);
+        panel.style.display = i === stepNum ? 'block' : 'none';
+        dot.classList.remove('active', 'done');
+        if (i === stepNum) {
+          dot.classList.add('active');
+        } else if (i < stepNum) {
+          dot.classList.add('done');
+        }
+      }
+      recalcPreview();
+    }
+
+    function setSex(sex) {
+      draftProfile.sex = sex;
+      document.getElementById('sex-male').classList.toggle('active', sex === 'male');
+      document.getElementById('sex-female').classList.toggle('active', sex === 'female');
+      recalcPreview();
+    }
+
+    function onBirthdayChange() {
+      var bday = document.getElementById('ob-birthday').value;
+      draftProfile.birthday = bday;
+      var age = TB.calcAgeFromBirthday(bday);
+      draftProfile.age = age;
+      document.getElementById('ob-age').textContent = age;
+      recalcPreview();
+    }
+
+    function setActivity(level) {
+      draftProfile.activityLevel = level;
+      var cards = document.querySelectorAll('#activity-choices .choice-card');
+      for (var i = 0; i < cards.length; i++) {
+        var act = cards[i].getAttribute('data-act');
+        cards[i].classList.toggle('selected', act === level);
+      }
+      recalcPreview();
+    }
+
+    function setWeeklyRate(rate) {
+      draftProfile.weeklyRateKg = Number(rate);
+      var cards = document.querySelectorAll('#rate-choices .choice-card');
+      for (var i = 0; i < cards.length; i++) {
+        var r = Number(cards[i].getAttribute('data-rate'));
+        cards[i].classList.toggle('selected', r === draftProfile.weeklyRateKg);
+      }
+      recalcPreview();
+    }
+
+    function recalcPreview() {
+      draftProfile.heightCm = Number(document.getElementById('ob-height').value) || 175;
+      draftProfile.currentWeightKg = Number(document.getElementById('ob-weight').value) || 80;
+      draftProfile.targetWeightKg = Number(document.getElementById('ob-target-weight').value) || 70;
+      draftProfile.age = TB.calcAgeFromBirthday(draftProfile.birthday) || 30;
+
+      var plan = TB.calcHealthPlan({
+        sex: draftProfile.sex,
+        birthday: draftProfile.birthday,
+        age: draftProfile.age,
+        heightCm: draftProfile.heightCm,
+        currentWeightKg: draftProfile.currentWeightKg,
+        activityLevel: draftProfile.activityLevel,
+        targetWeightKg: draftProfile.targetWeightKg,
+        weeklyRateKg: draftProfile.weeklyRateKg,
+        kcalBudgetOverride: null,
+        waterGoalOverride: null
+      });
+
+      document.getElementById('res-bmr').textContent = plan.bmr;
+      document.getElementById('res-tdee').textContent = plan.tdee;
+      document.getElementById('res-deficit').textContent = plan.deficit;
+      document.getElementById('res-budget').textContent = plan.autoBudget;
+      document.getElementById('res-protein').textContent = plan.proteinG;
+      document.getElementById('res-fat').textContent = plan.fatG;
+      document.getElementById('res-carb').textContent = plan.carbG;
+      document.getElementById('res-water').textContent = plan.autoWaterMl;
+
+      var floorEl = document.getElementById('res-floor-tag');
+      if (plan.isMaintain) {
+        floorEl.textContent = '目标体重 ≥ 当前体重：维持体重模式（缺口 0 kcal）';
+      } else if (plan.hitFloor) {
+        floorEl.textContent = '已触发每日最低热量安全下限 (' + plan.minKcal + ' kcal)';
+      } else {
+        floorEl.textContent = 'TDEE ' + plan.tdee + ' − 缺口 ' + plan.deficit + ' = ' + plan.autoBudget + ' kcal';
+      }
+    }
+
+    function saveOnboarding() {
+      recalcPreview();
+      var state = TB.getState();
+      state.health.profile.sex = draftProfile.sex;
+      state.health.profile.birthday = draftProfile.birthday;
+      state.health.profile.age = draftProfile.age;
+      state.health.profile.heightCm = draftProfile.heightCm;
+      state.health.profile.currentWeightKg = draftProfile.currentWeightKg;
+      state.health.profile.activityLevel = draftProfile.activityLevel;
+      state.health.profile.targetWeightKg = draftProfile.targetWeightKg;
+      state.health.profile.weeklyRateKg = draftProfile.weeklyRateKg;
+
+      // 同步更新今日体重记录
+      var today = TB.getTodayStr();
+      var weights = state.health.weights || [];
+      var found = false;
+      for (var i = 0; i < weights.length; i++) {
+        if (weights[i].date === today) {
+          weights[i].weightKg = draftProfile.currentWeightKg;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        weights.push({ date: today, weightKg: draftProfile.currentWeightKg });
+      }
+      TB.saveState(state);
+      TB.toast('健康档案已保存');
+      setTimeout(function () {
+        window.location.href = 'index.html';
+      }, 250);
+    }
+
+    initOnboarding();
+  </script>
+</body>
+</html>

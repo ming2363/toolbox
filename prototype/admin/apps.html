@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>应用登记 · 百宝箱管理后台</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .cred-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="tb-header">
+    <div class="tb-header-inner">
+      <a href="../index.html" class="brand-logo">
+        <span class="brand-icon" aria-hidden="true">🧰</span>
+        <span class="brand-text"><span class="hide-mobile">百宝箱 · </span>管理后台</span>
+      </a>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-sm btn-outline">返回首页</a>
+        <a href="../me.html" class="user-pill">
+          <span class="avatar-circle" id="admin-avatar">张</span>
+          <span class="user-name" id="admin-nickname">张明</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-shell">
+    <nav class="admin-nav" aria-label="管理后台导航">
+      <a href="users.html" class="admin-nav-link">
+        <span aria-hidden="true">👥</span>
+        <span>用户管理</span>
+      </a>
+      <a href="ai.html" class="admin-nav-link">
+        <span aria-hidden="true">🤖</span>
+        <span>AI 网关</span>
+      </a>
+      <a href="apps.html" class="admin-nav-link active">
+        <span aria-hidden="true">🧩</span>
+        <span>应用登记</span>
+      </a>
+    </nav>
+
+    <main class="admin-main">
+      <section class="card">
+        <div class="card-header">
+          <h1 class="card-title">应用登记列表</h1>
+          <button type="button" class="btn btn-sm btn-primary" onclick="openAppModal(null)">+ 登记新应用</button>
+        </div>
+
+        <!-- 电脑表格 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>排序</th>
+                <th>应用</th>
+                <th>入口路径</th>
+                <th>卡片接口路径</th>
+                <th>可见角色</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="apps-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- 手机卡片列表 -->
+        <div class="mobile-card-list" id="apps-mobile-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 编辑 / 新增应用弹窗 -->
+  <div class="modal-backdrop" id="modal-app-edit">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="app-modal-title">编辑应用</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-app-edit" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleSaveApp(event)">
+        <input type="hidden" id="app-id" />
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="app-name">名称</label>
+            <input type="text" id="app-name" class="form-control" placeholder="如：健康小助手" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="app-icon">图标 (Emoji)</label>
+            <input type="text" id="app-icon" class="form-control" placeholder="🥗" required />
+          </div>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="app-code">应用编码 (X-App-Code)</label>
+            <input type="text" id="app-code" class="form-control" placeholder="health" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="app-sort">排序</label>
+            <input type="number" id="app-sort" class="form-control" min="1" step="1" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="app-entry">入口路径</label>
+          <input type="text" id="app-entry" class="form-control" placeholder="/health/" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="app-widget">卡片接口路径</label>
+          <input type="text" id="app-widget" class="form-control" placeholder="/health/api/widget/today" />
+        </div>
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="app-role">可见角色</label>
+            <select id="app-role" class="form-control">
+              <option value="all">全部用户</option>
+              <option value="admin">仅管理员</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; padding-top:24px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+              <input type="checkbox" id="app-enabled" checked style="width:18px; height:18px;" />
+              <span>启用应用</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-app-edit">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 重置凭证弹窗（显示新生成凭证） -->
+  <div class="modal-backdrop" id="modal-app-secret">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title">新应用凭证</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-app-secret" aria-label="关闭">×</button>
+      </div>
+      <div class="cred-box">
+        <div><strong>X-App-Code:</strong> <span id="cred-code-val">health</span></div>
+        <div><strong>X-App-Secret:</strong> <span id="cred-secret-val"></span></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="copyAppSecret()">复制凭证</button>
+        <button type="button" class="btn btn-primary" data-close-modal="modal-app-secret">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    function renderAppsPage() {
+      var state = TB.getState();
+      var user = TB.getCurrentUser(state);
+      document.getElementById('admin-nickname').textContent = user.nickname;
+      document.getElementById('admin-avatar').textContent = (user.nickname || '管').charAt(0);
+
+      var apps = (state.apps || []).slice().sort(function (a, b) {
+        return (a.sort || 0) - (b.sort || 0);
+      });
+
+      var tbodyHtml = '';
+      var mobileHtml = '';
+
+      for (var i = 0; i < apps.length; i++) {
+        var app = apps[i];
+        var roleLabel = app.visibleRole === 'admin' ? '仅管理员' : '全部用户';
+        var statusBadge = app.enabled
+          ? '<span class="badge badge-success">已启用</span>'
+          : '<span class="badge badge-muted">已停用</span>';
+
+        var actions =
+          '<div class="flex-wrap-gap">' +
+            '<button type="button" class="btn btn-sm btn-outline" onclick="openAppModal(\'' + app.id + '\')">编辑</button>' +
+            '<button type="button" class="btn btn-sm btn-brand-soft" onclick="resetAppSecret(\'' + app.id + '\')">重置凭证</button>' +
+          '</div>';
+
+        tbodyHtml +=
+          '<tr>' +
+            '<td class="num">' + (app.sort || 1) + '</td>' +
+            '<td><span style="font-size:18px; margin-right:6px;">' + TB.escapeHtml(app.icon) + '</span><strong>' + TB.escapeHtml(app.name) + '</strong> <span class="text-muted num">(' + TB.escapeHtml(app.code) + ')</span></td>' +
+            '<td class="num"><code>' + TB.escapeHtml(app.entryPath) + '</code></td>' +
+            '<td class="num"><code>' + TB.escapeHtml(app.widgetPath || '—') + '</code></td>' +
+            '<td>' + roleLabel + '</td>' +
+            '<td>' + statusBadge + '</td>' +
+            '<td>' + actions + '</td>' +
+          '</tr>';
+
+        mobileHtml +=
+          '<div class="mobile-item-card">' +
+            '<div class="mobile-item-row">' +
+              '<div><span style="font-size:18px; margin-right:6px;">' + TB.escapeHtml(app.icon) + '</span><strong>' + TB.escapeHtml(app.name) + '</strong></div>' +
+              statusBadge +
+            '</div>' +
+            '<div class="mobile-item-row"><span class="text-muted">编码 / 排序</span><span class="num">' + TB.escapeHtml(app.code) + ' · #' + (app.sort || 1) + '</span></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">入口路径</span><code class="num">' + TB.escapeHtml(app.entryPath) + '</code></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">卡片接口</span><code class="num">' + TB.escapeHtml(app.widgetPath || '—') + '</code></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">可见角色</span><span>' + roleLabel + '</span></div>' +
+            '<div class="mobile-item-actions">' + actions + '</div>' +
+          '</div>';
+      }
+
+      document.getElementById('apps-table-body').innerHTML = tbodyHtml;
+      document.getElementById('apps-mobile-list').innerHTML = mobileHtml;
+    }
+
+    function openAppModal(appId) {
+      var state = TB.getState();
+      var target = null;
+      if (appId) {
+        for (var i = 0; i < state.apps.length; i++) {
+          if (state.apps[i].id === appId) {
+            target = state.apps[i];
+            break;
+          }
+        }
+      }
+      document.getElementById('app-modal-title').textContent = target ? '编辑应用' : '登记新应用';
+      document.getElementById('app-id').value = target ? target.id : '';
+      document.getElementById('app-name').value = target ? target.name : '';
+      document.getElementById('app-icon').value = target ? target.icon : '📦';
+      document.getElementById('app-code').value = target ? target.code : '';
+      document.getElementById('app-sort').value = target ? target.sort : (state.apps.length + 1);
+      document.getElementById('app-entry').value = target ? target.entryPath : '/';
+      document.getElementById('app-widget').value = target ? (target.widgetPath || '') : '';
+      document.getElementById('app-role').value = target ? target.visibleRole : 'all';
+      document.getElementById('app-enabled').checked = target ? Boolean(target.enabled) : true;
+      TB.openModal('modal-app-edit');
+    }
+
+    function handleSaveApp(e) {
+      e.preventDefault();
+      var state = TB.getState();
+      var id = document.getElementById('app-id').value;
+      var code = document.getElementById('app-code').value.trim();
+      var name = document.getElementById('app-name').value.trim();
+      var icon = document.getElementById('app-icon').value.trim() || '📦';
+      var sort = Number(document.getElementById('app-sort').value) || 1;
+      var entryPath = document.getElementById('app-entry').value.trim();
+      var widgetPath = document.getElementById('app-widget').value.trim();
+      var visibleRole = document.getElementById('app-role').value;
+      var enabled = document.getElementById('app-enabled').checked;
+
+      if (id) {
+        for (var i = 0; i < state.apps.length; i++) {
+          if (state.apps[i].id === id) {
+            state.apps[i].code = code;
+            state.apps[i].name = name;
+            state.apps[i].icon = icon;
+            state.apps[i].sort = sort;
+            state.apps[i].entryPath = entryPath;
+            state.apps[i].widgetPath = widgetPath;
+            state.apps[i].visibleRole = visibleRole;
+            state.apps[i].enabled = enabled;
+            break;
+          }
+        }
+        TB.saveState(state);
+        TB.closeModal('modal-app-edit');
+        renderAppsPage();
+        TB.toast('应用信息已保存');
+      } else {
+        var newId = 'app' + Date.now();
+        state.apps.push({
+          id: newId,
+          code: code,
+          name: name,
+          icon: icon,
+          entryPath: entryPath,
+          protoHref: code === 'health' ? 'health/index.html' : ('#' + code),
+          widgetPath: widgetPath,
+          sort: sort,
+          enabled: enabled,
+          visibleRole: visibleRole,
+          secretLast4: 'c8f2'
+        });
+        TB.saveState(state);
+        TB.closeModal('modal-app-edit');
+        renderAppsPage();
+        resetAppSecret(newId);
+      }
+    }
+
+    function resetAppSecret(appId) {
+      var state = TB.getState();
+      var target = null;
+      for (var i = 0; i < state.apps.length; i++) {
+        if (state.apps[i].id === appId) {
+          target = state.apps[i];
+          break;
+        }
+      }
+      if (!target) return;
+      var randomHex = 'tbs_' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10) + 'a9d4';
+      target.secretLast4 = randomHex.slice(-4);
+      TB.saveState(state);
+
+      document.getElementById('cred-code-val').textContent = target.code;
+      document.getElementById('cred-secret-val').textContent = randomHex;
+      TB.openModal('modal-app-secret');
+    }
+
+    function copyAppSecret() {
+      var code = document.getElementById('cred-code-val').textContent;
+      var secret = document.getElementById('cred-secret-val').textContent;
+      var text = 'X-App-Code: ' + code + '\nX-App-Secret: ' + secret;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          TB.toast('已复制凭证');
+        }).catch(function () {
+          TB.toast('已复制凭证');
+        });
+      } else {
+        TB.toast('已复制凭证');
+      }
+    }
+
+    renderAppsPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>用户管理 · 百宝箱管理后台</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body>
+  <!-- 顶部导航 -->
+  <header class="tb-header">
+    <div class="tb-header-inner">
+      <a href="../index.html" class="brand-logo">
+        <span class="brand-icon" aria-hidden="true">🧰</span>
+        <span class="brand-text"><span class="hide-mobile">百宝箱 · </span>管理后台</span>
+      </a>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-sm btn-outline">返回首页</a>
+        <a href="../me.html" class="user-pill">
+          <span class="avatar-circle" id="admin-avatar">张</span>
+          <span class="user-name" id="admin-nickname">张明</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-shell">
+    <!-- 后台共用菜单（电脑左侧菜单，手机顶部横向标签） -->
+    <nav class="admin-nav" aria-label="管理后台导航">
+      <a href="users.html" class="admin-nav-link active">
+        <span aria-hidden="true">👥</span>
+        <span>用户管理</span>
+      </a>
+      <a href="ai.html" class="admin-nav-link">
+        <span aria-hidden="true">🤖</span>
+        <span>AI 网关</span>
+      </a>
+      <a href="apps.html" class="admin-nav-link">
+        <span aria-hidden="true">🧩</span>
+        <span>应用登记</span>
+      </a>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="admin-main">
+      <section class="card">
+        <div class="card-header" style="flex-wrap: wrap;">
+          <h1 class="card-title">用户列表</h1>
+          <div class="flex-wrap-gap">
+            <input
+              type="search"
+              id="user-search-input"
+              class="form-control"
+              style="width: 210px;"
+              placeholder="搜索用户名或昵称"
+              oninput="renderUsers()"
+            />
+          </div>
+        </div>
+
+        <!-- 电脑/平板表格视图 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>用户名</th>
+                <th>昵称</th>
+                <th>角色</th>
+                <th>状态</th>
+                <th>今日用量 / 上限 (Token)</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- 手机卡片列表视图 (<768px) -->
+        <div class="mobile-card-list" id="users-mobile-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 修改单人额度弹窗（手机底部弹出面板） -->
+  <div class="modal-backdrop" id="modal-user-quota">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="quota-modal-title">设置每日 Token 上限</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-user-quota" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleSaveUserQuota(event)">
+        <input type="hidden" id="quota-user-id" />
+        <div class="form-group">
+          <label class="form-label" for="quota-input-val">每日 Token 上限</label>
+          <input
+            type="number"
+            id="quota-input-val"
+            class="form-control"
+            min="0"
+            step="1000"
+            placeholder="默认"
+          />
+        </div>
+        <div class="flex-wrap-gap" style="margin-bottom: 12px;">
+          <button type="button" class="btn btn-sm btn-outline" onclick="setQuotaPreset(50000)">50,000</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="setQuotaPreset(100000)">100,000</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="setQuotaPreset(200000)">200,000</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="setQuotaPreset('')">使用全局默认</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-user-quota">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    function renderUsers() {
+      var state = TB.getState();
+      var currentUser = TB.getCurrentUser(state);
+      document.getElementById('admin-nickname').textContent = currentUser.nickname;
+      document.getElementById('admin-avatar').textContent = (currentUser.nickname || '管').charAt(0);
+
+      var keyword = (document.getElementById('user-search-input').value || '').trim().toLowerCase();
+      var defaultTokens = Number(state.ai.defaultDailyTokens) || 100000;
+
+      var tbodyHtml = '';
+      var mobileHtml = '';
+
+      for (var i = 0; i < state.users.length; i++) {
+        var u = state.users[i];
+        if (keyword) {
+          var hit = u.username.toLowerCase().indexOf(keyword) !== -1 ||
+                    u.nickname.toLowerCase().indexOf(keyword) !== -1;
+          if (!hit) continue;
+        }
+
+        var isAdmin = u.role === 'admin';
+        var isActive = u.status === 'active';
+        var roleBadge = isAdmin
+          ? '<span class="badge badge-brand">管理员 (admin)</span>'
+          : '<span class="badge badge-muted">普通用户 (user)</span>';
+        var statusBadge = isActive
+          ? '<span class="badge badge-success">正常</span>'
+          : '<span class="badge badge-danger">已禁用</span>';
+
+        var limitText = isAdmin
+          ? '不限'
+          : (u.dailyTokenLimit ? TB.formatNumber(u.dailyTokenLimit) : (TB.formatNumber(defaultTokens) + ' (默认)'));
+        var usageText = TB.formatNumber(u.todayTokens || 0) + ' / ' + limitText;
+
+        var roleBtnText = isAdmin ? '设为普通用户' : '设为管理员';
+        var statusBtnText = isActive ? '禁用' : '启用';
+        var statusBtnClass = isActive ? 'btn-danger' : 'btn-brand-soft';
+
+        var actionsHtml =
+          '<div class="flex-wrap-gap">' +
+            '<button type="button" class="btn btn-sm btn-outline" onclick="toggleUserRole(' + u.id + ')">' + roleBtnText + '</button>' +
+            '<button type="button" class="btn btn-sm btn-outline" onclick="openQuotaModal(' + u.id + ')">改额度</button>' +
+            '<button type="button" class="btn btn-sm ' + statusBtnClass + '" onclick="toggleUserStatus(' + u.id + ')">' + statusBtnText + '</button>' +
+          '</div>';
+
+        tbodyHtml +=
+          '<tr>' +
+            '<td class="num"><strong>' + TB.escapeHtml(u.username) + '</strong></td>' +
+            '<td>' + TB.escapeHtml(u.nickname) + '</td>' +
+            '<td>' + roleBadge + '</td>' +
+            '<td>' + statusBadge + '</td>' +
+            '<td class="num">' + usageText + '</td>' +
+            '<td>' + actionsHtml + '</td>' +
+          '</tr>';
+
+        mobileHtml +=
+          '<div class="mobile-item-card">' +
+            '<div class="mobile-item-row">' +
+              '<div><strong>' + TB.escapeHtml(u.nickname) + '</strong> <span class="text-muted num">(@' + TB.escapeHtml(u.username) + ')</span></div>' +
+              statusBadge +
+            '</div>' +
+            '<div class="mobile-item-row">' +
+              '<span class="text-muted">角色</span>' +
+              roleBadge +
+            '</div>' +
+            '<div class="mobile-item-row">' +
+              '<span class="text-muted">今日用量 / 上限</span>' +
+              '<span class="num"><strong>' + usageText + '</strong></span>' +
+            '</div>' +
+            '<div class="mobile-item-actions">' + actionsHtml + '</div>' +
+          '</div>';
+      }
+
+      if (!tbodyHtml) {
+        tbodyHtml = '<tr><td colspan="6" class="empty-state">暂无匹配用户</td></tr>';
+        mobileHtml = '<div class="empty-state">暂无匹配用户</div>';
+      }
+
+      document.getElementById('users-table-body').innerHTML = tbodyHtml;
+      document.getElementById('users-mobile-list').innerHTML = mobileHtml;
+    }
+
+    function findUserById(state, id) {
+      for (var i = 0; i < state.users.length; i++) {
+        if (state.users[i].id === id) return state.users[i];
+      }
+      return null;
+    }
+
+    function toggleUserRole(userId) {
+      var state = TB.getState();
+      var u = findUserById(state, userId);
+      if (!u) return;
+      u.role = u.role === 'admin' ? 'user' : 'admin';
+      TB.saveState(state);
+      renderUsers();
+      TB.toast('角色已更新');
+    }
+
+    function toggleUserStatus(userId) {
+      var state = TB.getState();
+      var u = findUserById(state, userId);
+      if (!u) return;
+      u.status = u.status === 'active' ? 'disabled' : 'active';
+      TB.saveState(state);
+      renderUsers();
+      TB.toast(u.status === 'active' ? '已启用用户' : '已禁用用户');
+    }
+
+    function openQuotaModal(userId) {
+      var state = TB.getState();
+      var u = findUserById(state, userId);
+      if (!u) return;
+      document.getElementById('quota-user-id').value = u.id;
+      document.getElementById('quota-modal-title').textContent = '设置单人额度 · ' + u.nickname;
+      document.getElementById('quota-input-val').value = u.dailyTokenLimit ? u.dailyTokenLimit : '';
+      TB.openModal('modal-user-quota');
+    }
+
+    function setQuotaPreset(val) {
+      document.getElementById('quota-input-val').value = val;
+    }
+
+    function handleSaveUserQuota(e) {
+      e.preventDefault();
+      var userId = Number(document.getElementById('quota-user-id').value);
+      var raw = document.getElementById('quota-input-val').value.trim();
+      var state = TB.getState();
+      var u = findUserById(state, userId);
+      if (!u) return;
+      u.dailyTokenLimit = raw === '' ? null : Math.max(0, Number(raw));
+      TB.saveState(state);
+      TB.closeModal('modal-user-quota');
+      renderUsers();
+      TB.toast('额度已保存');
+    }
+
+    renderUsers();
+  </script>
+</body>
+</html>

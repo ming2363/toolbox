@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今日 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+/* 能量概览 */
+.energy{display:flex;gap:20px;align-items:center;padding:18px}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .fg{transition:stroke-dashoffset 1s var(--ease)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .c b{font-size:30px;font-weight:700;line-height:1}
+.ring .c span{font-size:12px;color:var(--label2)}
+.ring .c b{margin:3px 0 2px}
+.macros{flex:1;min-width:0;display:grid;gap:12px}
+.macro .k{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.macro .k span:last-child{color:var(--label2)}
+.energy-foot{display:flex;border-top:.5px solid var(--sep)}
+.energy-foot div{flex:1;padding:10px 18px;font-size:13px;color:var(--label2)}
+.energy-foot b{display:block;font-size:17px;color:var(--label);font-weight:600}
+.energy-foot div+div{border-left:.5px solid var(--sep)}
+
+/* 身体指标条 */
+.metrics{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(128px,1fr);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.metrics::-webkit-scrollbar{display:none}
+.metric{padding:14px 16px;scroll-snap-align:start;text-align:left;position:relative}
+.metric+.metric::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
+.metric:active{background:var(--press)}
+.metric .k{font-size:13px;font-weight:600}
+.metric .v{font-size:24px;font-weight:700;margin-top:6px;line-height:1.1;white-space:nowrap}
+.metric .v small{font-size:13px;font-weight:500;color:var(--label2);margin-left:2px}
+.metric .s{font-size:12px;color:var(--label2);margin-top:3px;white-space:nowrap}
+
+/* 餐次 */
+.meal .time{width:40px;flex:none;font-size:13px;color:var(--label2)}
+.meal .kcal{font-size:16px;font-weight:600}
+.meal .chev{transition:transform .25s}
+.meal-item.open .meal .chev{transform:rotate(90deg)}
+.foods{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.meal-item.open .foods{grid-template-rows:1fr}
+.foods>div{overflow:hidden}
+.food{display:flex;justify-content:space-between;gap:12px;padding:6px 16px 6px 120px;font-size:14px}
+.food:last-child{padding-bottom:14px}
+.food .from{color:var(--label2);font-size:12px;margin-left:6px}
+.meal-item+.meal-item{border-top:.5px solid var(--sep);margin-left:16px}
+.meal-item+.meal-item .meal{margin-left:-16px}
+
+/* 建议 */
+.advice{counter-reset:a}
+.advice li{list-style:none;display:flex;gap:12px;padding:14px 16px;position:relative}
+.advice li+li::before{content:"";position:absolute;top:0;left:48px;right:0;border-top:.5px solid var(--sep)}
+.advice li::after{counter-increment:a;content:counter(a);order:-1;width:22px;height:22px;border-radius:11px;background:var(--fill);font-size:13px;font-weight:600;display:grid;place-items:center;flex:none;margin-top:1px}
+.advice b{display:block;font-size:15px;font-weight:600}
+.advice p{font-size:14px;color:var(--label2);margin-top:2px}
+.gen{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 10px;font-size:12px;color:var(--label2)}
+.gen button{color:var(--tint);font-size:13px}
+
+/* 喝水 */
+.water .head{display:flex;align-items:baseline;justify-content:space-between}
+.water .head b{font-size:15px;color:var(--blue)}
+.water .bar{height:8px;border-radius:4px;margin:12px 0 14px}
+.water .ops{display:flex;gap:8px;align-items:center}
+
+@media (min-width:1024px){
+  .metrics{grid-auto-flow:row;grid-template-columns:repeat(5,1fr);overflow:visible}
+}
+@media (max-width:767px){
+  .energy{gap:16px;padding:16px}
+  .ring{width:116px;height:116px}
+  .food{padding-left:108px}
+}
+
+/* 问答入口 */
+.ask-hero{margin-bottom:20px;position:relative}
+.ask-hero .ask-box{height:48px}
+.ask-hero .ask-box .btn{height:38px;padding:0 16px}
+.ask-hero .hot-q{display:none}
+.hot-q a{color:var(--label)}
+.hot-q a:hover{color:var(--brand)}
+@media (min-width:1024px){
+  .ask-hero{padding-top:6px;padding-bottom:8px}
+  .ask-hero::after{content:"";position:absolute;right:28px;top:-14px;width:300px;height:136px;background:url(../assets/illus/home-hero.svg) right center/contain no-repeat;opacity:.6;pointer-events:none;z-index:0}
+  .ask-hero>*{position:relative;z-index:1}
+  .ask-hero .ask-box{height:56px;max-width:720px}
+  .ask-hero .ask-box .btn{height:44px;padding:0 22px}
+  .ask-hero .hot-q{display:flex;margin-top:14px;max-width:720px}
+}
+.me-btn{width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--brand);font-size:14px;font-weight:600;display:grid;place-items:center}
+
+/* 目标进度 */
+.goal{padding:16px 16px 14px}
+.goal-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.goal-top img{flex:1;min-width:0;max-width:240px;height:96px;object-fit:contain}
+.gv{display:flex;flex-direction:column;align-items:center;flex:none;min-width:72px}
+.gv b{font-size:34px;font-weight:800;line-height:1.05;color:#5F5F5F}
+.gv span{font-size:13px;color:var(--label2);margin-top:4px}
+.gv.tgt b,.gv.tgt span{color:var(--brand)}
+.goal-foot{display:flex;align-items:center;gap:10px;margin-top:10px}
+.goal-pill{flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:22px;background:var(--soft)}
+.goal-track{flex:0 0 38%;height:8px;border-radius:4px;background:#fff;overflow:hidden}
+.goal-track i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#FF8A84,var(--brand));transition:width .9s var(--ease)}
+.goal-pill span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal-edit{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--label);display:grid;place-items:center;flex:none}
+.goal-edit svg{width:20px;height:20px}
+.goal-calc{padding:12px 16px 0;font-size:14px;color:var(--label2)}
+.goal-calc b{color:var(--label)}
+@media (max-width:767px){
+  .gv b{font-size:30px}.goal-top img{height:84px}
+  .goal-pill{flex-direction:column-reverse;align-items:stretch;justify-content:center;gap:7px;height:auto;padding:10px 14px;border-radius:16px}
+  .goal-track{flex:none;width:100%}
+  .goal-edit{align-self:stretch;height:auto;border-radius:16px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏（平板/电脑） -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item on" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main with-rail">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>百宝箱</a>
+      <span class="nb-title">今日</span>
+      <div class="nb-right"><a class="me-btn mobile-only" href="me.html" aria-label="我的">张</a></div>
+    </header>
+
+    <div class="page-head">
+      <div><div class="eyebrow">11月28日 周六</div><h1>今日</h1></div>
+      <div class="actions">
+        <a class="btn btn-gray btn-sm" href="import.html">导入健康数据</a>
+        <button class="btn btn-fill btn-sm" data-record>记录</button>
+      </div>
+    </div>
+
+    <!-- 问答入口：手机紧凑提问框，电脑大号提问框 + 常问问题 + 淡插画 -->
+    <div class="wrap ask-hero">
+      <form class="ask-box" action="ask.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <input name="q" placeholder="问问健康助手" autocomplete="off">
+        <button class="btn btn-fill" type="submit">立即提问</button>
+      </form>
+      <div class="hot-q"><span>常问</span><a href="ask.html?q=我最近睡得怎么样">我最近睡得怎么样</a><a href="ask.html?q=按现在的速度多久到 70 公斤">按现在的速度多久到 70 公斤</a><a href="ask.html?q=今天晚饭吃什么合适">今天晚饭吃什么合适</a></div>
+    </div>
+
+    <div class="wrap content">
+      <div class="stack">
+
+        <!-- 目标进度 -->
+        <section class="group goal">
+          <div class="goal-top">
+            <div class="gv"><b class="num" id="gStart">80.0</b><span>初始体重</span></div>
+            <img src="../assets/illus/goal.svg" alt="">
+            <div class="gv tgt"><b class="num" id="gTarget">70.0</b><span>目标体重</span></div>
+          </div>
+          <div class="goal-foot">
+            <div class="goal-pill">
+              <div class="goal-track"><i id="gFill"></i></div>
+              <span class="num" id="gText"></span>
+            </div>
+            <button class="goal-edit" data-sheet="goalSheet" aria-label="修改目标"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+          </div>
+        </section>
+
+        <!-- 能量 -->
+        <section class="group">
+          <div class="energy">
+            <div class="ring">
+              <svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="58" stroke="var(--fill)"/><circle class="fg" id="ring" cx="66" cy="66" r="58" stroke="var(--red)"/></svg>
+              <div class="c"><span>还可以吃</span><b class="num" id="left">842</b><span>千卡</span></div>
+            </div>
+            <div class="macros">
+              <div class="macro"><div class="k"><span>蛋白质</span><span class="num">99 / 91 克</span></div><div class="bar"><i data-w="100" style="background:var(--green)"></i></div></div>
+              <div class="macro"><div class="k"><span>碳水</span><span class="num">136 / 247 克</span></div><div class="bar"><i data-w="55" style="background:var(--orange)"></i></div></div>
+              <div class="macro"><div class="k"><span>脂肪</span><span class="num">35 / 51 克</span></div><div class="bar"><i data-w="69" style="background:var(--purple)"></i></div></div>
+            </div>
+          </div>
+          <div class="energy-foot">
+            <div>已吃<b class="num" id="eaten">1,264</b></div>
+            <div>活动消耗<b class="num">+286</b></div>
+            <div>预算<b class="num">1,820</b></div>
+          </div>
+        </section>
+
+        <!-- 身体指标 -->
+        <section class="group metrics">
+          <a class="metric" href="data.html#weight"><div class="k" style="color:var(--purple)">体重</div><div class="v num" id="wv">75.6<small>公斤</small></div><div class="s">比前一天 −0.2</div></a>
+          <a class="metric" href="data.html#body"><div class="k" style="color:var(--indigo)">体脂率</div><div class="v num">24.4<small>%</small></div><div class="s">BMI 26.2</div></a>
+          <a class="metric" href="data.html#sleep"><div class="k" style="color:var(--teal)">睡眠</div><div class="v num">8<small>时</small>58<small>分</small></div><div class="s">评分 81 · 03:07 入睡</div></a>
+          <a class="metric" href="data.html#steps"><div class="k" style="color:var(--orange)">步数</div><div class="v num">6,842</div><div class="s">消耗 286 千卡</div></a>
+          <a class="metric" href="data.html#heart"><div class="k" style="color:var(--red)">心率</div><div class="v num">59<small>次/分</small></div><div class="s">睡眠平均 · 血氧 95%</div></a>
+        </section>
+
+        <!-- 饮食 -->
+        <section>
+          <div class="sec-h"><h2>饮食</h2><span class="meta num">3 餐 · 1,264 千卡</span><a class="link" href="meal.html">记一餐</a></div>
+          <div class="group" id="meals"></div>
+        </section>
+      </div>
+
+      <!-- 右栏：建议 / 推荐 / 喝水 -->
+      <aside class="rail stack" style="margin-top:20px">
+        <section>
+          <div class="sec-h"><h2>建议</h2><span class="meta">基于近 90 天的记录</span></div>
+          <div class="group">
+            <ol class="advice" id="advice">
+              <li><div><b>入睡太晚了</b><p>近 7 天平均 02:32 才睡，比上周又晚了 34 分钟。睡得晚的第二天，你的加餐热量平均多 210 千卡。先把入睡提前到 1 点前。</p></div></li>
+              <li><div><b>减重速度正常，别再加大缺口</b><p>30 天从 77.8 降到 75.6 公斤，每周约 0.5 公斤，和目标一致。</p></div></li>
+              <li><div><b>晚餐的碳水可以补一点</b><p>今天碳水只吃到 55%，晚餐加半碗杂粮饭或一个红薯正好。</p></div></li>
+            </ol>
+            <div class="gen"><span id="genAt">今天 08:00 更新</span><button id="regen">刷新</button></div>
+          </div>
+        </section>
+
+        <section>
+          <div class="sec-h"><h2>晚餐吃什么</h2><a class="link" href="food.html#recipes">更多</a></div>
+          <div class="group">
+            <div class="row inset">
+              <span class="mono" data-i="bowl"></span>
+              <div class="body"><div class="title">番茄牛腩 + 半碗杂粮饭</div><div class="sub num">约 520 千卡 · 蛋白质 34 克 · 你上周做过 2 次</div></div>
+              <button class="btn btn-tinted btn-sm" id="useRec">记为晚餐</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="group pad water">
+          <div class="head"><b>喝水</b><span class="num muted" id="wtxt">1,250 / 2,200 毫升</span></div>
+          <div class="bar"><i id="wbar" data-w="57" style="background:var(--blue)"></i></div>
+          <div class="ops">
+            <button class="btn btn-gray btn-sm" data-add="250">+250</button>
+            <button class="btn btn-gray btn-sm" data-add="500">+500</button>
+            <button class="text-btn" id="wundo" style="margin-left:auto">撤销</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a class="on" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<!-- 「+ / 记录」菜单 -->
+<div class="menu" id="addMenu">
+  <a href="meal.html?mode=photo">拍照记一餐<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></a>
+  <a href="meal.html?mode=text">说或写下吃了什么<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></a>
+  <a href="meal.html?mode=dish">从我的菜品选<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
+  <a href="#" data-sheet="weightSheet">记体重<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0" stroke-linecap="round"/></svg></a>
+  <a href="import.html">导入健康数据<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4.5-4 4 3.5L15 12l5 4"/></svg></a>
+</div>
+
+<!-- 记体重 -->
+<div class="sheet" id="weightSheet">
+  <div class="grabber"></div>
+  <div class="sh-head"><button class="text-btn" data-close>取消</button><h3>记体重</h3><button class="text-btn" style="font-weight:600" id="saveW">保存</button></div>
+  <div class="group">
+    <div class="field"><label>体重</label><input id="wIn" type="number" inputmode="decimal" step="0.1" value="75.6"><span class="unit">公斤</span></div>
+    <div class="field"><label>日期</label><input type="date" value="2026-11-28"></div>
+  </div>
+</div>
+
+
+<!-- 修改目标 -->
+<div class="sheet" id="goalSheet">
+  <div class="grabber"></div>
+  <div class="sh-head"><button class="text-btn" data-close>取消</button><h3>减重目标</h3><button class="text-btn" style="font-weight:600" id="gSave">保存</button></div>
+  <div class="group">
+    <div class="field"><label>开始日期</label><input id="gfStart" type="date" value="2026-10-01"></div>
+    <div class="field"><label>初始体重</label><input id="gfW0" type="number" step="0.1" inputmode="decimal" value="80.0"><span class="unit">公斤</span></div>
+    <div class="field"><label>目标体重</label><input id="gfW1" type="number" step="0.1" inputmode="decimal" value="70.0"><span class="unit">公斤</span></div>
+    <div class="field"><label>计划天数</label><input id="gfDays" type="number" inputmode="numeric" value="140"><span class="unit">天</span></div>
+  </div>
+  <div class="goal-calc num" id="gCalc"></div>
+</div>
+<script src="../assets/ios.js"></script>
+<script>
+// 假数据：今日餐食（来源 dish = 我的菜品）
+var meals=[
+  {name:'早餐',time:'08:15',foods:[['小米粥','300 克',138,'dish'],['水煮鸡蛋','1 个',78],['凉拌黄瓜','150 克',62,'dish']]},
+  {name:'午餐',time:'12:35',foods:[['番茄炒蛋','200 克',236,'dish'],['杂粮饭','150 克',174],['清炒西兰花','200 克',140,'dish']]},
+  {name:'晚餐',time:'',foods:[]},
+  {name:'加餐',time:'16:20',foods:[['苹果','1 个 220 克',114],['无糖酸奶','200 克',150],['坚果','25 克',172]]}
+];
+var BUDGET=1820, BURN=286;
+var chev='<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+function sum(m){return m.foods.reduce(function(s,f){return s+f[2]},0)}
+function render(){
+  var el=document.getElementById('meals');
+  el.innerHTML=meals.map(function(m,i){
+    var has=m.foods.length;
+    return '<div class="meal-item" data-i="'+i+'">'+
+      '<button class="row meal"><span class="time num">'+(m.time||'')+'</span>'+
+      '<span class="mono" data-i="'+({'早餐':'sunrise','午餐':'sun','晚餐':'moon','加餐':'cup'})[m.name]+'"></span>'+
+      '<span class="body"><span class="title" style="display:block">'+m.name+'</span><span class="sub" style="display:block">'+(has?m.foods.map(function(f){return f[0]}).join('、'):'还没有记录')+'</span></span>'+
+      (has?'<span class="kcal num">'+sum(m)+'</span>'+chev:'<span class="text-btn">记录</span>')+'</button>'+
+      '<div class="foods"><div>'+m.foods.map(function(f){return '<div class="food"><span>'+f[0]+'<span class="from">'+f[1]+(f[3]?' · 我的菜品':'')+'</span></span><span class="num muted">'+f[2]+' 千卡</span></div>'}).join('')+'</div></div></div>';
+  }).join('');
+  el.querySelectorAll('.meal-item').forEach(function(it){
+    it.querySelector('.meal').onclick=function(){
+      if(!meals[it.dataset.i].foods.length){location.href='meal.html?meal=dinner';return}
+      it.classList.toggle('open');
+    };
+  });
+  var eaten=meals.reduce(function(s,m){return s+sum(m)},0);
+  document.getElementById('eaten').textContent=eaten.toLocaleString();
+  var left=BUDGET+BURN-eaten;
+  document.getElementById('left').textContent=Math.max(left,0);
+  var ring=document.getElementById('ring'), c=2*Math.PI*58;
+  ring.style.strokeDasharray=c;
+  if(!ring.style.strokeDashoffset) ring.style.strokeDashoffset=c;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){ring.style.strokeDashoffset=c*Math.max(0,1-eaten/(BUDGET+BURN))})});
+}
+render();
+
+// 推荐 → 记为晚餐
+document.getElementById('useRec').onclick=function(){
+  meals[2].time='18:30'; meals[2].foods=[['番茄牛腩','250 克',368],['杂粮饭','半碗 90 克',104]];
+  render(); this.textContent='已记录'; this.disabled=true;
+};
+
+// 建议刷新
+document.getElementById('regen').onclick=function(){
+  var b=this, at=document.getElementById('genAt');
+  b.disabled=true; b.textContent='生成中…'; document.getElementById('advice').style.opacity=.4;
+  setTimeout(function(){b.disabled=false;b.textContent='刷新';at.textContent='刚刚更新';document.getElementById('advice').style.opacity=1},1200);
+};
+
+// 喝水
+var water=1250, GOAL=2200, log=[];
+function rw(){document.getElementById('wtxt').textContent=water.toLocaleString()+' / '+GOAL.toLocaleString()+' 毫升';document.getElementById('wbar').style.width=Math.min(100,water/GOAL*100)+'%'}
+document.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){var n=+b.dataset.add;water+=n;log.push(n);rw()}});
+document.getElementById('wundo').onclick=function(){if(log.length){water-=log.pop();rw()}};
+
+// 记体重
+document.getElementById('saveW').onclick=function(){
+  var v=parseFloat(document.getElementById('wIn').value);
+  if(v>0) document.getElementById('wv').innerHTML=v.toFixed(1)+'<small>公斤</small>';
+  closeSheet();
+};
+
+// 目标进度：从开始日期算天数，按体重算完成度
+var goal={start:'2026-10-01',w0:80.0,w1:70.0,days:140}, TODAY=new Date(2026,10,28), CUR=75.6, TDEE=2346;
+function dayDiff(a,b){return Math.round((b-a)/864e5)}
+function parseD(v){var p=v.split('-');return new Date(+p[0],p[1]-1,+p[2])}
+function renderGoal(){
+  var passed=dayDiff(parseD(goal.start),TODAY), left=Math.max(goal.days-passed,0);
+  var lost=Math.max(goal.w0-CUR,0), total=Math.max(goal.w0-goal.w1,0.1), pct=Math.min(lost/total*100,100);
+  document.getElementById('gStart').textContent=goal.w0.toFixed(1);
+  document.getElementById('gTarget').textContent=goal.w1.toFixed(1);
+  document.getElementById('gText').textContent='第 '+passed+' 天，已减 '+lost.toFixed(1)+' 公斤，还剩 '+left+' 天';
+  setTimeout(function(){document.getElementById('gFill').style.width=pct+'%'},60);
+}
+function calcGoal(){
+  var w0=parseFloat(gfW0.value)||0,w1=parseFloat(gfW1.value)||0,d=parseInt(gfDays.value,10)||1;
+  var weekly=Math.max((CUR-w1),0)/Math.max(d-dayDiff(parseD(gfStart.value),TODAY),1)*7;
+  var budget=Math.max(Math.round(TDEE-weekly*1100),1500);
+  var end=parseD(gfStart.value); end.setDate(end.getDate()+d);
+  document.getElementById('gCalc').innerHTML='<b>'+(end.getMonth()+1)+'月'+end.getDate()+'日</b>达成 · 每周约 <b>'+weekly.toFixed(2)+'</b> 公斤 · 每日预算约 <b>'+budget.toLocaleString()+'</b> 千卡';
+}
+var gfStart=document.getElementById('gfStart'),gfW0=document.getElementById('gfW0'),gfW1=document.getElementById('gfW1'),gfDays=document.getElementById('gfDays');
+[gfStart,gfW0,gfW1,gfDays].forEach(function(i){i.addEventListener('input',calcGoal)});
+calcGoal(); renderGoal();
+document.getElementById('gSave').onclick=function(){
+  goal={start:gfStart.value,w0:parseFloat(gfW0.value)||goal.w0,w1:parseFloat(gfW1.value)||goal.w1,days:parseInt(gfDays.value,10)||goal.days};
+  renderGoal(); closeSheet();
+};
+if(new URLSearchParams(location.search).get('sheet')==='goal') setTimeout(function(){openSheet('goalSheet')},150);
+
+// 从记录面板「记体重」进入时直接打开面板
+if(new URLSearchParams(location.search).get('sheet')==='weight') setTimeout(function(){openSheet('weightSheet')},150);
+</script>
+</body>
+</html>

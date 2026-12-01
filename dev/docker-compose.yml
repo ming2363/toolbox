@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: toolbox-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: devpass
+      TZ: Asia/Shanghai
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+08:00"]
+    ports: ["3307:3306"]
+    volumes:
+      - toolbox-mysql:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+  new-api:
+    image: calciumion/new-api:v1.0.0-rc.52
+    container_name: toolbox-new-api
+    ports: ["127.0.0.1:3003:3000"]
+    environment:
+      SQL_DSN: root:devpass@tcp(mysql:3306)/newapi
+      SESSION_SECRET: local-dev-newapi-session-secret-fixed
+      TZ: Asia/Shanghai
+    depends_on: [mysql]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+volumes:
+  toolbox-mysql:

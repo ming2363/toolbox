@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>健康周报 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+.week-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.week-nav b{font-size:16px}
+.week-nav button{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;color:var(--brand)}
+.week-nav button:disabled{color:var(--label3)}
+.week-nav svg{width:10px;height:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr)}
+.kpi{padding:14px 16px;border-bottom:.5px solid var(--sep)}
+.kpi:nth-child(odd){border-right:.5px solid var(--sep)}
+.kpi .k{font-size:13px;color:var(--label2)}
+.kpi .v{font-size:24px;font-weight:700;margin-top:2px}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--label2);margin-left:2px}
+.kpi .s{font-size:12px;color:var(--label2)}
+.kpi .s.up{color:var(--orange)} .kpi .s.down{color:var(--green)}
+.chart{padding:16px}
+.bars{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:100%;gap:10px;align-items:end;height:140px;position:relative}
+.bars .line{position:absolute;left:0;right:0;border-top:1.5px dashed var(--brand);opacity:.6}
+.bars .line span{position:absolute;right:0;top:-18px;font-size:11px;color:var(--brand)}
+.bars i{display:block;border-radius:6px 6px 2px 2px;background:#E6E6EA;height:0}
+.bars i.over{background:var(--orange)} .bars i.ok{background:var(--green)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:6px;text-align:center;font-size:12px;color:var(--label2)}
+.notes li{list-style:none;padding:14px 16px;position:relative}
+.notes li+li::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.notes b{display:block;font-size:15px}
+.notes p{font-size:14px;color:var(--label2);margin-top:3px}
+@media (min-width:768px){.kpis{grid-template-columns:repeat(4,1fr)}.kpi{border-bottom:0;border-right:.5px solid var(--sep)}.kpi:last-child{border-right:0}}
+@media (min-width:1024px){.wk-cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="data.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>数据</a>
+      <span class="nb-title">健康周报</span>
+      <div class="nb-right"></div>
+    </header>
+    <div class="page-head">
+      <div><h1>健康周报</h1></div>
+      <div class="actions"></div>
+    </div>
+    <div class="wrap">
+      <div class="week-nav"><button id="prev" aria-label="上一周"><svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L2 8l6 6"/></svg></button><b class="num" id="wkTitle">11月22日 – 11月28日</b><button id="next" aria-label="下一周" disabled><svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 6-6 6"/></svg></button></div>
+      <div class="stack">
+        <section class="group kpis" id="kpis"></section>
+        <div class="wk-cols">
+          <div class="stack">
+            <section>
+              <div class="sec-h"><h2>每日摄入</h2><span class="meta">虚线为预算 1,820 千卡</span></div>
+              <div class="group chart"><div class="bars" id="bars"><div class="line" id="bline"><span>预算</span></div></div><div class="days"><span>六</span><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span></div></div>
+            </section>
+          </div>
+          <div class="stack">
+            <section>
+              <div class="sec-h"><h2>这周怎么样</h2><span class="meta" id="genAt">11月29日 08:00 生成</span></div>
+              <div class="group"><ol class="notes" id="notes"></ol></div>
+            </section>
+            <a class="btn btn-tinted btn-block" id="askBtn" href="ask.html?q=帮我解读一下这周的周报">问问这份周报</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a class="on" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+<script src="../assets/ios.js"></script>
+<script>
+var weeks=[
+ {t:'11月15日 – 11月21日',k:[['平均摄入','1,902','千卡','高于预算 82','up'],['体重','76.1','公斤','比上周 −0.4','down'],['平均睡眠','7时05分','','入睡平均 02:01',''],['日均步数','5,310','','比上周 −620','up']],
+  d:[1820,2140,1760,1980,2010,1690,1915],
+  n:[['周末两天超了预算','周六、周日平均 2,060 千卡，主要多在晚餐后的零食。'],['蛋白质够了','7 天里 6 天达到 91 克。'],['步数在下滑','工作日平均不到 5,000 步，可以把午饭后走 15 分钟固定下来。']]},
+ {t:'11月22日 – 11月28日',k:[['平均摄入','1,746','千卡','低于预算 74','down'],['体重','75.6','公斤','比上周 −0.5','down'],['平均睡眠','7时21分','','入睡平均 02:32','up'],['日均步数','6,120','','比上周 +810','down']],
+  d:[1690,1930,1712,1655,1798,1640,1797],
+  n:[['减重节奏刚好','一周降 0.5 公斤，和目标速度一致，不用再压热量。'],['睡得越来越晚','入睡时间比上周又晚了 31 分钟，周四到周六都过了凌晨 3 点。晚睡的第二天加餐平均多 210 千卡。'],['碳水偏低','碳水只达到目标的 61%，下午容易饿。晚餐加半碗杂粮饭或一个红薯。'],['下周先做一件事','每天 1 点前放下手机，比改饮食更容易见效。']]}
+];
+var wi=1, BUDGET=1820, MAX=2300;
+function render(){
+  var w=weeks[wi];
+  document.getElementById('wkTitle').textContent=w.t;
+  document.getElementById('prev').disabled=wi===0; document.getElementById('next').disabled=wi===weeks.length-1;
+  document.getElementById('kpis').innerHTML=w.k.map(function(k){return '<div class="kpi"><div class="k">'+k[0]+'</div><div class="v num">'+k[1]+(k[2]?'<small>'+k[2]+'</small>':'')+'</div><div class="s '+k[4]+'">'+k[3]+'</div></div>'}).join('');
+  var bars=document.getElementById('bars');
+  bars.querySelectorAll('i').forEach(function(i){i.remove()});
+  w.d.forEach(function(v){var i=document.createElement('i');i.className=v>BUDGET?'over':'ok';i.title=v+' 千卡';bars.appendChild(i);setTimeout(function(){i.style.height=(v/MAX*100)+'%'},30)});
+  document.getElementById('bline').style.bottom=(BUDGET/MAX*100)+'%';
+  document.getElementById('notes').innerHTML=w.n.map(function(n){return '<li><b>'+n[0]+'</b><p>'+n[1]+'</p></li>'}).join('');
+}
+document.getElementById('prev').onclick=function(){if(wi>0){wi--;render()}};
+document.getElementById('next').onclick=function(){if(wi<weeks.length-1){wi++;render()}};
+render();
+</script>
+</body>
+</html>

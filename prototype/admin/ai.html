@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 网关 · 百宝箱管理后台</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (min-width: 768px) {
+      .summary-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .summary-box {
+      background: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .summary-box-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .summary-box-val {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .route-card {
+      background: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      border: 1px solid var(--border-color);
+    }
+  </style>
+</head>
+<body>
+  <header class="tb-header">
+    <div class="tb-header-inner">
+      <a href="../index.html" class="brand-logo">
+        <span class="brand-icon" aria-hidden="true">🧰</span>
+        <span class="brand-text"><span class="hide-mobile">百宝箱 · </span>管理后台</span>
+      </a>
+      <div class="header-actions">
+        <a href="../index.html" class="btn btn-sm btn-outline">返回首页</a>
+        <a href="../me.html" class="user-pill">
+          <span class="avatar-circle" id="admin-avatar">张</span>
+          <span class="user-name" id="admin-nickname">张明</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <div class="admin-shell">
+    <nav class="admin-nav" aria-label="管理后台导航">
+      <a href="users.html" class="admin-nav-link">
+        <span aria-hidden="true">👥</span>
+        <span>用户管理</span>
+      </a>
+      <a href="ai.html" class="admin-nav-link active">
+        <span aria-hidden="true">🤖</span>
+        <span>AI 网关</span>
+      </a>
+      <a href="apps.html" class="admin-nav-link">
+        <span aria-hidden="true">🧩</span>
+        <span>应用登记</span>
+      </a>
+    </nav>
+
+    <main class="admin-main">
+      <!-- 1. 全局额度与每日费用上限 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">全局额度与费用上限</h2>
+        </div>
+        <form onsubmit="handleSaveGlobalQuota(event)">
+          <div class="form-row form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="global-default-tokens">全局默认每日 Token 上限</label>
+              <input type="number" id="global-default-tokens" class="form-control" min="1000" step="1000" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="global-cost-cap">全站每日费用上限（元）</label>
+              <input type="number" id="global-cost-cap" class="form-control" min="1" step="0.5" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">保存全局限额</button>
+        </form>
+      </section>
+
+      <!-- 2. 模型供应商列表（Key 只显示末 4 位） -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">模型供应商</h2>
+          <button type="button" class="btn btn-sm btn-primary" onclick="openProviderModal(null)">+ 新增供应商</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>Base URL</th>
+                <th>API Key</th>
+                <th>可用模型</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="providers-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="mobile-card-list" id="providers-mobile-list"></div>
+      </section>
+
+      <!-- 3. 用途路由（vision / text） -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">用途路由配置</h2>
+        </div>
+        <form onsubmit="handleSaveRoutes(event)">
+          <div class="form-row form-row-2">
+            <!-- Vision 路由 -->
+            <div class="route-card">
+              <div class="flex-between" style="margin-bottom: 12px;">
+                <strong>看图识别 (vision)</strong>
+                <span class="badge badge-brand">视觉模型</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="route-vision-provider">供应商</label>
+                <select id="route-vision-provider" class="form-control" onchange="syncRouteModels('vision')"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="route-vision-model">模型</label>
+                <select id="route-vision-model" class="form-control"></select>
+              </div>
+              <div class="form-row form-row-2">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="route-vision-in">输入单价 (元/百万)</label>
+                  <input type="number" id="route-vision-in" class="form-control" step="0.1" min="0" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="route-vision-out">输出单价 (元/百万)</label>
+                  <input type="number" id="route-vision-out" class="form-control" step="0.1" min="0" required />
+                </div>
+              </div>
+            </div>
+
+            <!-- Text 路由 -->
+            <div class="route-card">
+              <div class="flex-between" style="margin-bottom: 12px;">
+                <strong>文字解析与建议 (text)</strong>
+                <span class="badge badge-muted">文本模型</span>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="route-text-provider">供应商</label>
+                <select id="route-text-provider" class="form-control" onchange="syncRouteModels('text')"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="route-text-model">模型</label>
+                <select id="route-text-model" class="form-control"></select>
+              </div>
+              <div class="form-row form-row-2">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="route-text-in">输入单价 (元/百万)</label>
+                  <input type="number" id="route-text-in" class="form-control" step="0.1" min="0" required />
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label" for="route-text-out">输出单价 (元/百万)</label>
+                  <input type="number" id="route-text-out" class="form-control" step="0.1" min="0" required />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <button type="submit" class="btn btn-primary">保存用途路由</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 4. 调用账本表 + 今日汇总 -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">调用账本与今日汇总</h2>
+          <span class="badge badge-muted num" id="ledger-date-badge">2026-11-28</span>
+        </div>
+
+        <!-- 今日汇总指标 -->
+        <div class="summary-stats">
+          <div class="summary-box">
+            <div class="summary-box-label">今日调用次数</div>
+            <div class="summary-box-val num" id="sum-call-count">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-box-label">今日总 Token</div>
+            <div class="summary-box-val num" id="sum-total-tokens">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-box-label">今日累计费用 / 上限</div>
+            <div class="summary-box-val num" id="sum-total-cost">¥0.00 / ¥20</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-box-label">成功调用占比</div>
+            <div class="summary-box-val num" id="sum-success-rate">100%</div>
+          </div>
+        </div>
+
+        <!-- 电脑表格 -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>用户</th>
+                <th>应用</th>
+                <th>用途</th>
+                <th>模型</th>
+                <th>Token (入/出/合)</th>
+                <th>费用 (元)</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="calls-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- 手机卡片列表 -->
+        <div class="mobile-card-list" id="calls-mobile-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 新增 / 编辑供应商弹窗 -->
+  <div class="modal-backdrop" id="modal-provider">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 class="modal-title" id="provider-modal-title">新增模型供应商</h3>
+        <button type="button" class="modal-close" data-close-modal="modal-provider" aria-label="关闭">×</button>
+      </div>
+      <form onsubmit="handleSaveProvider(event)">
+        <input type="hidden" id="prov-id" />
+        <div class="form-group">
+          <label class="form-label" for="prov-name">供应商名称</label>
+          <input type="text" id="prov-name" class="form-control" placeholder="如：通义千问 (DashScope)" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="prov-url">Base URL</label>
+          <input type="url" id="prov-url" class="form-control" placeholder="https://..." required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="prov-key">API Key</label>
+          <input type="password" id="prov-key" class="form-control" placeholder="输入密钥" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="prov-models">可用模型列表（逗号分隔）</label>
+          <input type="text" id="prov-models" class="form-control" placeholder="qwen-vl-max, qwen-plus" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="prov-enabled" checked style="width: 18px; height: 18px;" />
+            <span>启用该供应商</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-provider">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../assets/mock.js"></script>
+  <script src="../assets/app.js"></script>
+  <script>
+    function renderAiPage() {
+      var state = TB.getState();
+      var user = TB.getCurrentUser(state);
+      document.getElementById('admin-nickname').textContent = user.nickname;
+      document.getElementById('admin-avatar').textContent = (user.nickname || '管').charAt(0);
+      document.getElementById('ledger-date-badge').textContent = TB.getTodayStr();
+
+      // 1. 全局限额
+      document.getElementById('global-default-tokens').value = state.ai.defaultDailyTokens;
+      document.getElementById('global-cost-cap').value = state.ai.globalDailyCostCap;
+
+      // 2. 供应商列表（API Key 仅展示末 4 位）
+      var provs = state.ai.providers || [];
+      var pTable = '';
+      var pMobile = '';
+      for (var i = 0; i < provs.length; i++) {
+        var p = provs[i];
+        var keyMasked = '•••• ' + TB.escapeHtml(p.apiKeyLast4 || '0000');
+        var modelsHtml = (p.models || []).map(function (m) {
+          return '<span class="badge badge-muted" style="margin-right:4px;">' + TB.escapeHtml(m) + '</span>';
+        }).join('');
+        var statusHtml = p.enabled
+          ? '<span class="badge badge-success">已启用</span>'
+          : '<span class="badge badge-muted">已停用</span>';
+
+        pTable +=
+          '<tr>' +
+            '<td><strong>' + TB.escapeHtml(p.name) + '</strong></td>' +
+            '<td class="num" style="font-size:13px; color:var(--text-secondary);">' + TB.escapeHtml(p.baseUrl) + '</td>' +
+            '<td class="num"><code>' + keyMasked + '</code></td>' +
+            '<td>' + modelsHtml + '</td>' +
+            '<td>' + statusHtml + '</td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline" onclick="openProviderModal(\'' + p.id + '\')">编辑</button></td>' +
+          '</tr>';
+
+        pMobile +=
+          '<div class="mobile-item-card">' +
+            '<div class="mobile-item-row"><strong>' + TB.escapeHtml(p.name) + '</strong>' + statusHtml + '</div>' +
+            '<div class="mobile-item-row"><span class="text-muted">API Key</span><code class="num">' + keyMasked + '</code></div>' +
+            '<div style="font-size:12px; color:var(--text-secondary); word-break:break-all;">' + TB.escapeHtml(p.baseUrl) + '</div>' +
+            '<div class="flex-wrap-gap" style="margin-top:4px;">' + modelsHtml + '</div>' +
+            '<div class="mobile-item-actions">' +
+              '<button type="button" class="btn btn-sm btn-outline" onclick="openProviderModal(\'' + p.id + '\')">编辑</button>' +
+            '</div>' +
+          '</div>';
+      }
+      document.getElementById('providers-table-body').innerHTML = pTable;
+      document.getElementById('providers-mobile-list').innerHTML = pMobile;
+
+      // 3. 用途路由下拉与单价
+      populateRouteSelects(state);
+
+      // 4. 调用账本与今日汇总
+      var calls = state.ai.calls || [];
+      var totalTokens = 0;
+      var totalCost = 0;
+      var successCount = 0;
+      var cTable = '';
+      var cMobile = '';
+
+      for (var j = 0; j < calls.length; j++) {
+        var c = calls[j];
+        var sumTok = (Number(c.inputTokens) || 0) + (Number(c.outputTokens) || 0);
+        totalTokens += sumTok;
+        totalCost += Number(c.cost) || 0;
+        if (c.status === '成功') successCount++;
+
+        var stBadge = c.status === '成功'
+          ? '<span class="badge badge-success">成功</span>'
+          : '<span class="badge badge-warning">' + TB.escapeHtml(c.status) + '</span>';
+
+        cTable +=
+          '<tr>' +
+            '<td class="num" style="font-size:13px;">' + TB.escapeHtml(c.time) + '</td>' +
+            '<td>' + TB.escapeHtml(c.nickname) + ' <span class="text-muted">(' + TB.escapeHtml(c.username) + ')</span></td>' +
+            '<td>' + TB.escapeHtml(c.appName) + '</td>' +
+            '<td><span class="badge badge-muted">' + TB.escapeHtml(c.purpose) + '</span></td>' +
+            '<td class="num">' + TB.escapeHtml(c.model) + '</td>' +
+            '<td class="num">' + TB.formatNumber(c.inputTokens) + ' / ' + TB.formatNumber(c.outputTokens) + ' (' + TB.formatNumber(sumTok) + ')</td>' +
+            '<td class="num">¥' + Number(c.cost).toFixed(4) + '</td>' +
+            '<td>' + stBadge + '</td>' +
+          '</tr>';
+
+        cMobile +=
+          '<div class="mobile-item-card">' +
+            '<div class="mobile-item-row">' +
+              '<strong>' + TB.escapeHtml(c.appName) + ' · ' + TB.escapeHtml(c.purpose) + '</strong>' +
+              stBadge +
+            '</div>' +
+            '<div class="mobile-item-row"><span class="text-muted">用户</span><span>' + TB.escapeHtml(c.nickname) + ' (' + TB.escapeHtml(c.username) + ')</span></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">模型</span><span class="num">' + TB.escapeHtml(c.model) + '</span></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">Token</span><span class="num">' + TB.formatNumber(sumTok) + '</span></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">费用</span><span class="num">¥' + Number(c.cost).toFixed(4) + '</span></div>' +
+            '<div class="mobile-item-row"><span class="text-muted">时间</span><span class="num">' + TB.escapeHtml(c.time) + '</span></div>' +
+          '</div>';
+      }
+
+      document.getElementById('calls-table-body').innerHTML = cTable;
+      document.getElementById('calls-mobile-list').innerHTML = cMobile;
+
+      document.getElementById('sum-call-count').textContent = calls.length;
+      document.getElementById('sum-total-tokens').textContent = TB.formatNumber(totalTokens);
+      document.getElementById('sum-total-cost').textContent =
+        '¥' + totalCost.toFixed(4) + ' / ¥' + Number(state.ai.globalDailyCostCap).toFixed(2);
+      var rate = calls.length > 0 ? Math.round((successCount / calls.length) * 100) : 100;
+      document.getElementById('sum-success-rate').textContent = rate + '%';
+    }
+
+    function populateRouteSelects(state) {
+      var provs = state.ai.providers || [];
+      var opts = provs.map(function (p) {
+        return '<option value="' + TB.escapeHtml(p.id) + '">' + TB.escapeHtml(p.name) + '</option>';
+      }).join('');
+
+      ['vision', 'text'].forEach(function (purpose) {
+        var r = state.ai.routes[purpose];
+        var provSelect = document.getElementById('route-' + purpose + '-provider');
+        provSelect.innerHTML = opts;
+        if (r && r.providerId) {
+          provSelect.value = r.providerId;
+        }
+        syncRouteModels(purpose, r ? r.model : null);
+        document.getElementById('route-' + purpose + '-in').value = r ? r.inputPrice : 1.0;
+        document.getElementById('route-' + purpose + '-out').value = r ? r.outputPrice : 2.0;
+      });
+    }
+
+    function syncRouteModels(purpose, preferredModel) {
+      var state = TB.getState();
+      var provId = document.getElementById('route-' + purpose + '-provider').value;
+      var prov = null;
+      for (var i = 0; i < state.ai.providers.length; i++) {
+        if (state.ai.providers[i].id === provId) {
+          prov = state.ai.providers[i];
+          break;
+        }
+      }
+      var modelSelect = document.getElementById('route-' + purpose + '-model');
+      var models = (prov && prov.models) ? prov.models : [];
+      modelSelect.innerHTML = models.map(function (m) {
+        return '<option value="' + TB.escapeHtml(m) + '">' + TB.escapeHtml(m) + '</option>';
+      }).join('');
+      if (preferredModel && models.indexOf(preferredModel) !== -1) {
+        modelSelect.value = preferredModel;
+      }
+    }
+
+    function handleSaveGlobalQuota(e) {
+      e.preventDefault();
+      var state = TB.getState();
+      state.ai.defaultDailyTokens = Math.max(1000, Number(document.getElementById('global-default-tokens').value));
+      state.ai.globalDailyCostCap = Math.max(0.5, Number(document.getElementById('global-cost-cap').value));
+      TB.saveState(state);
+      renderAiPage();
+      TB.toast('全局限额已保存');
+    }
+
+    function handleSaveRoutes(e) {
+      e.preventDefault();
+      var state = TB.getState();
+      ['vision', 'text'].forEach(function (purpose) {
+        state.ai.routes[purpose] = {
+          purpose: purpose,
+          providerId: document.getElementById('route-' + purpose + '-provider').value,
+          model: document.getElementById('route-' + purpose + '-model').value,
+          inputPrice: Number(document.getElementById('route-' + purpose + '-in').value) || 0,
+          outputPrice: Number(document.getElementById('route-' + purpose + '-out').value) || 0
+        };
+      });
+      TB.saveState(state);
+      TB.toast('用途路由已更新');
+    }
+
+    function openProviderModal(provId) {
+      var state = TB.getState();
+      var target = null;
+      if (provId) {
+        for (var i = 0; i < state.ai.providers.length; i++) {
+          if (state.ai.providers[i].id === provId) {
+            target = state.ai.providers[i];
+            break;
+          }
+        }
+      }
+      document.getElementById('provider-modal-title').textContent = target ? '编辑模型供应商' : '新增模型供应商';
+      document.getElementById('prov-id').value = target ? target.id : '';
+      document.getElementById('prov-name').value = target ? target.name : '';
+      document.getElementById('prov-url').value = target ? target.baseUrl : '';
+      document.getElementById('prov-key').value = '';
+      document.getElementById('prov-models').value = target ? (target.models || []).join(', ') : '';
+      document.getElementById('prov-enabled').checked = target ? Boolean(target.enabled) : true;
+      TB.openModal('modal-provider');
+    }
+
+    function handleSaveProvider(e) {
+      e.preventDefault();
+      var state = TB.getState();
+      var id = document.getElementById('prov-id').value;
+      var name = document.getElementById('prov-name').value.trim();
+      var baseUrl = document.getElementById('prov-url').value.trim();
+      var rawKey = document.getElementById('prov-key').value.trim();
+      var models = document.getElementById('prov-models').value
+        .split(',')
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean);
+      var enabled = document.getElementById('prov-enabled').checked;
+
+      if (id) {
+        for (var i = 0; i < state.ai.providers.length; i++) {
+          if (state.ai.providers[i].id === id) {
+            state.ai.providers[i].name = name;
+            state.ai.providers[i].baseUrl = baseUrl;
+            if (rawKey) {
+              state.ai.providers[i].apiKeyLast4 = rawKey.slice(-4);
+            }
+            state.ai.providers[i].models = models;
+            state.ai.providers[i].enabled = enabled;
+            break;
+          }
+        }
+      } else {
+        state.ai.providers.push({
+          id: 'p' + Date.now(),
+          name: name,
+          baseUrl: baseUrl,
+          apiKeyLast4: rawKey ? rawKey.slice(-4) : '9e1f',
+          models: models.length ? models : ['default-model'],
+          enabled: enabled
+        });
+      }
+
+      TB.saveState(state);
+      TB.closeModal('modal-provider');
+      renderAiPage();
+      TB.toast('供应商已保存');
+    }
+
+    renderAiPage();
+  </script>
+</body>
+</html>

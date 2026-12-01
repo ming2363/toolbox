@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我的 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+/* 顶部个人信息卡 */
+.profile-card{display:flex;align-items:center;gap:16px;padding:18px 16px}
+.avatar{width:60px;height:60px;border-radius:30px;background:color-mix(in srgb,var(--tint) 14%,transparent);color:var(--tint);display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
+.profile-info{flex:1;min-width:0}
+.profile-info h2{font-size:20px;font-weight:700}
+.profile-info p{font-size:13px;color:var(--label2);margin-top:3px}
+
+/* 每日目标自动/手动标志 */
+.mode-tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--fill);color:var(--label2);margin-left:6px}
+.mode-tag.auto{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.budget-input{width:96px;border:0;outline:0;background:var(--fill);border-radius:8px;padding:6px 10px;font-size:16px;font-weight:600;text-align:right}
+.budget-input[readonly]{background:transparent;padding-right:0}
+
+/* 电脑端双列布局 */
+@media (min-width:1024px){
+  .me-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;max-width:1080px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item on" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>百宝箱</a>
+      <span class="nb-title">我的</span>
+      <div class="nb-right"></div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>我的</h1></div>
+    </div>
+
+    <div class="wrap">
+      <div class="me-grid stack">
+
+        <!-- 左栏：个人信息 + 健康档案 -->
+        <div class="stack">
+          <section class="group">
+            <div class="profile-card">
+              <div class="avatar">张</div>
+              <div class="profile-info">
+                <h2>张明</h2>
+                <p class="num">已记录 34 天 · 距目标体重还差 5.6 公斤</p>
+              </div>
+              <a class="btn btn-tinted btn-sm" href="onboarding.html">修改档案</a>
+            </div>
+          </section>
+
+          <section>
+            <div class="sec-h"><h2>健康档案</h2><a class="link" href="onboarding.html">重新评估</a></div>
+            <div class="group">
+              <a class="row" href="onboarding.html?step=0">
+                <div class="body"><div class="title">性别</div></div>
+                <span class="val">男</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="onboarding.html?step=1">
+                <div class="body"><div class="title">生日</div></div>
+                <span class="val num">2002-05-20（24 岁）</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="onboarding.html?step=2">
+                <div class="body"><div class="title">身高</div></div>
+                <span class="val num">173 厘米</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="onboarding.html?step=3">
+                <div class="body"><div class="title">当前体重</div></div>
+                <span class="val num">75.6 公斤</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="onboarding.html?step=4">
+                <div class="body"><div class="title">活动量</div></div>
+                <span class="val">轻度活动</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="onboarding.html?step=5">
+                <div class="body"><div class="title">目标体重</div></div>
+                <span class="val num">70.0 公斤</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="index.html?sheet=goal">
+                <div class="body"><div class="title">目标期限</div><div class="sub">10月1日开始 · 每周约 0.5 公斤</div></div>
+                <span class="val num">140 天</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+            </div>
+          </section>
+        </div>
+
+        <!-- 右栏：每日目标 + 数据 + 回到百宝箱 -->
+        <div class="stack">
+          <section>
+            <div class="sec-h">
+              <h2>每日目标</h2>
+              <button type="button" class="link hidden" id="restoreAutoBtn">恢复自动</button>
+            </div>
+            <div class="group">
+              <div class="row">
+                <div class="body">
+                  <div class="title">热量预算<span class="mode-tag auto" id="budgetModeTag">自动</span></div>
+                  <div class="sub num" id="macroHint">蛋白质 91g · 碳水 247g · 脂肪 51g</div>
+                </div>
+                <input id="budgetInput" class="budget-input num" type="number" inputmode="numeric" value="1820" readonly aria-label="热量预算">
+                <span class="muted" style="font-size:15px">千卡</span>
+              </div>
+              <div class="row">
+                <div class="body">
+                  <div class="title">手动设置热量预算</div>
+                </div>
+                <input type="checkbox" class="switch" id="manualSwitch" aria-label="手动设置热量预算">
+              </div>
+              <div class="field">
+                <label for="waterGoalInput" style="width:120px">每日喝水目标</label>
+                <input id="waterGoalInput" class="num" type="number" inputmode="numeric" step="50" value="2200">
+                <span class="unit">毫升</span>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="sec-h"><h2>数据</h2></div>
+            <div class="group">
+              <a class="row" href="food.html#dishes">
+                <span class="mono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:20px;height:20px"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+                <div class="body"><div class="title">我的菜品</div><div class="sub">家常菜参考图与营养库</div></div>
+                <span class="val num">8 道</span>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+              <a class="row" href="import.html">
+                <span class="mono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4.5-4 4 3.5L15 12l5 4"/></svg></span>
+                <div class="body"><div class="title">健康数据导入</div><div class="sub">体重体脂、睡眠、步数、心率</div></div>
+                <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+              </a>
+            </div>
+          </section>
+
+          <section>
+            <div class="sec-h"><h2>更多</h2></div>
+            <div class="group">
+<a class="row" href="family.html"><div class="body"><div class="title">家人共享</div><div class="sub">林晓 · 爸爸</div></div><svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg></a>
+<a class="row" href="weekly.html"><div class="body"><div class="title">健康周报</div><div class="sub">11月22日 – 11月28日</div></div><svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg></a>
+<a class="row" href="checkup.html"><div class="body"><div class="title">体检报告</div><div class="sub">2026-10-12 年度体检</div></div><svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg></a>
+<a class="row" href="data.html?sheet=export"><div class="body"><div class="title">导出数据</div><div class="sub">Excel、CSV</div></div><svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg></a>
+            </div>
+          </section>
+
+          <section class="group">
+            <a class="row" href="../index.html">
+              <span class="mono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M14.5 18l-6-6 6-6"/></svg></span>
+              <div class="body"><div class="title" style="color:var(--tint);font-weight:600">回到百宝箱</div></div>
+              <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+            </a>
+          </section>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 热量预算自动/手动切换与恢复自动
+var AUTO_BUDGET = 1820;
+var WEIGHT = 75.6;
+var manualSwitch = document.getElementById('manualSwitch');
+var budgetInput = document.getElementById('budgetInput');
+var budgetModeTag = document.getElementById('budgetModeTag');
+var restoreAutoBtn = document.getElementById('restoreAutoBtn');
+var macroHint = document.getElementById('macroHint');
+
+function updateMacrosByBudget(b) {
+  var p = Math.round(1.2 * WEIGHT);
+  var f = Math.round(b * 0.25 / 9);
+  var c = Math.max(0, Math.round((b - p * 4 - f * 9) / 4));
+  macroHint.textContent = '蛋白质 ' + p + 'g · 碳水 ' + c + 'g · 脂肪 ' + f + 'g';
+}
+
+function setManualMode(isManual) {
+  manualSwitch.checked = isManual;
+  budgetInput.readOnly = !isManual;
+  budgetModeTag.textContent = isManual ? '手动' : '自动';
+  budgetModeTag.classList.toggle('auto', !isManual);
+  restoreAutoBtn.classList.toggle('hidden', !isManual);
+  if (!isManual) {
+    budgetInput.value = AUTO_BUDGET;
+    updateMacrosByBudget(AUTO_BUDGET);
+  } else {
+    budgetInput.focus();
+  }
+}
+
+manualSwitch.onchange = function () {
+  setManualMode(this.checked);
+};
+restoreAutoBtn.onclick = function () {
+  setManualMode(false);
+  document.getElementById('waterGoalInput').value = 2200;
+};
+budgetInput.oninput = function () {
+  var v = Math.max(1200, parseInt(this.value, 10) || AUTO_BUDGET);
+  updateMacrosByBudget(v);
+};
+</script>
+</body>
+</html>

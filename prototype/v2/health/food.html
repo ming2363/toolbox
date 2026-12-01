@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>饮食 · 健康小助手</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+/* 顶部分段栏 */
+.top-seg-wrap{max-width:420px;margin-bottom:4px}
+.sec-h{flex-wrap:wrap}
+.sec-h h2,.sec-h .link{flex:none;white-space:nowrap}
+
+/* 记录：餐次展开（复用样板页结构） */
+.meal .time{width:42px;flex:none;font-size:13px;color:var(--label2)}
+.meal .kcal{font-size:16px;font-weight:600}
+.meal .chev{transition:transform .25s}
+.meal-item.open .meal .chev{transform:rotate(90deg)}
+.foods{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.meal-item.open .foods{grid-template-rows:1fr}
+.foods>div{overflow:hidden}
+.food{display:flex;justify-content:space-between;gap:12px;padding:6px 16px 6px 122px;font-size:14px}
+.food:last-child{padding-bottom:14px}
+.food .from{color:var(--label2);font-size:12px;margin-left:6px}
+.meal-item+.meal-item{border-top:.5px solid var(--sep);margin-left:16px}
+.meal-item+.meal-item .meal{margin-left:-16px}
+@media (min-width:1024px){.day-block.active-day .group{box-shadow:0 0 0 1px rgba(208,49,45,.35)}}
+
+/* 电脑端右侧选中日明细面板 */
+.day-detail{padding:18px}
+.day-detail .dd-head{display:flex;align-items:baseline;justify-content:space-between;padding-bottom:14px;border-bottom:.5px solid var(--sep)}
+.day-detail .dd-head h3{font-size:18px;font-weight:700}
+.day-detail .dd-kcal{font-size:22px;font-weight:700}
+.day-detail .dd-kcal small{font-size:13px;font-weight:500;color:var(--label2);margin-left:2px}
+.dd-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 0;border-bottom:.5px solid var(--sep)}
+.dd-macros div{font-size:12px;color:var(--label2)}
+.dd-macros b{display:block;font-size:16px;color:var(--label);margin-top:2px}
+.dd-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.dd-table th{text-align:left;font-size:12px;color:var(--label2);font-weight:500;padding:6px 4px;border-bottom:.5px solid var(--sep)}
+.dd-table td{padding:8px 4px;border-bottom:.5px solid var(--sep)}
+.dd-table tr:last-child td{border-bottom:0}
+.dd-table .r{text-align:right}
+
+/* 我的菜品：手机列表 / 电脑多列网格 */
+.dishes-grid{display:grid;gap:12px}
+.dish-card{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bg2);border-radius:var(--r-lg);text-align:left;width:100%;transition:transform .15s,background .15s}
+.dish-card:active{background:var(--press);transform:scale(.99)}
+.dish-card .mono{width:46px;height:46px;border-radius:12px;font-size:18px}
+.dish-card .info{flex:1;min-width:0}
+.dish-card .name{font-size:16px;font-weight:600}
+.dish-card .meta{font-size:13px;color:var(--label2);margin-top:2px}
+.dish-card .macros{font-size:12px;color:var(--label2);margin-top:4px}
+.dish-card .right{text-align:right;flex:none}
+.dish-card .kcal{font-size:17px;font-weight:700}
+.dish-card .kcal small{font-size:12px;font-weight:400;color:var(--label2);margin-left:2px}
+.dish-card .pics{font-size:12px;color:var(--label2);margin-top:2px}
+
+/* 参考图缩略列表（弹窗内） */
+.ref-box{padding:14px 16px}
+.ref-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px;color:var(--label2)}
+.ref-list{display:flex;gap:10px;flex-wrap:wrap}
+.ref-thumb{position:relative;width:76px;height:76px;border-radius:10px;background:var(--fill);overflow:hidden;display:grid;place-items:center}
+.ref-thumb img{width:100%;height:100%;object-fit:cover}
+.ref-thumb .ref-placeholder{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--label2)}
+.ref-thumb .ref-placeholder svg{width:22px;height:22px}
+.ref-thumb .ref-del{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:10px;background:rgba(28,28,30,.68);color:#fff;display:grid;place-items:center}
+.ref-thumb .ref-del svg{width:12px;height:12px}
+.ref-add{width:76px;height:76px;border-radius:10px;border:1.5px dashed var(--label3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--tint)}
+.ref-add svg{width:20px;height:20px}
+
+/* 食谱卡片 */
+.recipe-grid{display:grid;gap:14px}
+.rec-card{background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}
+.rec-main{padding:16px;display:flex;align-items:flex-start;gap:12px}
+.rec-main .body{flex:1;min-width:0}
+.rec-main .title{font-size:17px;font-weight:600}
+.rec-main .sub{font-size:13px;color:var(--label2);margin-top:4px;white-space:normal}
+.rec-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 16px;border-top:.5px solid var(--sep);font-size:13px;color:var(--label2)}
+.rec-toggle svg{width:12px;height:7px;transition:transform .25s}
+.rec-card.open .rec-toggle svg{transform:rotate(180deg)}
+.rec-detail{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.rec-card.open .rec-detail{grid-template-rows:1fr}
+.rec-detail>div{overflow:hidden}
+.rec-detail-inner{padding:0 16px 16px;font-size:14px;display:grid;gap:8px;color:var(--label)}
+.rec-detail-inner .k{font-size:12px;font-weight:600;color:var(--label2);margin-top:4px}
+.rec-detail-inner ol{padding-left:18px;display:grid;gap:4px;color:var(--label2)}
+
+@media (max-width:767px){
+  .food{padding-left:108px}
+  .rail-only{display:none}
+}
+@media (min-width:768px){
+  .dishes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .recipe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1280px){
+  .dishes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .recipe-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:767px){
+  .dishes-grid{gap:0!important;background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}
+  .dish-card{border-radius:0;position:relative}
+  .dish-card+.dish-card::before{content:"";position:absolute;top:0;left:76px;right:0;border-top:.5px solid var(--sep)}
+  .dish-card .macros{display:none}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#" data-record><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item on" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item" href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main" id="mainEl">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>百宝箱</a>
+      <span class="nb-title">饮食</span>
+      <div class="nb-right">
+        <a class="icon-btn mobile-only" href="meal.html" aria-label="记一餐"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
+      </div>
+    </header>
+
+    <div class="page-head">
+      <div><h1>饮食</h1></div>
+      <div class="actions">
+        <button class="btn btn-gray btn-sm" id="topAddDishBtn">添加菜品</button>
+        <a class="btn btn-fill btn-sm" href="meal.html">记一餐</a>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="top-seg-wrap">
+        <div class="seg" id="tabSeg">
+          <button data-tab="records" class="on">记录</button>
+          <button data-tab="dishes">我的菜品</button>
+          <button data-tab="recipes">食谱</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 1: 记录 (#records) -->
+    <div class="wrap content" id="viewRecords" style="margin-top:16px">
+      <div class="stack" id="daysList"></div>
+      <aside class="rail stack rail-only">
+        <section>
+          <div class="sec-h"><h2>当日明细</h2><span class="meta" id="ddDateTxt">今天 · 11月28日</span></div>
+          <div class="group day-detail" id="dayDetailBox"></div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Tab 2: 我的菜品 (#dishes) -->
+    <div class="wrap hidden" id="viewDishes" style="margin-top:16px">
+      <div class="sec-h">
+        <h2>我的菜品</h2>
+        <span class="meta num" id="dishTotalTxt">8 道</span>
+        <button class="link" id="openAddDish">添加菜品</button>
+      </div>
+      <div class="dishes-grid" id="dishesGrid"></div>
+    </div>
+
+    <!-- Tab 3: 食谱 (#recipes) -->
+    <div class="wrap stack hidden" id="viewRecipes" style="margin-top:16px">
+      <section>
+        <div class="sec-h"><h2>晚餐</h2><span class="meta">还可以吃 842 千卡</span></div>
+        <div class="recipe-grid" id="dinnerRecipes"></div>
+      </section>
+      <section>
+        <div class="sec-h"><h2>明天早餐</h2><span class="meta">预计 350–450 千卡 · 高蛋白慢碳组合</span></div>
+        <div class="recipe-grid" id="breakfastRecipes"></div>
+      </section>
+    </div>
+
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a class="on" href="food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#" data-record><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-linecap="round" stroke-width="2.4"/></svg>问答</a>
+  <a href="data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<!-- 添加 / 编辑菜品弹窗 -->
+<div class="sheet" id="dishSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button class="text-btn" data-close>取消</button>
+    <h3 id="dishSheetTitle">添加菜品</h3>
+    <button class="text-btn" style="font-weight:600" id="saveDishBtn">保存</button>
+  </div>
+
+  <div class="stack" style="gap:14px">
+    <div class="group ref-box">
+      <div class="ref-head"><span>参考照片（1–3 张）</span><span class="num" id="refCountTxt">0 / 3</span></div>
+      <input type="file" id="dishPhotoInput" accept="image/*" multiple class="hidden">
+      <div class="ref-list" id="refList"></div>
+    </div>
+
+    <div class="group">
+      <div class="field"><label>菜品名称</label><input id="dName" type="text" placeholder="如：清炒时蔬"></div>
+      <div class="field"><label>一份克数</label><input id="dGrams" type="number" inputmode="numeric" value="200"><span class="unit">克</span></div>
+    </div>
+
+    <div>
+      <div class="sec-h" style="padding-bottom:6px">
+        <span class="meta">每 100 克营养值</span>
+        <button type="button" class="link" id="estNutriBtn" style="font-size:14px">估算</button>
+      </div>
+      <div class="group">
+        <div class="field"><label>热量</label><input id="dKcal100" type="number" inputmode="numeric" value="110"><span class="unit">千卡/100g</span></div>
+        <div class="field"><label>蛋白质</label><input id="dP100" type="number" inputmode="decimal" step="0.1" value="6.5"><span class="unit">克/100g</span></div>
+        <div class="field"><label>碳水</label><input id="dC100" type="number" inputmode="decimal" step="0.1" value="5.8"><span class="unit">克/100g</span></div>
+        <div class="field"><label>脂肪</label><input id="dF100" type="number" inputmode="decimal" step="0.1" value="6.2"><span class="unit">克/100g</span></div>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-gray btn-block hidden" id="delDishBtn" style="color:var(--red)">删除菜品</button>
+  </div>
+</div>
+
+<script src="../assets/ios.js"></script>
+<script>
+// 1. 历史饮食记录数据（按天分组）
+var BUDGET = 1820;
+var dayRecords = [
+  {
+    day: '今天', date: '11月28日 周六', kcal: 1264, p: 99, c: 136, f: 35,
+    meals: [
+      { name: '早餐', time: '08:15', foods: [['小米粥', '300 克', 138, 'dish'], ['水煮鸡蛋', '1 个 55 克', 78], ['凉拌黄瓜', '150 克', 62, 'dish']] },
+      { name: '午餐', time: '12:35', foods: [['番茄炒蛋', '200 克', 236, 'dish'], ['杂粮饭', '150 克', 174], ['清炒西兰花', '200 克', 140, 'dish']] },
+      { name: '加餐', time: '16:20', foods: [['苹果', '1 个 220 克', 114], ['无糖酸奶', '200 克', 150], ['坚果', '25 克', 172]] }
+    ]
+  },
+  {
+    day: '昨天', date: '11月27日 周五', kcal: 1742, p: 108, c: 182, f: 54,
+    meals: [
+      { name: '早餐', time: '08:20', foods: [['全麦吐司', '2 片 80 克', 196], ['无糖豆浆', '300 毫升', 96], ['水煮鸡蛋', '1 个 55 克', 88]] },
+      { name: '午餐', time: '12:15', foods: [['红烧排骨', '180 克', 468, 'dish'], ['清炒西兰花', '200 克', 140, 'dish'], ['杂粮饭', '150 克', 174]] },
+      { name: '晚餐', time: '18:45', foods: [['清蒸鲈鱼', '200 克', 210, 'dish'], ['凉拌黄瓜', '150 克', 62, 'dish'], ['蒸甜玉米', '1 根 200 克', 212], ['紫菜蛋花汤', '1 碗', 96]] }
+    ]
+  },
+  {
+    day: '11月26日', date: '周四', kcal: 1685, p: 96, c: 190, f: 49,
+    meals: [
+      { name: '早餐', time: '08:10', foods: [['小米粥', '300 克', 138, 'dish'], ['茶叶蛋', '1 个 55 克', 82], ['香菇青菜包', '1 个 75 克', 125]] },
+      { name: '午餐', time: '12:30', foods: [['青椒肉丝', '180 克', 288, 'dish'], ['番茄炒蛋', '200 克', 236, 'dish'], ['白米饭', '170 克', 196]] },
+      { name: '晚餐', time: '19:00', foods: [['番茄牛腩', '250 克', 368, 'dish'], ['清炒生菜', '180 克', 92], ['杂粮饭', '140 克', 160]] }
+    ]
+  },
+  {
+    day: '11月25日', date: '周三', kcal: 1790, p: 104, c: 196, f: 56,
+    meals: [
+      { name: '早餐', time: '08:25', foods: [['燕麦牛奶粥', '320 克', 242], ['水煮鸡蛋', '1 个 55 克', 78], ['圣女果', '100 克', 30]] },
+      { name: '午餐', time: '12:20', foods: [['番茄牛腩', '250 克', 368, 'dish'], ['清炒西兰花', '200 克', 140, 'dish'], ['杂粮饭', '215 克', 252]] },
+      { name: '晚餐', time: '18:30', foods: [['虾仁滑蛋', '180 克', 246], ['凉拌黄瓜', '150 克', 62, 'dish'], ['蒸红薯', '180 克', 182], ['冬瓜汤', '1 碗', 40]] },
+      { name: '加餐', time: '15:40', foods: [['冰美式', '350 毫升', 15], ['巴旦木', '22 克', 135]] }
+    ]
+  }
+];
+
+// 2. 我的菜品库（8道）
+var dishes = [
+  { id: 'd1', name: '小米粥', grams: 300, kcal100: 46, p100: 1.4, c100: 9.8, f100: 0.4, photos: [{ label: '参考图 1' }, { label: '参考图 2' }, { label: '参考图 3' }] },
+  { id: 'd2', name: '番茄炒蛋', grams: 200, kcal100: 118, p100: 6.2, c100: 5.4, f100: 8.1, photos: [{ label: '参考图 1' }, { label: '参考图 2' }, { label: '参考图 3' }] },
+  { id: 'd3', name: '清炒西兰花', grams: 200, kcal100: 70, p100: 3.5, c100: 6.0, f100: 3.6, photos: [{ label: '参考图 1' }, { label: '参考图 2' }] },
+  { id: 'd4', name: '凉拌黄瓜', grams: 150, kcal100: 41, p100: 0.8, c100: 3.6, f100: 2.7, photos: [{ label: '参考图 1' }, { label: '参考图 2' }] },
+  { id: 'd5', name: '红烧排骨', grams: 180, kcal100: 260, p100: 16.5, c100: 6.8, f100: 18.2, photos: [{ label: '参考图 1' }, { label: '参考图 2' }, { label: '参考图 3' }] },
+  { id: 'd6', name: '青椒肉丝', grams: 180, kcal100: 160, p100: 12.4, c100: 5.2, f100: 10.1, photos: [{ label: '参考图 1' }, { label: '参考图 2' }, { label: '参考图 3' }] },
+  { id: 'd7', name: '番茄牛腩', grams: 250, kcal100: 147, p100: 13.6, c100: 6.4, f100: 7.5, photos: [{ label: '参考图 1' }, { label: '参考图 2' }, { label: '参考图 3' }] },
+  { id: 'd8', name: '清蒸鲈鱼', grams: 200, kcal100: 105, p100: 18.6, c100: 0.8, f100: 3.0, photos: [{ label: '参考图 1' }, { label: '参考图 2' }] }
+];
+
+// 3. 食谱推荐数据
+var recipesData = {
+  dinner: [
+    {
+      id: 'r1', name: '番茄牛腩 + 半碗杂粮饭', kcal: 520, p: 34, c: 58, f: 15,
+      ing: '牛腩 150g、番茄 2 个（220g）、杂粮饭 90g、葱姜少许',
+      steps: ['牛腩冷水下锅焯水，切块与姜片炖煮 40 分钟。', '番茄去皮切块入锅翻炒出汁，倒入牛腩汤收浓。', '搭配半碗热杂粮饭食用。'],
+      logged: false
+    },
+    {
+      id: 'r2', name: '清蒸鲈鱼 + 蒜蓉菠菜 + 蒸红薯', kcal: 485, p: 38, c: 54, f: 11,
+      ing: '鲈鱼半条（200g）、菠菜 200g、红薯 150g、蒸鱼豉油 1 勺',
+      steps: ['鲈鱼铺姜丝大火蒸 8 分钟，淋蒸鱼豉油与葱花。', '菠菜焯水去草酸，少油蒜末快炒 30 秒。', '红薯同锅蒸熟代主食。'],
+      logged: false
+    },
+    {
+      id: 'r3', name: '青椒鸡胸肉丝 + 玉米粒紫菜汤', kcal: 440, p: 36, c: 48, f: 10,
+      ing: '鸡胸肉 160g、青椒 2 个、甜玉米半根（120g）、干紫菜 5g',
+      steps: ['鸡胸肉切丝用生抽抓匀，少油滑炒至变色。', '下青椒丝大火快炒出锅。', '甜玉米切段煮汤，出锅前撒紫菜与少许盐。'],
+      logged: false
+    }
+  ],
+  breakfast: [
+    {
+      id: 'r4', name: '小米粥 + 水煮蛋 + 凉拌菠菜木耳', kcal: 335, p: 17, c: 46, f: 8,
+      ing: '小米 45g、鸡蛋 1 个、菠菜 120g、水发木耳 60g',
+      steps: ['小米加水慢熬 25 分钟成稠粥，鸡蛋同煮 8 分钟。', '菠菜与木耳沸水焯烫 1 分钟，加生抽和香醋拌匀。'],
+      logged: false
+    },
+    {
+      id: 'r5', name: '全麦鸡胸三明治 + 温无糖豆浆', kcal: 410, p: 28, c: 48, f: 10,
+      ing: '全麦吐司 2 片、煎鸡胸肉 80g、生菜 2 片、番茄片、无糖豆浆 300ml',
+      steps: ['鸡胸肉切片黑胡椒少油煎熟。', '全麦吐司夹入生菜、番茄片与鸡胸肉对切，配热豆浆。'],
+      logged: false
+    },
+    {
+      id: 'r6', name: '燕麦牛奶煮蛋 + 蓝莓一小把', kcal: 375, p: 21, c: 44, f: 11,
+      ing: '即食燕麦片 45g、纯牛奶 200ml、鸡蛋 1 个、蓝莓 60g',
+      steps: ['燕麦加牛奶小火煮沸，打入鸡蛋焖熟。', '盛出后表面撒洗净的蓝莓。'],
+      logged: false
+    }
+  ]
+};
+
+var chev = '<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+var selectedDayIdx = 0;
+
+// 渲染「记录」Tab
+function sumMeal(m) { return m.foods.reduce(function (s, f) { return s + f[2]; }, 0); }
+
+function renderRecords() {
+  var listEl = document.getElementById('daysList');
+  listEl.innerHTML = dayRecords.map(function (d, di) {
+    var mealsHtml = d.meals.map(function (m, mi) {
+      var openCls = (di === 0 && mi === 0) ? ' open' : '';
+      return '<div class="meal-item' + openCls + '" data-di="' + di + '" data-mi="' + mi + '">' +
+        '<button type="button" class="row meal">' +
+          '<span class="time num">' + m.time + '</span>' +
+          '<span class="mono" data-i="' + ({'早餐':'sunrise','午餐':'sun','晚餐':'moon','加餐':'cup'})[m.name] + '"></span>' +
+          '<span class="body"><span class="title" style="display:block">' + m.name + '</span>' +
+          '<span class="sub" style="display:block">' + m.foods.map(function (f) { return f[0]; }).join('、') + '</span></span>' +
+          '<span class="kcal num">' + sumMeal(m) + '</span>' + chev +
+        '</button>' +
+        '<div class="foods"><div>' +
+          m.foods.map(function (f) {
+            return '<div class="food"><span>' + f[0] + '<span class="from">' + f[1] + (f[3] ? ' · 我的菜品' : '') + '</span></span><span class="num muted">' + f[2] + ' 千卡</span></div>';
+          }).join('') +
+        '</div></div>' +
+      '</div>';
+    }).join('');
+
+    return '<section class="day-block' + (di === selectedDayIdx ? ' active-day' : '') + '" data-day-idx="' + di + '">' +
+      '<div class="sec-h"><h2>' + d.day + '</h2><span class="meta">' + d.date + '</span><span class="link num" style="color:var(--label)">' + d.kcal.toLocaleString() + ' / ' + BUDGET.toLocaleString() + ' 千卡</span></div>' +
+      '<div class="group">' + mealsHtml + '</div>' +
+    '</section>';
+  }).join('');
+
+  listEl.querySelectorAll('.meal-item').forEach(function (it) {
+    it.querySelector('.meal').onclick = function () {
+      it.classList.toggle('open');
+      selectedDayIdx = +it.dataset.di;
+      listEl.querySelectorAll('.day-block').forEach(function (b, idx) {
+        b.classList.toggle('active-day', idx === selectedDayIdx);
+      });
+      renderDayDetail();
+    };
+  });
+
+  renderDayDetail();
+}
+
+function renderDayDetail() {
+  var d = dayRecords[selectedDayIdx];
+  document.getElementById('ddDateTxt').textContent = d.day + ' · ' + d.date;
+  var rows = [];
+  d.meals.forEach(function (m) {
+    m.foods.forEach(function (f) {
+      rows.push('<tr><td>' + m.name + '</td><td>' + f[0] + (f[3] ? ' <span class="muted" style="font-size:12px">· 菜品</span>' : '') + '</td><td class="num muted">' + f[1] + '</td><td class="r num">' + f[2] + '</td></tr>');
+    });
+  });
+  document.getElementById('dayDetailBox').innerHTML =
+    '<div class="dd-head"><h3>' + d.day + '摄入汇总</h3><div class="dd-kcal num">' + d.kcal.toLocaleString() + '<small>/ ' + BUDGET.toLocaleString() + ' 千卡</small></div></div>' +
+    '<div class="dd-macros num">' +
+      '<div>蛋白质<b>' + d.p + ' / 91 克</b></div>' +
+      '<div>碳水<b>' + d.c + ' / 247 克</b></div>' +
+      '<div>脂肪<b>' + d.f + ' / 51 克</b></div>' +
+    '</div>' +
+    '<table class="dd-table"><thead><tr><th>餐次</th><th>食物</th><th>份量</th><th class="r">千卡</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
+}
+
+// 渲染「我的菜品」Tab
+function renderDishes() {
+  document.getElementById('dishTotalTxt').textContent = dishes.length + ' 道';
+  var grid = document.getElementById('dishesGrid');
+  grid.innerHTML = dishes.map(function (d) {
+    var portionKcal = Math.round(d.kcal100 * d.grams / 100);
+    var p = (d.p100 * d.grams / 100).toFixed(1);
+    var c = (d.c100 * d.grams / 100).toFixed(1);
+    var f = (d.f100 * d.grams / 100).toFixed(1);
+    return '<button type="button" class="dish-card" data-id="' + d.id + '">' +
+      '<span class="mono' + (function(n){var h=0;for(var i=0;i<n.length;i++)h+=n.charCodeAt(i);return ' t'+(h%4)})(d.name) + '" data-i="bowl"></span>' +
+      '<div class="info">' +
+        '<div class="name">' + d.name + '</div>' +
+        '<div class="meta num">一份 ' + d.grams + ' 克</div>' +
+        '<div class="macros num">蛋白 ' + p + 'g · 碳水 ' + c + 'g · 脂肪 ' + f + 'g</div>' +
+      '</div>' +
+      '<div class="right">' +
+        '<div class="kcal num">' + portionKcal + '<small>千卡/份</small></div>' +
+        '<div class="pics num">' + d.photos.length + ' 张参考图</div>' +
+      '</div>' +
+    '</button>';
+  }).join('');
+
+  grid.querySelectorAll('.dish-card').forEach(function (card) {
+    card.onclick = function () { openDishModal(card.dataset.id); };
+  });
+}
+
+// 添加 / 编辑菜品面板逻辑
+var editingDishId = null;
+var tempPhotos = [];
+
+function renderRefPhotos() {
+  document.getElementById('refCountTxt').textContent = tempPhotos.length + ' / 3';
+  var html = tempPhotos.map(function (p, idx) {
+    var inner = p.url
+      ? '<img src="' + p.url + '" alt="参考图">'
+      : '<div class="ref-placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 15l4.5-4 4 3.5L15 12l5 4"/></svg><span>' + p.label + '</span></div>';
+    return '<div class="ref-thumb">' + inner +
+      '<button type="button" class="ref-del" data-pidx="' + idx + '" aria-label="删除参考图"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>' +
+    '</div>';
+  }).join('');
+
+  if (tempPhotos.length < 3) {
+    html += '<button type="button" class="ref-add" id="addRefBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>选照片</span></button>';
+  }
+  var list = document.getElementById('refList');
+  list.innerHTML = html;
+
+  list.querySelectorAll('.ref-del').forEach(function (btn) {
+    btn.onclick = function () {
+      tempPhotos.splice(+btn.dataset.pidx, 1);
+      renderRefPhotos();
+    };
+  });
+  var addBtn = document.getElementById('addRefBtn');
+  if (addBtn) {
+    addBtn.onclick = function () { document.getElementById('dishPhotoInput').click(); };
+  }
+}
+
+document.getElementById('dishPhotoInput').onchange = function () {
+  var files = Array.from(this.files || []);
+  files.forEach(function (f) {
+    if (tempPhotos.length < 3) {
+      tempPhotos.push({ label: f.name, url: URL.createObjectURL(f) });
+    }
+  });
+  this.value = '';
+  renderRefPhotos();
+};
+
+function openDishModal(id) {
+  editingDishId = id || null;
+  var delBtn = document.getElementById('delDishBtn');
+  if (id) {
+    var d = dishes.find(function (x) { return x.id === id; });
+    document.getElementById('dishSheetTitle').textContent = '编辑菜品';
+    document.getElementById('dName').value = d.name;
+    document.getElementById('dGrams').value = d.grams;
+    document.getElementById('dKcal100').value = d.kcal100;
+    document.getElementById('dP100').value = d.p100;
+    document.getElementById('dC100').value = d.c100;
+    document.getElementById('dF100').value = d.f100;
+    tempPhotos = d.photos.slice();
+    delBtn.classList.remove('hidden');
+  } else {
+    document.getElementById('dishSheetTitle').textContent = '添加菜品';
+    document.getElementById('dName').value = '';
+    document.getElementById('dGrams').value = 200;
+    document.getElementById('dKcal100').value = '';
+    document.getElementById('dP100').value = '';
+    document.getElementById('dC100').value = '';
+    document.getElementById('dF100').value = '';
+    tempPhotos = [{ label: '参考图 1' }];
+    delBtn.classList.add('hidden');
+  }
+  renderRefPhotos();
+  openSheet('dishSheet');
+}
+
+document.getElementById('openAddDish').onclick = function () { openDishModal(null); };
+document.getElementById('topAddDishBtn').onclick = function () {
+  setTab('dishes');
+  openDishModal(null);
+};
+
+// 「估算」按钮模拟填入营养值
+document.getElementById('estNutriBtn').onclick = function () {
+  var btn = this;
+  btn.textContent = '估算中…';
+  setTimeout(function () {
+    btn.textContent = '估算';
+    var name = document.getElementById('dName').value.trim();
+    if (name.indexOf('肉') > -1 || name.indexOf('排骨') > -1 || name.indexOf('牛') > -1) {
+      document.getElementById('dKcal100').value = 185;
+      document.getElementById('dP100').value = 15.2;
+      document.getElementById('dC100').value = 5.6;
+      document.getElementById('dF100').value = 11.4;
+    } else if (name.indexOf('粥') > -1 || name.indexOf('汤') > -1) {
+      document.getElementById('dKcal100').value = 48;
+      document.getElementById('dP100').value = 1.6;
+      document.getElementById('dC100').value = 9.5;
+      document.getElementById('dF100').value = 0.5;
+    } else {
+      document.getElementById('dKcal100').value = 92;
+      document.getElementById('dP100').value = 4.2;
+      document.getElementById('dC100').value = 6.8;
+      document.getElementById('dF100').value = 5.1;
+    }
+  }, 400);
+};
+
+// 保存菜品
+document.getElementById('saveDishBtn').onclick = function () {
+  var name = document.getElementById('dName').value.trim() || '家常小炒';
+  var grams = Math.max(10, parseFloat(document.getElementById('dGrams').value) || 200);
+  var kcal100 = Math.max(1, parseFloat(document.getElementById('dKcal100').value) || 95);
+  var p100 = Math.max(0, parseFloat(document.getElementById('dP100').value) || 4.5);
+  var c100 = Math.max(0, parseFloat(document.getElementById('dC100').value) || 6.0);
+  var f100 = Math.max(0, parseFloat(document.getElementById('dF100').value) || 5.0);
+  var photos = tempPhotos.length ? tempPhotos.slice() : [{ label: '参考图 1' }];
+
+  if (editingDishId) {
+    var d = dishes.find(function (x) { return x.id === editingDishId; });
+    if (d) {
+      d.name = name; d.grams = grams; d.kcal100 = kcal100; d.p100 = p100; d.c100 = c100; d.f100 = f100; d.photos = photos;
+    }
+  } else {
+    dishes.unshift({
+      id: 'd' + Date.now(), name: name, grams: grams,
+      kcal100: kcal100, p100: p100, c100: c100, f100: f100, photos: photos
+    });
+  }
+  renderDishes();
+  closeSheet();
+};
+
+// 删除菜品
+document.getElementById('delDishBtn').onclick = function () {
+  if (editingDishId) {
+    dishes = dishes.filter(function (x) { return x.id !== editingDishId; });
+    renderDishes();
+    closeSheet();
+  }
+};
+
+// 渲染「食谱」Tab
+function renderRecipeSection(containerId, list, btnLabel) {
+  var el = document.getElementById(containerId);
+  el.innerHTML = list.map(function (r) {
+    return '<div class="rec-card" data-rid="' + r.id + '">' +
+      '<div class="rec-main">' +
+        '<span class="mono" data-i="bowl"></span>' +
+        '<div class="body">' +
+          '<div class="title">' + r.name + '</div>' +
+          '<div class="sub num">约 ' + r.kcal + ' 千卡 · 蛋白质 ' + r.p + ' 克 · 碳水 ' + r.c + ' 克 · 脂肪 ' + r.f + ' 克</div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-tinted btn-sm rec-log-btn"' + (r.logged ? ' disabled' : '') + '>' + (r.logged ? '已记录' : btnLabel) + '</button>' +
+      '</div>' +
+      '<button type="button" class="rec-toggle"><span>用料与做法</span><svg viewBox="0 0 12 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l5 5 5-5"/></svg></button>' +
+      '<div class="rec-detail"><div><div class="rec-detail-inner">' +
+        '<div class="k">用料</div><div>' + r.ing + '</div>' +
+        '<div class="k">做法</div><ol>' + r.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+      '</div></div></div>' +
+    '</div>';
+  }).join('');
+
+  el.querySelectorAll('.rec-card').forEach(function (card) {
+    var rid = card.dataset.rid;
+    var item = list.find(function (x) { return x.id === rid; });
+    card.querySelector('.rec-toggle').onclick = function () {
+      card.classList.toggle('open');
+    };
+    card.querySelector('.rec-log-btn').onclick = function () {
+      item.logged = true;
+      this.textContent = '已记录';
+      this.disabled = true;
+    };
+  });
+}
+
+function renderRecipes() {
+  renderRecipeSection('dinnerRecipes', recipesData.dinner, '记为晚餐');
+  renderRecipeSection('breakfastRecipes', recipesData.breakfast, '记为晚餐');
+}
+
+// 顶部 Tab 与 Hash 直达 (#records #dishes #recipes)
+function setTab(tab) {
+  if (['records', 'dishes', 'recipes'].indexOf(tab) === -1) tab = 'records';
+  document.querySelectorAll('#tabSeg button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.tab === tab);
+  });
+  document.getElementById('viewRecords').classList.toggle('hidden', tab !== 'records');
+  document.getElementById('viewDishes').classList.toggle('hidden', tab !== 'dishes');
+  document.getElementById('viewRecipes').classList.toggle('hidden', tab !== 'recipes');
+  document.getElementById('mainEl').classList.toggle('with-rail', tab === 'records');
+  if (location.hash !== '#' + tab) {
+    history.replaceState(null, '', '#' + tab);
+  }
+}
+
+document.querySelectorAll('#tabSeg button').forEach(function (b) {
+  b.onclick = function () { setTab(b.dataset.tab); };
+});
+addEventListener('hashchange', function () {
+  var h = location.hash.replace('#', '');
+  if (h) setTab(h);
+});
+
+renderRecords();
+renderDishes();
+renderRecipes();
+setTab(location.hash.replace('#', '') || 'records');
+</script>
+</body>
+</html>

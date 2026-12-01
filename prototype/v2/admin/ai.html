@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 网关 · 管理后台 · 百宝箱</title>
+<link rel="stylesheet" href="../assets/ios.css">
+<style>
+.admin-subnav{margin-bottom:16px}
+
+/* 电脑端两列布局用满宽度 */
+.ai-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+
+/* 额度与费用卡片 */
+.budget-top{padding:16px;border-bottom:.5px solid var(--sep)}
+.budget-top .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.budget-top .spent{font-size:26px;font-weight:700}
+.budget-top .spent small{font-size:13px;font-weight:500;color:var(--label2);margin-left:4px}
+.budget-top .bar{height:7px;border-radius:4px}
+
+/* 用途标识（克制的等宽代码标签） */
+.code-tag{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--label2);background:var(--fill);padding:1px 6px;border-radius:5px;margin-left:6px;font-weight:500}
+
+/* 今日汇总三列指标 */
+.sum-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:.5px solid var(--sep)}
+.sum-cell{padding:14px 16px;position:relative}
+.sum-cell+.sum-cell::before{content:"";position:absolute;left:0;top:14px;bottom:14px;border-left:.5px solid var(--sep)}
+.sum-cell .k{font-size:12px;color:var(--label2)}
+.sum-cell .v{font-size:22px;font-weight:700;margin-top:3px;line-height:1.15;white-space:nowrap}
+.sum-cell .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
+
+/* 调用记录：电脑表格 + 手机分组列表 */
+.calls-table-wrap{display:none}
+.c-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+.c-table th{padding:11px 16px;font-size:12px;font-weight:600;color:var(--label2);border-bottom:.5px solid var(--sep);white-space:nowrap}
+.c-table td{padding:12px 16px;border-bottom:.5px solid var(--sep);vertical-align:middle;white-space:nowrap}
+.c-table tbody tr:last-child td{border-bottom:0}
+.st-ok{color:var(--green)}
+.st-err{color:var(--red)}
+
+@media (min-width:768px){
+  .admin-subnav{display:none}
+  .calls-table-wrap{display:block;overflow-x:auto}
+  .calls-mobile{display:none}
+}
+@media (min-width:1024px){
+  .ai-grid{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:24px}
+}
+@media (max-width:767px){
+  .sum-cell{padding:12px}
+  .sum-cell .v{font-size:18px}
+}
+</style>
+</head>
+<body class="app-toolbox">
+<div class="shell">
+
+  <!-- 侧边栏（admin 页面：用户、AI 网关、应用、返回首页） -->
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <span class="sb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+          <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+          <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+        </svg>
+      </span>
+      <span class="sb-text">百宝箱</span>
+    </div>
+    <a class="sb-item" href="users.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <circle cx="9" cy="8" r="3.5"/>
+        <path d="M2.5 19.5c1.2-3.1 3.6-4.8 6.5-4.8s5.3 1.7 6.5 4.8" stroke-linecap="round"/>
+        <circle cx="17" cy="9" r="2.5"/>
+        <path d="M18 15c1.8.5 3.2 1.8 4 4" stroke-linecap="round"/>
+      </svg>
+      <span class="sb-text">用户</span>
+    </a>
+    <a class="sb-item on" href="ai.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="5" width="14" height="14" rx="3"/>
+        <path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>
+      </svg>
+      <span class="sb-text">AI 网关</span>
+    </a>
+    <a class="sb-item" href="apps.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2"/>
+        <rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2"/>
+        <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2"/>
+        <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2"/>
+      </svg>
+      <span class="sb-text">应用</span>
+    </a>
+    <a class="sb-item sb-foot" href="../index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 18l-6-6 6-6"/>
+      </svg>
+      <span class="sb-text muted">返回首页</span>
+    </a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html">
+        <svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>
+        百宝箱
+      </a>
+      <span class="nb-title">AI 网关</span>
+    </header>
+
+    <div class="page-head">
+      <div>
+        <div class="eyebrow">管理后台</div>
+        <h1>AI 网关</h1>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <!-- 手机端管理后台内部切换 -->
+      <div class="seg admin-subnav">
+        <button type="button" onclick="location.href='users.html'">用户</button>
+        <button type="button" class="on" onclick="location.href='ai.html'">AI 网关</button>
+        <button type="button" onclick="location.href='apps.html'">应用</button>
+      </div>
+
+      <div class="stack">
+        <!-- 电脑端两列网格 -->
+        <div class="ai-grid">
+
+          <!-- 左列：用途路由 -->
+          <section>
+            <div class="sec-h">
+              <h2>用途路由</h2>
+              <span class="meta">按用途分发调用</span>
+            </div>
+            <div class="group" id="routesList"></div>
+          </section>
+
+          <!-- 右列：额度与费用 + 模型供应商 -->
+          <div class="stack">
+
+            <!-- 额度与费用 -->
+            <section>
+              <div class="sec-h">
+                <h2>额度与费用</h2>
+                <button type="button" class="link" data-sheet="quotaSheet">设置</button>
+              </div>
+              <div class="group">
+                <div class="budget-top">
+                  <div class="head num">
+                    <div>
+                      <div class="muted" style="font-size:12px;margin-bottom:2px">今日已花</div>
+                      <div class="spent">3.42<small>元</small></div>
+                    </div>
+                    <span class="muted" style="font-size:13px" id="capLabel">全站每日上限 20 元</span>
+                  </div>
+                  <div class="bar"><i id="costBar" data-w="17.1" style="background:var(--tint)"></i></div>
+                </div>
+                <button type="button" class="row" data-sheet="quotaSheet">
+                  <div class="body"><div class="title">默认每日 Token</div></div>
+                  <span class="val num" id="defTokenVal">100,000</span>
+                  <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+                </button>
+                <button type="button" class="row" data-sheet="quotaSheet">
+                  <div class="body"><div class="title">全站每日费用上限</div></div>
+                  <span class="val num" id="costCapVal">20 元</span>
+                  <svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>
+                </button>
+              </div>
+            </section>
+
+            <!-- 模型供应商 -->
+            <section>
+              <div class="sec-h">
+                <h2>模型供应商</h2>
+                <button type="button" class="link" id="addProviderBtn">新增</button>
+              </div>
+              <div class="group" id="providersList"></div>
+            </section>
+
+          </div>
+        </div>
+
+        <!-- 调用记录（跨满宽度） -->
+        <section>
+          <div class="sec-h">
+            <h2>调用记录</h2>
+            <span class="meta">今日</span>
+          </div>
+          <div class="group">
+            <!-- 今日汇总 -->
+            <div class="sum-strip num">
+              <div class="sum-cell">
+                <div class="k">今日次数</div>
+                <div class="v">142<small>次</small></div>
+              </div>
+              <div class="sum-cell">
+                <div class="k">今日 Token</div>
+                <div class="v">138,660</div>
+              </div>
+              <div class="sum-cell">
+                <div class="k">今日费用</div>
+                <div class="v">3.42<small>元</small></div>
+              </div>
+            </div>
+
+            <!-- 电脑端记录表 -->
+            <div class="calls-table-wrap">
+              <table class="c-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>用户</th>
+                    <th>应用</th>
+                    <th>用途</th>
+                    <th>模型</th>
+                    <th>Token</th>
+                    <th>费用</th>
+                    <th>状态</th>
+                  </tr>
+                </thead>
+                <tbody id="callsTableBody"></tbody>
+              </table>
+            </div>
+
+            <!-- 手机端记录列表 -->
+            <div class="calls-mobile" id="callsMobileList"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 手机底部标签栏 -->
+<nav class="tabbar">
+  <a href="../index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 10.5L12 3l9 7.5"/>
+      <path d="M5.5 9v11h13V9"/>
+    </svg>
+    首页
+  </a>
+  <a href="../me.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <circle cx="12" cy="8" r="3.8"/>
+      <path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/>
+    </svg>
+    我的
+  </a>
+  <a class="on" href="users.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+      <path d="M8 9.5h8M8 14h5"/>
+    </svg>
+    管理
+  </a>
+</nav>
+
+<!-- 面板：额度与费用设置 -->
+<div class="sheet" id="quotaSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3>额度与费用</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="saveQuotaBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label for="inDefTokens">默认每日额度</label>
+      <input id="inDefTokens" type="number" inputmode="numeric" value="100000">
+      <span class="unit">Token</span>
+    </div>
+    <div class="field">
+      <label for="inCostCap">每日费用上限</label>
+      <input id="inCostCap" type="number" inputmode="decimal" step="1" value="20">
+      <span class="unit">元</span>
+    </div>
+  </div>
+</div>
+
+<!-- 面板：用途路由编辑 -->
+<div class="sheet" id="routeSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3 id="routeSheetTitle">用途路由</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="saveRouteBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label for="rtProvider">供应商</label>
+      <select id="rtProvider"></select>
+    </div>
+    <div class="field">
+      <label for="rtModel">模型</label>
+      <input id="rtModel" type="text">
+    </div>
+    <div class="field">
+      <label for="rtInPrice">输入单价</label>
+      <input id="rtInPrice" type="number" inputmode="decimal" step="0.1">
+      <span class="unit">元/百万</span>
+    </div>
+    <div class="field">
+      <label for="rtOutPrice">输出单价</label>
+      <input id="rtOutPrice" type="number" inputmode="decimal" step="0.1">
+      <span class="unit">元/百万</span>
+    </div>
+  </div>
+</div>
+
+<!-- 面板：模型供应商新增 / 编辑 -->
+<div class="sheet" id="providerSheet">
+  <div class="grabber"></div>
+  <div class="sh-head">
+    <button type="button" class="text-btn" data-close>取消</button>
+    <h3 id="provSheetTitle">模型供应商</h3>
+    <button type="button" class="text-btn" style="font-weight:600" id="saveProvBtn">保存</button>
+  </div>
+  <div class="group">
+    <div class="field">
+      <label for="pvName">名称</label>
+      <input id="pvName" type="text" placeholder="如：通义千问 DashScope">
+    </div>
+    <div class="field">
+      <label for="pvUrl">接口地址</label>
+      <input id="pvUrl" type="text" placeholder="https://.../v1">
+    </div>
+    <div class="field">
+      <label for="pvKey">API Key</label>
+      <input id="pvKey" type="text" placeholder="sk-...">
+    </div>
+    <div class="field">
+      <label for="pvModels">模型列表</label>
+      <input id="pvModels" type="text" placeholder="逗号分隔">
+    </div>
+    <div class="field">
+      <label for="pvEnabled">启用</label>
+      <input id="pvEnabled" type="checkbox" class="switch" style="margin-left:auto" checked>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/ios.js"></script>
+<script>
+var chev = '<svg class="chev" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l5 5-5 5"/></svg>';
+
+// 模型供应商数据
+var providers = [
+  { id: 1, name: '通义千问 DashScope', keyTail: '8f2a', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', models: 'qwen-vl-max, multimodal-embedding-v1, paraformer-v2', enabled: true },
+  { id: 2, name: 'DeepSeek', keyTail: '91c0', baseUrl: 'https://api.deepseek.com/v1', models: 'deepseek-chat, deepseek-reasoner', enabled: true },
+  { id: 3, name: '硅基流动', keyTail: '3a7d', baseUrl: 'https://api.siliconflow.cn/v1', models: 'BAAI/bge-reranker-v2-m3, Qwen/Qwen2.5-72B-Instruct', enabled: true }
+];
+
+// 用途路由五行
+var routes = [
+  { purpose: 'vision', label: '看图识别', provider: '通义千问 DashScope', model: 'qwen-vl-max', inPrice: 3.0, outPrice: 9.0 },
+  { purpose: 'text', label: '文字', provider: 'DeepSeek', model: 'deepseek-chat', inPrice: 1.0, outPrice: 2.0 },
+  { purpose: 'embedding', label: '向量', provider: '通义千问 DashScope', model: 'multimodal-embedding-v1', inPrice: 0.5, outPrice: 0 },
+  { purpose: 'rerank', label: '精排', provider: '硅基流动', model: 'BAAI/bge-reranker-v2-m3', inPrice: 0.2, outPrice: 0 },
+  { purpose: 'asr', label: '语音转文字', provider: '通义千问 DashScope', model: 'paraformer-v2', inPrice: 0.8, outPrice: 0 }
+];
+
+// 今日调用记录假数据
+var calls = [
+  { time: '12:36:14', user: '张明', app: '健康小助手', purpose: 'vision', model: 'qwen-vl-max', tokens: '1,840', cost: '0.0082', ok: true },
+  { time: '12:35:52', user: '张明', app: '健康小助手', purpose: 'embedding', model: 'multimodal-embedding-v1', tokens: '512', cost: '0.0003', ok: true },
+  { time: '12:20:08', user: '林晓', app: '健康小助手', purpose: 'vision', model: 'qwen-vl-max', tokens: '2,150', cost: '0.0096', ok: true },
+  { time: '11:48:31', user: '陈思远', app: '健康小助手', purpose: 'text', model: 'deepseek-chat', tokens: '1,420', cost: '0.0021', ok: true },
+  { time: '10:15:44', user: '陈思远', app: '健康小助手', purpose: 'asr', model: 'paraformer-v2', tokens: '320', cost: '0.0003', ok: true },
+  { time: '09:32:19', user: '苏婉', app: '健康小助手', purpose: 'rerank', model: 'BAAI/bge-reranker-v2-m3', tokens: '640', cost: '0.0001', ok: true },
+  { time: '08:12:05', user: '张明', app: '健康小助手', purpose: 'vision', model: 'qwen-vl-max', tokens: '3,280', cost: '0.0145', ok: true },
+  { time: '08:00:11', user: '张明', app: '健康小助手', purpose: 'text', model: 'deepseek-chat', tokens: '2,610', cost: '0.0038', ok: true }
+];
+
+var activeRouteIdx = null;
+var activeProvId = null;
+
+function renderRoutes() {
+  var el = document.getElementById('routesList');
+  el.innerHTML = routes.map(function (r, idx) {
+    var priceStr = r.outPrice > 0 ? (r.inPrice + ' / ' + r.outPrice + ' 元/百万') : (r.inPrice + ' 元/百万');
+    return '<button type="button" class="row" data-ridx="' + idx + '">' +
+      '<div class="body">' +
+        '<div class="title">' + r.label + '</div>' +
+        '<div class="sub num">' + r.provider + ' · ' + priceStr + '</div>' +
+      '</div>' +
+      '<span class="val" style="font-size:14px">' + r.model + '</span>' +
+      chev +
+      '</button>';
+  }).join('');
+
+  el.querySelectorAll('[data-ridx]').forEach(function (btn) {
+    btn.onclick = function () { openRouteSheet(+btn.dataset.ridx); };
+  });
+}
+
+function renderProviders() {
+  var el = document.getElementById('providersList');
+  el.innerHTML = providers.map(function (p) {
+    var st = p.enabled ? '' : '（已停用）';
+    return '<button type="button" class="row" data-pid="' + p.id + '">' +
+      '<div class="body">' +
+        '<div class="title">' + p.name + st + '</div>' +
+        '<div class="sub num">Key ••••' + p.keyTail + ' · ' + p.models + '</div>' +
+      '</div>' +
+      '<span class="val num" style="font-size:14px">••••' + p.keyTail + '</span>' +
+      chev +
+      '</button>';
+  }).join('');
+
+  el.querySelectorAll('[data-pid]').forEach(function (btn) {
+    btn.onclick = function () { openProviderSheet(+btn.dataset.pid); };
+  });
+}
+
+function renderCalls() {
+  var tb = document.getElementById('callsTableBody');
+  tb.innerHTML = calls.map(function (c) {
+    return '<tr class="num">' +
+      '<td class="muted">' + c.time + '</td>' +
+      '<td>' + c.user + '</td>' +
+      '<td>' + c.app + '</td>' +
+      '<td><span class="code-tag" style="margin-left:0">' + c.purpose + '</span></td>' +
+      '<td>' + c.model + '</td>' +
+      '<td>' + c.tokens + '</td>' +
+      '<td>¥' + c.cost + '</td>' +
+      '<td><span class="' + (c.ok ? 'st-ok' : 'st-err') + '">' + (c.ok ? '成功' : '失败') + '</span></td>' +
+      '</tr>';
+  }).join('');
+
+  var ml = document.getElementById('callsMobileList');
+  ml.innerHTML = calls.map(function (c) {
+    return '<div class="row">' +
+      '<div class="body">' +
+        '<div class="title">' + c.user + ' · ' + c.app + '<span class="code-tag">' + c.purpose + '</span></div>' +
+        '<div class="sub num">' + c.time + ' · ' + c.model + '</div>' +
+      '</div>' +
+      '<div style="text-align:right" class="num">' +
+        '<div style="font-size:14px;font-weight:600">' + c.tokens + ' Token</div>' +
+        '<div class="muted" style="font-size:12px">¥' + c.cost + ' · <span class="' + (c.ok ? 'st-ok' : 'st-err') + '">' + (c.ok ? '成功' : '失败') + '</span></div>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+}
+
+// 额度与费用保存
+document.getElementById('saveQuotaBtn').onclick = function () {
+  var dt = parseInt(document.getElementById('inDefTokens').value, 10) || 100000;
+  var cc = parseFloat(document.getElementById('inCostCap').value) || 20;
+  document.getElementById('defTokenVal').textContent = dt.toLocaleString();
+  document.getElementById('costCapVal').textContent = cc + ' 元';
+  document.getElementById('capLabel').textContent = '全站每日上限 ' + cc + ' 元';
+  document.getElementById('costBar').style.width = Math.min(100, (3.42 / cc * 100)) + '%';
+  closeSheet();
+};
+
+// 打开用途路由面板
+function openRouteSheet(idx) {
+  activeRouteIdx = idx;
+  var r = routes[idx];
+  document.getElementById('routeSheetTitle').textContent = r.label + ' (' + r.purpose + ')';
+  var sel = document.getElementById('rtProvider');
+  sel.innerHTML = providers.map(function (p) {
+    return '<option value="' + p.name + '"' + (p.name === r.provider ? ' selected' : '') + '>' + p.name + '</option>';
+  }).join('');
+  document.getElementById('rtModel').value = r.model;
+  document.getElementById('rtInPrice').value = r.inPrice;
+  document.getElementById('rtOutPrice').value = r.outPrice;
+  openSheet('routeSheet');
+}
+
+document.getElementById('saveRouteBtn').onclick = function () {
+  if (activeRouteIdx === null) return;
+  var r = routes[activeRouteIdx];
+  r.provider = document.getElementById('rtProvider').value;
+  r.model = (document.getElementById('rtModel').value || '').trim() || r.model;
+  r.inPrice = parseFloat(document.getElementById('rtInPrice').value) || 0;
+  r.outPrice = parseFloat(document.getElementById('rtOutPrice').value) || 0;
+  renderRoutes();
+  closeSheet();
+};
+
+// 打开供应商面板（新增或编辑）
+function openProviderSheet(id) {
+  activeProvId = id;
+  var p = providers.find(function (x) { return x.id === id; });
+  document.getElementById('provSheetTitle').textContent = p ? '编辑供应商' : '新增供应商';
+  document.getElementById('pvName').value = p ? p.name : '';
+  document.getElementById('pvUrl').value = p ? p.baseUrl : '';
+  document.getElementById('pvKey').value = '';
+  document.getElementById('pvKey').placeholder = p ? ('当前 ••••' + p.keyTail) : 'sk-...';
+  document.getElementById('pvModels').value = p ? p.models : '';
+  document.getElementById('pvEnabled').checked = p ? p.enabled : true;
+  openSheet('providerSheet');
+}
+
+document.getElementById('addProviderBtn').onclick = function () {
+  openProviderSheet(null);
+};
+
+document.getElementById('saveProvBtn').onclick = function () {
+  var name = (document.getElementById('pvName').value || '').trim();
+  if (!name) { closeSheet(); return; }
+  var url = (document.getElementById('pvUrl').value || '').trim() || 'https://api.example.com/v1';
+  var keyIn = (document.getElementById('pvKey').value || '').trim();
+  var models = (document.getElementById('pvModels').value || '').trim() || 'default-model';
+  var enabled = document.getElementById('pvEnabled').checked;
+
+  if (activeProvId) {
+    var p = providers.find(function (x) { return x.id === activeProvId; });
+    if (p) {
+      p.name = name;
+      p.baseUrl = url;
+      if (keyIn.length >= 4) p.keyTail = keyIn.slice(-4);
+      p.models = models;
+      p.enabled = enabled;
+    }
+  } else {
+    var tail = keyIn.length >= 4 ? keyIn.slice(-4) : '5e1b';
+    providers.push({ id: Date.now(), name: name, keyTail: tail, baseUrl: url, models: models, enabled: enabled });
+  }
+  renderProviders();
+  closeSheet();
+};
+
+renderRoutes();
+renderProviders();
+renderCalls();
+</script>
+</body>
+</html>

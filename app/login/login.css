@@ -1,0 +1,52 @@
+/* 登录页布局：手机端顶部小插画 + 下方 iOS 分组表单；电脑端左 60% 大插画 + 右 40% 白色卡片 */
+.login-shell{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+
+/* 左侧 / 顶部插画区 */
+.login-illus{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 12px;position:relative;overflow:hidden}
+.login-illus .illus-img{width:100%;max-width:240px;height:auto;display:block}
+.login-illus .illus-caption{display:none}
+
+/* 右侧 / 下方表单容器 */
+.login-panel{flex:1;display:flex;flex-direction:column;justify-content:flex-start;padding:8px 20px calc(28px + env(safe-area-inset-bottom))}
+.login-card{width:100%;max-width:420px;margin:0 auto;display:grid;gap:18px}
+
+/* 卡片头部：副标题百宝箱 + 标题欢迎登录 */
+.card-head{display:flex;flex-direction:column;gap:8px;text-align:center}
+.brand-sub{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;color:var(--brand)}
+.brand-logo{width:26px;height:26px;border-radius:7px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 12px rgba(208,49,45,.22)}
+.brand-logo svg{width:15px;height:15px}
+.card-head h1{font-size:26px;font-weight:700;color:var(--label);letter-spacing:.01em;line-height:1.2}
+
+/* 表单输入（复用 iOS .group + .field） */
+.login-form .field>label{width:80px;color:var(--label);font-weight:500}
+.login-form .field input{text-align:left}
+
+.switch-mode{text-align:center;font-size:14px;color:var(--label2);padding-top:2px}
+.switch-mode button{color:var(--tint);font-weight:600;font-size:14px;margin-left:4px}
+.switch-mode button:hover{text-decoration:underline}
+
+/* 平板适配 */
+@media (min-width:768px) and (max-width:1023px){
+  .login-shell{justify-content:center;padding:40px 24px}
+  .login-illus{padding:0 0 20px}
+  .login-illus .illus-img{max-width:300px}
+  .login-panel{flex:0 1 auto;padding:0}
+  .login-card{background:#fff;border-radius:20px;padding:32px 32px 28px;box-shadow:0 12px 36px rgba(0,0,0,.05)}
+  .login-form .group{border:1px solid var(--sep)}
+}
+
+/* 电脑端：左侧 60% 大插画（浅灰到白渐变）+ 右侧 40% 白色卡片 */
+@media (min-width:1024px){
+  .login-shell{display:grid;grid-template-columns:60% 40%;min-height:100vh}
+  .login-illus{background:linear-gradient(135deg,#F0F1F4 0%,#F8F8FA 48%,#FFFFFF 100%);padding:48px 56px;border-right:1px solid var(--sep);justify-content:center;align-items:center}
+  .login-illus .illus-img{max-width:560px;width:88%}
+  .login-illus .illus-caption{display:flex;align-items:center;gap:10px;position:absolute;top:36px;left:44px;font-size:16px;font-weight:700;color:var(--label)}
+  .login-panel{justify-content:center;align-items:center;padding:48px 36px;background:var(--bg)}
+  .login-card{background:#fff;border-radius:20px;padding:40px 36px 32px;box-shadow:0 14px 44px rgba(208,49,45,.07),0 2px 10px rgba(0,0,0,.03);gap:22px}
+  .card-head{text-align:left}
+  .brand-sub{justify-content:flex-start}
+  .card-head h1{font-size:28px}
+  .login-form .group{border:1px solid var(--sep);border-radius:12px}
+  .login-form .field{min-height:52px}
+}
+.form-error{color:var(--brand);font-size:13px;text-align:center;min-height:18px;padding:0 4px}
