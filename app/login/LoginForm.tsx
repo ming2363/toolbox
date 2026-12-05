@@ -37,7 +37,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
     <main className="login-shell">
       <section className="login-illus" aria-label="百宝箱插画">
         <div className="illus-caption">
-          <span className="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2" /><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2" /><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2" /><rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2" /></svg></span>
+          <span className="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4.2 10.2V8.6C4.2 5.4 7.7 3.4 12 3.4s7.8 2 7.8 5.2v1.6" /><path d="M10.3 10.2H4.2v8.2a2.2 2.2 0 0 0 2.2 2.2h11.2a2.2 2.2 0 0 0 2.2-2.2v-8.2H13.7" /><rect x="10.3" y="8.7" width="3.4" height="4.4" rx="1.3" /></svg></span>
           <span>百宝箱</span>
         </div>
         <img className="illus-img" src="/illus/login.svg" alt="百宝箱" />
@@ -46,7 +46,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
         <div className="login-card">
           <div className="card-head">
             <div className="brand-sub">
-              <span className="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2" /><rect x="13.3" y="3.5" width="7.2" height="7.2" rx="2" /><rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2" /><rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2" /></svg></span>
+              <span className="brand-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4.2 10.2V8.6C4.2 5.4 7.7 3.4 12 3.4s7.8 2 7.8 5.2v1.6" /><path d="M10.3 10.2H4.2v8.2a2.2 2.2 0 0 0 2.2 2.2h11.2a2.2 2.2 0 0 0 2.2-2.2v-8.2H13.7" /><rect x="10.3" y="8.7" width="3.4" height="4.4" rx="1.3" /></svg></span>
               <span>百宝箱</span>
             </div>
             <h1>{isReg ? "注册账号" : "欢迎登录"}</h1>
