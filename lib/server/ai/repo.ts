@@ -154,11 +154,76 @@ export async function providerBoundToNonAsr(providerId: number): Promise<boolean
   return rows.length > 0;
 }
 
-type SettingKey = "default_daily_tokens" | "global_daily_cost_cap";
+type SettingKey = "default_daily_tokens" | "global_daily_cost_cap" | "web_search_enabled";
+const SETTING_DEFAULTS: Record<SettingKey, number> = {
+  default_daily_tokens: 100000,
+  global_daily_cost_cap: 20,
+  web_search_enabled: 1,
+};
 export async function getSetting(k: SettingKey): Promise<number> {
   const [rows] = await database().query<any[]>("SELECT v FROM settings WHERE k = ?", [k]);
-  return Number(rows[0]?.v);
+  return rows[0] ? Number(rows[0].v) : SETTING_DEFAULTS[k];
 }
 export async function setSetting(k: SettingKey, v: number) {
   await database().query("INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [k, String(v)]);
+}
+
+// 按用途批量同步该供应商下开放给用户选择的模型列表：保留已有单价/显示名，新增用默认名，取消勾选的移除，并保证默认模型有效
+export async function syncRoutesForPurpose(i: {
+  purpose: Purpose;
+  providerId: number;
+  models: string[];
+  defaultModel?: string;
+}): Promise<RouteView[]> {
+  const wanted = [...new Set(i.models.map((m) => m.trim()).filter(Boolean))];
+  const conn = await database().getConnection();
+  await conn.beginTransaction();
+  try {
+    const [existing] = await conn.query<any[]>(
+      "SELECT id, model, is_default, sort FROM ai_routes WHERE purpose = ? AND provider_id = ? FOR UPDATE",
+      [i.purpose, i.providerId],
+    );
+    const byModel = new Map(existing.map((r) => [r.model as string, r]));
+    const wantedSet = new Set(wanted);
+
+    // 移除未勾选的模型
+    const toDelete = existing.filter((r) => !wantedSet.has(r.model)).map((r) => r.id as number);
+    if (toDelete.length) {
+      await conn.query("DELETE FROM ai_routes WHERE id IN (?)", [toDelete]);
+    }
+
+    // 新增勾选的模型
+    let maxSort = existing.reduce((m, r) => Math.max(m, Number(r.sort) || 0), 0);
+    for (const model of wanted) {
+      if (!byModel.has(model)) {
+        maxSort += 10;
+        await conn.query(
+          "INSERT INTO ai_routes (purpose, provider_id, model, label, is_default, sort, input_price, output_price) VALUES (?, ?, ?, ?, 0, ?, 0, 0)",
+          [i.purpose, i.providerId, model, model, maxSort],
+        );
+      }
+    }
+
+    // 处理默认模型：若显式指定且仍在当前用途里则切换；否则若无默认则选排序最前的
+    const [allRows] = await conn.query<any[]>(
+      "SELECT id, model, is_default FROM ai_routes WHERE purpose = ? ORDER BY is_default DESC, sort, id",
+      [i.purpose],
+    );
+    if (allRows.length) {
+      const targetDef = i.defaultModel
+        ? allRows.find((r) => r.model === i.defaultModel)
+        : allRows.find((r) => r.is_default) ?? allRows[0];
+      if (targetDef) {
+        await conn.query("UPDATE ai_routes SET is_default = 0 WHERE purpose = ?", [i.purpose]);
+        await conn.query("UPDATE ai_routes SET is_default = 1 WHERE id = ?", [targetDef.id]);
+      }
+    }
+    await conn.commit();
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
+  return listRoutes();
 }

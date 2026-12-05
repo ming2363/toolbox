@@ -9,6 +9,7 @@ const schema = z.object({
   MYSQL_DATABASE: z.string().min(1),
   TB_MASTER_KEY: z.string().regex(/^[0-9a-f]{64}$/, "TB_MASTER_KEY 必须是 64 位十六进制"),
   COOKIE_SECURE: z.enum(["true", "false"]).default("true"),
+  SEARXNG_URL: z.string().default(""),
 });
 
 export type Env = z.infer<typeof schema>;

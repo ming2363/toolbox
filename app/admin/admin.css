@@ -128,9 +128,23 @@
 .seg a.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .sheet-error{color:var(--brand);font-size:13px;padding:10px 16px 0}
 
-/* 用途路由：每行 = 主区域（编辑）+ 操作按钮 */
-.route-row{padding-right:8px}
-.route-main{flex:1;min-width:0;text-align:left;background:none;padding:10px 8px 10px 16px}
-.route-act{font-size:14px;flex:none}
-.route-act.danger{color:var(--red)}
-.def-tag{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:600;color:var(--tint);background:var(--soft)}
+/* 用途路由：紧凑默认下拉 + 开放模型标签 */
+.purpose-block .sec-h{margin-bottom:8px}
+.def-row{gap:12px}
+.def-select{flex:1;min-width:0;text-align:right;text-align-last:right;font-weight:500;color:var(--label)}
+.chips-row{padding:12px 16px;background:var(--bg2);display:grid;gap:8px}
+.chips-head{display:flex;justify-content:space-between;align-items:center}
+.model-chips{display:flex;flex-wrap:wrap;gap:8px}
+.model-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:500;color:var(--label);background:var(--fill);border:1px solid transparent;cursor:pointer;max-width:100%;transition:background .12s,border-color .12s}
+.model-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model-chip:hover{background:var(--press)}
+.model-chip.is-def{background:var(--soft);color:var(--tint);border-color:rgba(208,49,45,.24)}
+.chip-dot{width:6px;height:6px;border-radius:50%;background:var(--tint);flex:none}
+
+/* 模型多选弹窗 */
+.picker-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.picker-seg{min-width:180px}
+.picker-ops{display:flex;align-items:center;gap:4px}
+.picker-list{max-height:50vh;overflow-y:auto}
+.picker-row{cursor:pointer;gap:12px}
+.picker-check{width:18px;height:18px;accent-color:var(--brand);flex:none;cursor:pointer}

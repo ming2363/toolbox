@@ -5,9 +5,12 @@ import { recordCall } from "./ledger";
 import { resolveTargets, type Purpose, type Target } from "./repo";
 import { chatCompletion, chatStream, embeddings, imageGeneration, rerank, transcribe, type ChatBody } from "./upstream";
 import { parseWav, transcribeVolc, type SocketFactory } from "./volc-asr";
+import { isWebSearchActive, mergeWebSearchTool, parseSearchQuery, runWebSearch, WEB_SEARCH_TOOL_NAME } from "./web-search";
 
 type Ctx = { user: UserRow; appCode: string };
 type Priced = { inputTokens: number; outputTokens: number; cost?: number };
+
+const MAX_WEB_SEARCH_ROUNDS = 2;
 
 // 可以换模型重试的错误：超时、连不上、上游 5xx、上游 429；请求本身有问题（4xx）不换
 export function isRetryable(e: unknown): boolean {
@@ -17,10 +20,32 @@ export function isRetryable(e: unknown): boolean {
 const statusOf = (e: unknown) => (e instanceof HttpError && e.code === "UPSTREAM_TIMEOUT" ? "timeout" : "error");
 const base = (ctx: Ctx, purpose: Purpose, t: Target, overQuota: boolean) => ({ userId: ctx.user.id, appCode: ctx.appCode, purpose, providerId: t.providerId, model: t.model, overQuota });
 
+// 兼容旧版 search 用途：若未单独配 search 路由，自动落到 text 路由（已内置通用 web_search 工具）
+async function resolveChatTargets(purpose: "text" | "vision" | "search", model?: string): Promise<Target[]> {
+  if (purpose !== "search") return resolveTargets(purpose, model);
+  try {
+    return await resolveTargets("search", model);
+  } catch (e) {
+    if (e instanceof HttpError && e.code === "ROUTE_NOT_CONFIGURED") return resolveTargets("text", model);
+    throw e;
+  }
+}
+
+async function shouldEnableWebSearch(purpose: "text" | "vision" | "search", body: ChatBody): Promise<boolean> {
+  if (purpose !== "text" && purpose !== "search") return false;
+  if (body.tool_choice === "none") return false;
+  return isWebSearchActive();
+}
+
+function toolsForRound(callerTools: unknown[] | undefined, withSearch: boolean): unknown[] | undefined {
+  const merged = withSearch ? mergeWebSearchTool(callerTools) : (callerTools ?? []);
+  return merged.length ? merged : undefined;
+}
+
 // 统一流程：额度检查 → 按顺序尝试各模型 → 记账（成功或失败都记）。cost 可由调用方指定（按张、按时长），否则按 Token 计
-async function run<T>(ctx: Ctx, purpose: Purpose, model: string | undefined, call: (t: Target) => Promise<T & Priced>) {
+async function run<T>(ctx: Ctx, purpose: Purpose, model: string | undefined, call: (t: Target) => Promise<T & Priced>, targetsOverride?: Target[]) {
   const { overQuota } = await checkQuota(ctx.user);
-  const targets = await resolveTargets(purpose, model);
+  const targets = targetsOverride ?? await resolveTargets(purpose, model);
   let last: unknown;
   for (const t of targets) {
     const started = Date.now();
@@ -37,19 +62,179 @@ async function run<T>(ctx: Ctx, purpose: Purpose, model: string | undefined, cal
   throw last;
 }
 
-export function gatewayChat(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string) {
-  return run(ctx, ctx.purpose, model, (t) => chatCompletion(t, body));
+async function chatWithWebSearch(t: Target, body: ChatBody) {
+  let messages = [...body.messages];
+  let totalIn = 0;
+  let totalOut = 0;
+  for (let round = 0; round <= MAX_WEB_SEARCH_ROUNDS; round++) {
+    const canSearch = round < MAX_WEB_SEARCH_ROUNDS;
+    const hasCallerTools = Boolean(body.tools?.length);
+    const tools = canSearch ? toolsForRound(body.tools, true) : hasCallerTools ? body.tools : toolsForRound(body.tools, true);
+    const toolChoice = !canSearch && !hasCallerTools ? "none" : body.tool_choice;
+    const out = await chatCompletion(t, { ...body, messages, tools, ...(toolChoice !== undefined ? { tool_choice: toolChoice } : {}) });
+    totalIn += out.inputTokens;
+    totalOut += out.outputTokens;
+    const msg = out.json.choices?.[0]?.message;
+    const calls: Array<{ id: string; type?: string; function?: { name?: string; arguments?: string } }> = msg?.tool_calls ?? [];
+    if (!calls.length || round >= MAX_WEB_SEARCH_ROUNDS) {
+      return { json: out.json, inputTokens: totalIn, outputTokens: totalOut };
+    }
+    const allWebSearch = calls.every((c) => c.function?.name === WEB_SEARCH_TOOL_NAME);
+    if (!allWebSearch) {
+      return { json: out.json, inputTokens: totalIn, outputTokens: totalOut };
+    }
+    messages = [...messages, { role: "assistant", content: msg.content ?? null, tool_calls: calls }];
+    const results = await Promise.all(calls.map((c) => runWebSearch(parseSearchQuery(c.function?.arguments ?? ""))));
+    for (let i = 0; i < calls.length; i++) {
+      messages.push({ role: "tool", tool_call_id: calls[i]!.id, content: JSON.stringify(results[i]) });
+    }
+  }
+  throw new HttpError(502, "UPSTREAM_ERROR");
+}
+
+export async function gatewayChat(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string) {
+  const targets = await resolveChatTargets(ctx.purpose, model);
+  const searchOn = await shouldEnableWebSearch(ctx.purpose, body);
+  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(t, body) : chatCompletion(t, body)), targets);
+}
+
+// 流式对话中自动执行 web_search：未触发工具时零缓冲直出；触发纯 web_search 时在网关内部搜索并续流，对调用方透明
+function driveStreamWithWebSearch(
+  t: Target,
+  body: ChatBody,
+  first: Awaited<ReturnType<typeof chatStream>>,
+) {
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  type Usage = { inputTokens: number; outputTokens: number; status: "ok" | "error" };
+  let resolveUsage!: (u: Usage) => void;
+  const usage = new Promise<Usage>((r) => (resolveUsage = r));
+  let totalIn = 0;
+  let totalOut = 0;
+  let cancelled = false;
+  let activeReader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(ctrl) {
+      try {
+        let messages = [...body.messages];
+        let current = first;
+        for (let round = 0; round <= MAX_WEB_SEARCH_ROUNDS; round++) {
+          const reader = current.stream.getReader();
+          activeReader = reader;
+          const toolCalls = new Map<number, { id: string; name: string; arguments: string }>();
+          const bufferedToolLines: string[] = [];
+          let buf = "";
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const lines = buf.split("\n");
+            buf = lines.pop() ?? "";
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith("data:")) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === "[DONE]") continue;
+              let parsed: any;
+              try { parsed = JSON.parse(payload); } catch { continue; }
+              const choice = parsed.choices?.[0];
+              const delta = choice?.delta;
+              if (delta?.tool_calls?.length) {
+                bufferedToolLines.push(`data: ${payload}\n\n`);
+                for (const tc of delta.tool_calls) {
+                  const idx = Number(tc.index ?? 0);
+                  const prev = toolCalls.get(idx) ?? { id: "", name: "", arguments: "" };
+                  toolCalls.set(idx, {
+                    id: tc.id || prev.id,
+                    name: tc.function?.name || prev.name,
+                    arguments: prev.arguments + (tc.function?.arguments ?? ""),
+                  });
+                }
+              } else if (choice?.finish_reason === "tool_calls") {
+                bufferedToolLines.push(`data: ${payload}\n\n`);
+              } else {
+                ctrl.enqueue(enc.encode(`data: ${payload}\n\n`));
+              }
+            }
+          }
+          activeReader = null;
+          const u = await current.usage;
+          totalIn += u.inputTokens;
+          totalOut += u.outputTokens;
+          if (cancelled) {
+            resolveUsage({ inputTokens: totalIn, outputTokens: totalOut, status: "error" });
+            return;
+          }
+
+          if (!toolCalls.size) {
+            ctrl.enqueue(enc.encode("data: [DONE]\n\n"));
+            ctrl.close();
+            resolveUsage({ inputTokens: totalIn, outputTokens: totalOut, status: u.status });
+            return;
+          }
+
+          const list = [...toolCalls.values()];
+          const allWebSearch = list.every((c) => c.name === WEB_SEARCH_TOOL_NAME);
+          if (!allWebSearch) {
+            for (const line of bufferedToolLines) ctrl.enqueue(enc.encode(line));
+            ctrl.enqueue(enc.encode("data: [DONE]\n\n"));
+            ctrl.close();
+            resolveUsage({ inputTokens: totalIn, outputTokens: totalOut, status: u.status });
+            return;
+          }
+          if (round >= MAX_WEB_SEARCH_ROUNDS) {
+            ctrl.enqueue(enc.encode("data: [DONE]\n\n"));
+            ctrl.close();
+            resolveUsage({ inputTokens: totalIn, outputTokens: totalOut, status: u.status });
+            return;
+          }
+
+          // 全是 web_search：网关内部并发搜索，然后用同一模型继续流式回答
+          messages = [...messages, {
+            role: "assistant",
+            content: null,
+            tool_calls: list.map((c, idx) => ({ id: c.id || `ws_${round}_${idx}`, type: "function", function: { name: c.name, arguments: c.arguments } })),
+          }];
+          const results = await Promise.all(list.map((c) => runWebSearch(parseSearchQuery(c.arguments))));
+          for (let i = 0; i < list.length; i++) {
+            messages.push({ role: "tool", tool_call_id: list[i]!.id || `ws_${round}_${i}`, content: JSON.stringify(results[i]) });
+          }
+          const nextRound = round + 1;
+          const canSearchNext = nextRound < MAX_WEB_SEARCH_ROUNDS;
+          const hasCallerTools = Boolean(body.tools?.length);
+          const nextTools = canSearchNext ? toolsForRound(body.tools, true) : hasCallerTools ? body.tools : toolsForRound(body.tools, true);
+          const nextToolChoice = !canSearchNext && !hasCallerTools ? "none" : body.tool_choice;
+          current = await chatStream(t, { ...body, messages, tools: nextTools, ...(nextToolChoice !== undefined ? { tool_choice: nextToolChoice } : {}) });
+        }
+      } catch (e) {
+        resolveUsage({ inputTokens: totalIn, outputTokens: totalOut, status: "error" });
+        if (!cancelled) ctrl.error(e);
+      }
+    },
+    cancel() {
+      cancelled = true;
+      resolveUsage({ inputTokens: totalIn, outputTokens: totalOut, status: "error" });
+      return activeReader?.cancel();
+    },
+  });
+
+  return { stream, usage };
 }
 
 // 只有 chatStream 本身失败（还没拿到响应体）时才换下一个；拿到流以后不再换
 export async function gatewayChatStream(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string): Promise<{ stream: ReadableStream<Uint8Array>; model: string }> {
   const { overQuota } = await checkQuota(ctx.user);
-  const targets = await resolveTargets(ctx.purpose, model);
+  const targets = await resolveChatTargets(ctx.purpose, model);
+  const searchOn = await shouldEnableWebSearch(ctx.purpose, body);
+  const firstBody = searchOn ? { ...body, tools: toolsForRound(body.tools, true) } : body;
   let last: unknown;
   for (const t of targets) {
     const started = Date.now();
     try {
-      const { stream, usage } = await chatStream(t, body);
+      const upstream = await chatStream(t, firstBody);
+      const { stream, usage } = searchOn ? driveStreamWithWebSearch(t, body, upstream) : upstream;
       // 正常结束记 ok；中途取消或上游断开记 error，仍按已解析到的用量计费
       usage.then((u) => recordCall({ ...base(ctx, ctx.purpose, t, overQuota), inputTokens: u.inputTokens, outputTokens: u.outputTokens, cost: costOf(u.inputTokens, u.outputTokens, t.inputPrice, t.outputPrice), durationMs: Date.now() - started, status: u.status })).catch((e) => console.error("流式记账失败", e));
       return { stream, model: t.model };

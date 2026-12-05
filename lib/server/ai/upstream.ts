@@ -29,8 +29,20 @@ async function post(t: Target, path: string, init: { json?: unknown; form?: Form
   }
 }
 
-// extra（深度思考等参数）展开到上游请求体顶层
-const payloadOf = (t: Target, body: ChatBody) => { const { extra, ...rest } = body; return { ...rest, ...(extra ?? {}), model: t.model }; };
+// extra（深度思考等参数）展开到上游请求体顶层；对 Gemini 系列把 enable_thinking=false 映射为 reasoning_effort="none" 并保底 max_tokens
+const payloadOf = (t: Target, body: ChatBody) => {
+  const { extra, ...rest } = body;
+  const isGemini = /^gemini-/i.test(t.model);
+  const adapted: Record<string, unknown> = { ...(extra ?? {}) };
+  if (isGemini && adapted.enable_thinking === false && !adapted.reasoning_effort) {
+    adapted.reasoning_effort = "none";
+  }
+  const out: Record<string, unknown> = { ...rest, ...adapted, model: t.model };
+  if (isGemini && typeof out.max_tokens === "number" && out.max_tokens < 4096) {
+    out.max_tokens = 4096;
+  }
+  return out;
+};
 
 export async function chatCompletion(t: Target, body: ChatBody) {
   const json: any = await (await post(t, "/chat/completions", { json: payloadOf(t, body) })).json();
