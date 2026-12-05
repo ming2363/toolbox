@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模型权限 · 百宝箱管理后台</title>
+<link rel="stylesheet" href="../../assets/style.css">
+<style>
+.perm-role{border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px 16px;margin-bottom:12px;background:var(--bg-page)}
+.perm-role-h{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.perm-role-h b{font-size:15px}
+.perm-role-h .meta{font-size:13px;color:var(--text-secondary);margin-left:auto}
+.perm-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.perm-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:16px;border:1px solid var(--border-color);background:#fff;font-size:13px;font-weight:500;cursor:pointer;user-select:none;-webkit-user-select:none;transition:border-color .15s,background .15s}
+.perm-chip input{display:none}
+.perm-chip .tick{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--border-color);flex:none;display:grid;place-items:center}
+.perm-chip.on{border-color:#D0312D;background:#FCF1F3;color:#D0312D;font-weight:600}
+.perm-chip.on .tick{border-color:#D0312D;background:#D0312D}
+.perm-chip.on .tick::after{content:"";width:6px;height:3px;border-left:1.6px solid #fff;border-bottom:1.6px solid #fff;transform:rotate(-45deg) translateY(-1px)}
+.perm-foot{display:flex;align-items:center;gap:12px;margin-top:14px}
+.perm-saved{font-size:13px;color:#34C759;font-weight:600;opacity:0;transition:opacity .2s}
+.perm-saved.show{opacity:1}
+.perm-static{font-size:13px;color:var(--text-secondary);padding:8px 0 2px}
+</style>
+</head>
+<body>
+<header class="tb-header">
+  <div class="tb-header-inner">
+    <a href="../index.html" class="brand-logo">
+      <span class="brand-icon" aria-hidden="true">🧰</span>
+      <span class="brand-text"><span class="hide-mobile">百宝箱 · </span>管理后台</span>
+    </a>
+    <div class="header-actions">
+      <a href="../index.html" class="btn btn-sm btn-outline">返回首页</a>
+      <a href="../me.html" class="user-pill"><span class="avatar-circle">张</span><span class="user-name">张明</span></a>
+    </div>
+  </div>
+</header>
+
+<div class="admin-shell">
+  <nav class="admin-nav" aria-label="管理后台导航">
+    <a href="../../admin/users.html" class="admin-nav-link"><span aria-hidden="true">👥</span><span>用户管理</span></a>
+    <a href="../../admin/ai.html" class="admin-nav-link active"><span aria-hidden="true">🤖</span><span>AI 网关</span></a>
+    <a href="../../admin/apps.html" class="admin-nav-link"><span aria-hidden="true">🧩</span><span>应用登记</span></a>
+  </nav>
+
+  <main class="admin-main">
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">模型权限</h2>
+        <span style="font-size:13px;color:var(--text-secondary)">文字 · 视觉</span>
+      </div>
+
+      <div class="perm-role">
+        <div class="perm-role-h"><b>管理员</b><span class="meta">全部模型</span></div>
+      </div>
+
+      <div class="perm-role">
+        <div class="perm-role-h"><b>普通用户</b><span class="meta" id="permCount">已选 3 个</span></div>
+        <div class="perm-chips" id="permChips"></div>
+      </div>
+
+      <div class="perm-foot">
+        <button type="button" class="btn btn-primary" id="permSave">保存</button>
+        <span class="perm-saved" id="permSaved">已保存</span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+var MODELS=[
+  {id:'gemini-4-hydrogen',on:true},
+  {id:'deepseek-v4.1-flash-1017',on:true},
+  {id:'qwen4-max',on:false},
+  {id:'gemini-4-carbon',on:false},
+  {id:'deepseek-flash',on:false},
+  {id:'deepseek-v4-pro',on:false},
+  {id:'gemini-4-neon',on:false},
+  {id:'glm-5.4',on:false},
+  {id:'kimi-k3.1-pro',on:false},
+  {id:'qwen4-35b-a3b',on:true}
+];
+var box=document.getElementById('permChips');
+function render(){
+  box.innerHTML=MODELS.map(function(m,i){return '<label class="perm-chip'+(m.on?' on':'')+'" data-i="'+i+'"><input type="checkbox"'+(m.on?' checked':'')+'><span class="tick"></span>'+m.id+'</label>'}).join('');
+  document.getElementById('permCount').textContent='已选 '+MODELS.filter(function(m){return m.on}).length+' 个';
+}
+render();
+box.addEventListener('change',function(e){
+  var l=e.target.closest('.perm-chip');if(!l)return;
+  MODELS[Number(l.dataset.i)].on=e.target.checked;render();
+});
+document.getElementById('permSave').onclick=function(){
+  var s=document.getElementById('permSaved');s.classList.add('show');
+  setTimeout(function(){s.classList.remove('show')},1600);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>问答 · 数据变更 · 健康小助手</title>
+<link rel="stylesheet" href="../../v2/assets/ios.css">
+<style>
+.ask-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.session-panel{display:none}
+.sess-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:.5px solid var(--sep)}
+.sess-head h2{font-size:17px;font-weight:700}
+.sess-item{display:flex;flex-direction:column;gap:4px;padding:13px 16px;width:100%;text-align:left;background:var(--bg2);position:relative}
+.sess-item+.sess-item::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.sess-item.active{background:var(--soft)}
+.sess-item .s-title{font-size:15px;font-weight:600}
+.sess-item.active .s-title{color:var(--tint)}
+.sess-item .s-sub{font-size:13px;color:var(--label2)}
+.ask-bar-wrap{display:grid;gap:12px}
+.ask-box{display:flex;align-items:center;background:var(--bg2);border-radius:16px;padding:0 6px 0 14px;gap:8px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.ask-box>svg{width:18px;height:18px;color:var(--label2);flex:none}
+.ask-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px;padding:13px 0}
+.ask-box .btn{padding:0 16px;font-size:15px;flex:none}
+.chat-stream{display:grid;gap:16px}
+.msg-user{display:flex;justify-content:flex-end}
+.msg-user .bubble{max-width:84%;padding:12px 16px;border-radius:18px 18px 4px 18px;background:var(--tint);color:#fff;font-size:15px;line-height:1.5;word-break:break-word;white-space:pre-line}
+.msg-ai{background:var(--bg2);border-radius:var(--r-lg);overflow:hidden}
+.tool-step{display:flex;align-items:center;gap:8px;padding:12px 16px 0;font-size:13px;color:var(--label2)}
+.tool-step svg{width:16px;height:16px;flex:none}
+.ai-body{padding:12px 16px 14px;font-size:15px;line-height:1.65;white-space:pre-line}
+.ref-foot{padding:12px 16px 14px;border-top:.5px solid var(--sep);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
+.ref-foot .ref-k{color:var(--label2);font-weight:600}
+.ref-link{display:inline-flex;align-items:center;gap:4px;color:var(--tint);font-weight:500;padding:4px 10px;border-radius:12px;background:var(--soft);text-decoration:none}
+/* 数据变更卡片 */
+.draft{border-top:.5px solid var(--sep)}
+.dg-head{display:flex;align-items:center;gap:8px;padding:12px 16px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.dg-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.dg-name{font-size:14px;font-weight:600}
+.dg-count{font-size:12px;color:var(--label2)}
+.dg-chev{margin-left:auto;width:12px;height:12px;color:var(--label3);transition:transform .2s;flex:none}
+.dg.closed .dg-chev{transform:rotate(-90deg)}
+.dg.closed .dg-rows{display:none}
+.dg-rows{padding:0 16px 6px}
+.dr{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:.5px solid var(--sep);flex-wrap:wrap}
+.dr input,.dr select{border:.5px solid var(--sep);border-radius:8px;background:var(--bg);padding:6px 8px;font-size:14px;min-width:0;color:var(--label)}
+.dr input:focus,.dr select:focus{outline:none;border-color:var(--tint)}
+.dr .d{width:98px}
+.dr .n{width:56px;text-align:right}
+.dr .k{width:88px}
+.dr .u{font-size:12px;color:var(--label2);flex:none}
+.dr .x{margin-left:auto;width:26px;height:26px;border-radius:13px;background:var(--fill);color:var(--label2);font-size:15px;line-height:1;flex:none}
+.dr .x:hover{background:var(--press);color:var(--red)}
+.dr .fixed{font-size:14px;color:var(--label)}
+.dr .fixed.red{color:var(--red)}
+.draft-foot{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:.5px solid var(--sep)}
+.draft-total{font-size:13px;color:var(--label2);margin-right:auto}
+.draft-done{display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:14px;font-weight:600}
+.draft-done svg{width:20px;height:20px;flex:none}
+.draft-done.ok{color:var(--green)}
+.draft-done.off{color:var(--label2);font-weight:500}
+.draft-done .ref-link{margin-left:auto;font-weight:500}
+.draft-done .sub{font-weight:400;color:var(--label2);font-size:13px}
+/* 模型提问的快捷选项 */
+.q-opts{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}
+.q-opt{padding:8px 16px;border-radius:17px;border:1px solid var(--tint);color:var(--tint);background:var(--bg2);font-size:14px;font-weight:600}
+.q-opt.on{background:var(--tint);color:#fff}
+.q-opts.answered .q-opt{cursor:default}
+.q-opts.answered .q-opt:not(.on){opacity:.35}
+@media(min-width:1024px){.ask-layout{grid-template-columns:280px minmax(0,1fr);gap:24px}.session-panel{display:block;position:sticky;top:64px}}
+@media(max-width:767px){
+  body.chatting .ask-bar-wrap{position:fixed;left:0;right:0;bottom:calc(55px + env(safe-area-inset-bottom));z-index:25;padding:8px 12px;background:rgba(247,247,248,.94);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
+  body.chatting .main{padding-bottom:150px}
+}
+</style>
+</head>
+<body class="chatting">
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="../../v2/health/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="../../v2/health/food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item on" href="ask-draft.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.2"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item" href="../../v2/health/data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="../../v2/health/me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>百宝箱</a>
+      <span class="nb-title">问答</span>
+      <div class="nb-right"></div>
+    </header>
+    <div class="page-head"><div><h1>问答</h1></div><div class="actions"><button type="button" class="btn btn-gray btn-sm">新对话</button></div></div>
+
+    <div class="wrap">
+      <div class="ask-layout">
+        <aside class="session-panel group">
+          <div class="sess-head"><h2>会话列表</h2><button type="button" class="text-btn" style="padding:0;font-size:14px;font-weight:600">+ 新对话</button></div>
+          <button type="button" class="sess-item active"><span class="s-title">导入对话数据</span><span class="s-sub">12-05 10:32</span></button>
+          <button type="button" class="sess-item"><span class="s-title">目标调整</span><span class="s-sub">12-05 10:35</span></button>
+          <button type="button" class="sess-item"><span class="s-title">我最近睡得怎么样</span><span class="s-sub">12-04 21:10</span></button>
+        </aside>
+
+        <div class="stack">
+          <div class="ask-bar-wrap">
+            <form class="ask-box" onsubmit="return false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input type="text" placeholder="问问健康助手…" autocomplete="off">
+              <button type="submit" class="btn btn-fill">提问</button>
+            </form>
+          </div>
+
+          <div class="chat-stream">
+
+            <div class="msg-user"><div class="bubble">这是我在另一个 AI 里的对话记录，把里面的身体数据整理进系统：
+我最近一周早上称的体重：11月20日 72.4，11月22日 72.1，11月24日 71.9，11月26日 71.8，11月28日 71.5，11月30日 71.6。
+昨晚睡了 7 小时 20 分，前一晚 6 小时 50 分。今早血压 128/82，昨晚 125/80。
+周三跑步 30 分钟，周一力量训练 45 分钟，上周日快走 40 分钟。昨天喝水 1800ml，前天 1500ml。</div></div>
+
+            <article class="msg-ai">
+              <div class="tool-step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.4"/></svg><span>提取了：体重历史、睡眠、血压、运动、喝水</span></div>
+              <div class="ai-body">从这段对话里提取出 15 条记录：</div>
+              <div class="draft" id="d1" data-kind="import">
+                <div class="dg" data-color="var(--tint)">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--tint)"></span><span class="dg-name">体重历史</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><input class="d" value="2026-11-20"><input class="n" value="72.4"><span class="u">kg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-22"><input class="n" value="72.1"><span class="u">kg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-24"><input class="n" value="71.9"><span class="u">kg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-26"><input class="n" value="71.8"><span class="u">kg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-28"><input class="n" value="71.5"><span class="u">kg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-30"><input class="n" value="71.6"><span class="u">kg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                  </div>
+                </div>
+                <div class="dg" data-color="var(--teal)">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--teal)"></span><span class="dg-name">睡眠</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><input class="d" value="2026-12-04"><input class="n" value="440"><span class="u">分钟</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-12-03"><input class="n" value="410"><span class="u">分钟</span><button type="button" class="x" aria-label="移除">×</button></div>
+                  </div>
+                </div>
+                <div class="dg" data-color="var(--red)">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--red)"></span><span class="dg-name">血压</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><input class="d" value="2026-12-05"><input class="n" style="width:76px" value="128/82"><span class="u">mmHg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-12-04"><input class="n" style="width:76px" value="125/80"><span class="u">mmHg</span><button type="button" class="x" aria-label="移除">×</button></div>
+                  </div>
+                </div>
+                <div class="dg" data-color="var(--orange)">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--orange)"></span><span class="dg-name">运动</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><input class="d" value="2026-12-02"><select class="k"><option>跑步</option><option>快走</option><option>骑行</option><option>力量训练</option><option>游泳</option></select><input class="n" value="30"><span class="u">分钟</span><input class="n" value="324"><span class="u">千卡</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-30"><select class="k"><option>力量训练</option><option>跑步</option><option>快走</option></select><input class="n" value="45"><span class="u">分钟</span><input class="n" value="270"><span class="u">千卡</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-11-29"><select class="k"><option>快走</option><option>跑步</option></select><input class="n" value="40"><span class="u">分钟</span><input class="n" value="206"><span class="u">千卡</span><button type="button" class="x" aria-label="移除">×</button></div>
+                  </div>
+                </div>
+                <div class="dg" data-color="var(--green)">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--green)"></span><span class="dg-name">喝水</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><input class="d" value="2026-12-04"><input class="n" value="1800"><span class="u">ml</span><button type="button" class="x" aria-label="移除">×</button></div>
+                    <div class="dr"><input class="d" value="2026-12-03"><input class="n" value="1500"><span class="u">ml</span><button type="button" class="x" aria-label="移除">×</button></div>
+                  </div>
+                </div>
+                <div class="draft-foot"><span class="draft-total"></span><button type="button" class="text-btn" data-cancel>取消</button><button type="button" class="btn btn-fill btn-sm" data-confirm>确认入库</button></div>
+              </div>
+            </article>
+
+            <div class="msg-user"><div class="bubble">把目标体重改成 68 公斤，90 天达成</div></div>
+            <article class="msg-ai">
+              <div class="ai-body">当前 71.6 公斤，目标调整如下：</div>
+              <div class="draft" id="d2" data-kind="goal">
+                <div class="dg">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--tint)"></span><span class="dg-name">减重目标</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><span class="u" style="width:64px">目标体重</span><input class="n" value="68"><span class="u">kg</span></div>
+                    <div class="dr"><span class="u" style="width:64px">计划天数</span><input class="n" value="90"><span class="u">天</span></div>
+                  </div>
+                </div>
+                <div class="draft-foot"><span class="draft-total"></span><button type="button" class="text-btn" data-cancel>取消</button><button type="button" class="btn btn-fill btn-sm" data-confirm>确认修改</button></div>
+              </div>
+            </article>
+
+            <div class="msg-user"><div class="bubble">把 11 月 28 日那两条血压记录删掉</div></div>
+            <article class="msg-ai">
+              <div class="tool-step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10.5H9.5L5 19.5V16H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.4"/></svg><span>查看了：近 7 天血压血糖与运动</span></div>
+              <div class="ai-body">找到 2 条记录，将删除：</div>
+              <div class="draft" id="d3" data-kind="delete">
+                <div class="dg">
+                  <div class="dg-head"><span class="dg-dot" style="background:var(--red)"></span><span class="dg-name">删除 · 血压</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>
+                  <div class="dg-rows">
+                    <div class="dr"><span class="fixed">11月28日 08:10</span><span class="fixed red num">128/82 mmHg</span><button type="button" class="x" aria-label="保留此行">×</button></div>
+                    <div class="dr"><span class="fixed">11月28日 20:30</span><span class="fixed red num">125/80 mmHg</span><button type="button" class="x" aria-label="保留此行">×</button></div>
+                  </div>
+                </div>
+                <div class="draft-foot"><span class="draft-total"></span><button type="button" class="text-btn" data-cancel>取消</button><button type="button" class="btn btn-sm" style="background:var(--red);color:#fff" data-confirm>确认删除</button></div>
+              </div>
+            </article>
+
+            <div class="msg-user"><div class="bubble">帮我记一下：昨天练了会儿胸，练完感觉状态不错。</div></div>
+            <article class="msg-ai">
+              <div class="ai-body">昨天这次力量训练练了多久？</div>
+              <div class="q-opts" id="qOpts">
+                <button type="button" class="q-opt" data-m="30">30 分钟</button>
+                <button type="button" class="q-opt" data-m="45">45 分钟</button>
+                <button type="button" class="q-opt" data-m="60">60 分钟</button>
+              </div>
+            </article>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <a href="../../v2/health/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="../../v2/health/food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a class="on" href="ask-draft.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.2"/></svg>问答</a>
+  <a href="../../v2/health/data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<script>
+var OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.5l2.8 2.8L16.5 9"/></svg>';
+function refresh(card){
+  var total=0;
+  card.querySelectorAll('.dg').forEach(function(g){
+    var n=g.querySelectorAll('.dr').length;total+=n;
+    g.querySelector('.dg-count').textContent=n+' 条';
+  });
+  var t=card.querySelector('.draft-total');
+  if(t)t.textContent='共 '+total+' 条';
+  var btn=card.querySelector('[data-confirm]');
+  if(btn)btn.disabled=total===0;
+  return total;
+}
+function bindDraft(card){
+  refresh(card);
+  card.addEventListener('click',function(e){
+    var head=e.target.closest('.dg-head');
+    if(head){head.parentElement.classList.toggle('closed');return}
+    var x=e.target.closest('.x');
+    if(x){x.closest('.dr').remove();refresh(card);return}
+    if(e.target.closest('[data-cancel]')){
+      card.innerHTML='<div class="draft-done off">已取消</div>';return;
+    }
+    var cf=e.target.closest('[data-confirm]');
+    if(cf){
+      var kind=card.dataset.kind,total=refresh(card);
+      if(kind==='import'){
+        var parts=[];card.querySelectorAll('.dg').forEach(function(g){var n=g.querySelectorAll('.dr').length;if(n)parts.push(g.querySelector('.dg-name').textContent+' '+n)});
+        card.innerHTML='<div class="draft-done ok">'+OK+'<span>已入库 '+total+' 条</span><span class="sub">'+parts.join(' · ')+'</span><a class="ref-link" href="../../v2/health/data.html">查看数据</a></div>';
+      }else if(kind==='goal'){
+        card.innerHTML='<div class="draft-done ok">'+OK+'<span>目标已更新</span><span class="sub">68 kg · 90 天</span><a class="ref-link" href="../../v2/health/index.html">今日页</a></div>';
+      }else{
+        card.innerHTML='<div class="draft-done ok">'+OK+'<span>已删除 '+total+' 条血压记录</span><a class="ref-link" href="../../v2/health/data.html">查看数据</a></div>';
+      }
+    }
+  });
+}
+document.querySelectorAll('.draft').forEach(bindDraft);
+var qOpts=document.getElementById('qOpts');
+qOpts.addEventListener('click',function(e){
+  var b=e.target.closest('.q-opt');
+  if(!b||qOpts.classList.contains('answered'))return;
+  qOpts.classList.add('answered');b.classList.add('on');
+  qOpts.querySelectorAll('.q-opt').forEach(function(o){o.disabled=true});
+  var m=Number(b.dataset.m),kcal=Math.round(5*72*m/60);
+  var stream=document.querySelector('.chat-stream');
+  stream.insertAdjacentHTML('beforeend','<div class="msg-user"><div class="bubble">'+m+' 分钟</div></div>'
+    +'<article class="msg-ai"><div class="ai-body">12月4日 力量训练 '+m+' 分钟，消耗按估算：</div>'
+    +'<div class="draft" data-kind="import"><div class="dg"><div class="dg-head"><span class="dg-dot" style="background:var(--orange)"></span><span class="dg-name">运动</span><span class="dg-count"></span><svg class="dg-chev" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></div>'
+    +'<div class="dg-rows"><div class="dr"><input class="d" value="2026-12-04"><select class="k"><option>力量训练</option><option>跑步</option><option>快走</option><option>游泳</option></select><input class="n" value="'+m+'"><span class="u">分钟</span><input class="n" value="'+kcal+'"><span class="u">千卡</span><button type="button" class="x" aria-label="移除">×</button></div></div></div>'
+    +'<div class="draft-foot"><span class="draft-total"></span><button type="button" class="text-btn" data-cancel>取消</button><button type="button" class="btn btn-fill btn-sm" data-confirm>确认入库</button></div></div></article>');
+  var card=stream.lastElementChild.querySelector('.draft');
+  bindDraft(card);
+  stream.lastElementChild.scrollIntoView({behavior:'smooth',block:'end'});
+});
+var qm=new URLSearchParams(location.search).get('q');
+if(qm){var qb=qOpts.querySelector('[data-m="'+qm+'"]');if(qb)qb.click()}
+</script>
+</body>
+</html>

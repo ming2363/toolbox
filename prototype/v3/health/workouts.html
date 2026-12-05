@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>运动 · 健康小助手</title>
+<link rel="stylesheet" href="../../v2/assets/ios.css">
+<style>
+.wo-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;grid-template-areas:"act" "form" "week" "hist"}
+.wo-act{grid-area:act}.wo-form{grid-area:form}.wo-week{grid-area:week}.wo-hist{grid-area:hist}
+@media(min-width:1024px){.wo-layout{grid-template-columns:400px minmax(0,1fr);grid-template-areas:"form act" "week hist"}}
+.sec-h{display:flex;align-items:baseline;gap:10px;padding:14px 16px 10px}
+.sec-h h2{font-size:17px;font-weight:700}
+.sec-h .meta{font-size:13px;color:var(--label2)}
+.sec-h .link{margin-left:auto;font-size:14px;color:var(--tint);font-weight:600;text-decoration:none}
+.wo-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+.wo-metric{background:var(--bg2);padding:12px 16px}
+.wo-metric .k{font-size:12px;font-weight:600;color:var(--label2)}
+.wo-metric .v{font-size:22px;font-weight:700;margin-top:2px}
+.wo-metric .v small{font-size:12px;font-weight:500;color:var(--label2)}
+.wo-metric .s{font-size:12px;color:var(--label2);margin-top:2px}
+.wo-sum{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:.5px solid var(--sep);font-size:14px;color:var(--label2)}
+.wo-sum b{color:var(--label);font-size:16px}
+.wo-sum .link{margin-left:auto;color:var(--tint);font-weight:600;text-decoration:none;font-size:13px}
+.wo-kinds{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 12px}
+.chipk{padding:7px 13px;border-radius:16px;background:var(--fill);font-size:14px;font-weight:500;transition:background .15s,color .15s}
+.chipk.on{background:var(--tint);color:#fff;font-weight:600}
+.wo-quick{display:flex;gap:8px;padding:0 16px 12px}
+.chipq{padding:5px 11px;border-radius:14px;background:var(--fill);font-size:13px;color:var(--label2);white-space:nowrap}
+.chipq.on{background:var(--soft);color:var(--tint);font-weight:600}
+.est-tag{font-size:11px;color:var(--tint);background:var(--soft);border-radius:8px;padding:2px 7px;margin-left:6px;font-weight:600}
+.wo-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+.wo-stat{background:var(--bg2);padding:12px 16px;text-align:left}
+.wo-stat .v{font-size:20px;font-weight:700;white-space:nowrap}
+.wo-stat .v small{font-size:12px;font-weight:500;color:var(--label2)}
+.wo-stat .k{font-size:12px;color:var(--label2);margin-top:2px}
+.wo-bars{display:flex;gap:8px;align-items:flex-end;height:104px;padding:16px 16px 6px}
+.wo-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.wo-bar .b{background:var(--soft);border-radius:6px 6px 0 0;min-height:3px}
+.wo-bar.today .b{background:var(--tint)}
+.wo-bar .d{font-size:11px;color:var(--label2);text-align:center}
+.wo-bar.today .d{color:var(--tint);font-weight:700}
+.wo-cmp{padding:0 16px 14px;font-size:13px;color:var(--label2)}
+.wo-hist .row .edit-btn{font-size:13px;color:var(--tint);font-weight:600;padding:4px 8px;flex:none}
+.wo-day{padding:10px 16px 4px;font-size:13px;font-weight:600;color:var(--label2)}
+.wo-hist .row{cursor:pointer}
+.wo-detail{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.wo-detail.hidden{display:none}
+@media(min-width:1024px){.wo-detail{grid-template-columns:repeat(2,minmax(0,1fr))}.wo-detail .span2{grid-column:1/-1}}
+.wd-head{display:flex;align-items:center;gap:10px}
+.wd-back{width:32px;height:32px;border-radius:16px;background:var(--fill);display:grid;place-items:center;flex:none}
+.wd-back svg{width:14px;height:14px}
+.wd-head h2{font-size:20px;font-weight:700}
+.wd-head .sub{font-size:13px;color:var(--label2)}
+.wd-main{padding:6px 16px 14px}
+.wd-main .v{font-size:40px;font-weight:800;letter-spacing:-.01em}
+.wd-main .v small{font-size:15px;font-weight:600;color:var(--label2)}
+.wd-sums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+.wd-sums .c{background:var(--bg2);padding:12px 16px}
+.wd-sums .v{font-size:18px;font-weight:700}
+.wd-sums .v small{font-size:11px;font-weight:500;color:var(--label2)}
+.wd-sums .k{font-size:12px;color:var(--label2);margin-top:2px}
+.wd-pair{display:flex;gap:24px;padding:14px 16px 6px}
+.wd-pair .v{font-size:26px;font-weight:700}
+.wd-pair .v small{font-size:12px;font-weight:500;color:var(--label2)}
+.wd-pair .k{font-size:12px;color:var(--label2);margin-top:2px}
+.wd-zones{padding:6px 16px 14px;display:grid;gap:8px}
+.wd-zone{display:flex;align-items:center;gap:10px;font-size:13px}
+.wd-zone .n{width:32px;color:var(--label2);flex:none}
+.wd-zone .bar{flex:1;height:8px;border-radius:4px;background:var(--fill);overflow:hidden}
+.wd-zone .bar i{display:block;height:100%;border-radius:4px}
+.wd-zone .t{width:64px;text-align:right;color:var(--label2);flex:none;font-size:12px}
+.wd-splits{padding:4px 16px 14px;display:grid;gap:8px}
+.wd-split{display:flex;align-items:center;gap:10px;font-size:13px}
+.wd-split .n{width:44px;color:var(--label2);flex:none}
+.wd-split .bar{flex:1;height:14px;border-radius:7px;background:var(--fill);overflow:hidden;position:relative}
+.wd-split .bar i{display:block;height:100%;border-radius:7px;background:var(--green)}
+.wd-split .p{width:70px;text-align:right;flex:none;font-weight:600}
+.wd-split .sw{width:72px;text-align:right;flex:none;font-size:11px;color:var(--label2)}
+.wd-split .tag{font-size:10px;color:#fff;background:var(--green);border-radius:7px;padding:1px 6px;flex:none}
+.wd-rings{display:flex;gap:28px;padding:14px 16px}
+.wd-ring{text-align:center}
+.wd-ring .r{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;margin:0 auto}
+.wd-ring .r i{width:64px;height:64px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-style:normal}
+.wd-ring .r b{font-size:20px;font-weight:700}
+.wd-ring .r small{display:block;font-size:10px;color:var(--label2);font-weight:500}
+.wd-ring .r i span{text-align:center}
+.wd-ring .k{font-size:12px;color:var(--label2);margin-top:8px}
+.wd-foot{display:flex;gap:24px;padding:0 16px 16px;flex-wrap:wrap}
+.wd-foot .v{font-size:18px;font-weight:700}
+.wd-foot .v small{font-size:11px;font-weight:500;color:var(--label2)}
+.wd-foot .k{font-size:12px;color:var(--label2);margin-top:2px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand"><span class="sb-logo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.2-4.4-9.2-8.8C1.3 8.4 3.3 4.8 6.9 4.8c2 0 3.4 1 5.1 2.9 1.7-1.9 3.1-2.9 5.1-2.9 3.6 0 5.6 3.6 4.1 6.9-2 4.4-9.2 8.8-9.2 8.8z"/></svg></span><span class="sb-text">健康小助手</span></div>
+    <a class="sb-cta" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="sb-text">记录</span></a>
+    <a class="sb-item" href="../../v2/health/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg><span class="sb-text">今日</span></a>
+    <a class="sb-item" href="../../v2/health/food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg><span class="sb-text">饮食</span></a>
+    <a class="sb-item" href="../../v2/health/ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.2"/></svg><span class="sb-text">问答</span></a>
+    <a class="sb-item on" href="../../v2/health/data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="sb-text">数据</span></a>
+    <a class="sb-item" href="../../v2/health/me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">我的</span></a>
+    <a class="sb-item sb-foot" href="../index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 18l-6-6 6-6"/></svg><span class="sb-text muted">百宝箱</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar">
+      <a class="nb-back" href="../../v2/health/data.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>数据</a>
+      <span class="nb-title">运动</span>
+      <div class="nb-right"></div>
+    </header>
+    <div class="page-head"><div><h1>运动</h1></div></div>
+
+    <div class="wrap">
+      <div class="wo-layout" id="woLayout">
+
+        <section class="group wo-act">
+          <div class="sec-h"><h2>今日活动</h2><span class="meta">12月5日</span></div>
+          <div class="wo-metrics">
+            <div class="wo-metric"><div class="k" style="color:var(--orange)">步数</div><div class="v num">8,432</div><div class="s">导入数据</div></div>
+            <div class="wo-metric"><div class="k" style="color:var(--teal)">距离</div><div class="v num">5.6<small> 公里</small></div><div class="s">导入数据</div></div>
+            <div class="wo-metric"><div class="k" style="color:var(--red)">活动消耗</div><div class="v num">320<small> 千卡</small></div><div class="s">导入数据</div></div>
+          </div>
+          <div class="wo-sum">手动运动 <b class="num" id="woManual">+0</b> 千卡 · 合计消耗 <b class="num" id="woBurn">320</b> 千卡<a class="link" href="../../v2/health/data.html">数据页</a></div>
+        </section>
+
+        <section class="group wo-form" id="woForm">
+          <div class="sec-h"><h2 id="formTitle">记录运动</h2></div>
+          <div class="wo-kinds" id="woKinds"></div>
+          <div class="field"><label>时长</label><input id="woMin" type="number" inputmode="numeric" value="30"><span class="unit">分钟</span></div>
+          <div class="wo-quick" id="woQuick"><button type="button" class="chipq" data-m="15">15</button><button type="button" class="chipq on" data-m="30">30</button><button type="button" class="chipq" data-m="45">45</button><button type="button" class="chipq" data-m="60">60</button></div>
+          <div class="field"><label>消耗<span class="est-tag" id="estTag">估算</span></label><input id="woKcal" type="number" inputmode="numeric" value="324"><span class="unit">千卡</span></div>
+          <div class="field"><label>日期</label><input id="woDate" type="text" value="2026-12-05" style="width:100px;flex:none;text-align:right"><div class="wo-quick" style="padding:0;margin-left:auto"><button type="button" class="chipq on" data-d="2026-12-05">今天</button><button type="button" class="chipq" data-d="2026-12-04">昨天</button></div></div>
+          <div class="pad"><button type="button" class="btn btn-fill btn-block" id="woSave">保存</button></div>
+        </section>
+
+        <section class="group wo-week">
+          <div class="sec-h"><h2>本周概览</h2><span class="meta">11月30日 – 12月6日</span></div>
+          <div class="wo-stats">
+            <div class="wo-stat"><div class="v num" id="wkCount">3<small> 次</small></div><div class="k">运动次数</div></div>
+            <div class="wo-stat"><div class="v num" id="wkMin">115<small> 分钟</small></div><div class="k">总时长</div></div>
+            <div class="wo-stat"><div class="v num" id="wkKcal">800<small> 千卡</small></div><div class="k">总消耗</div></div>
+          </div>
+          <div class="wo-bars" id="woBars"></div>
+          <div class="wo-cmp" id="woCmp">比上周多 25 分钟</div>
+        </section>
+
+        <section class="group wo-hist">
+          <div class="sec-h"><h2>历史记录</h2><span class="meta">近 30 天</span><a class="link" href="../../v2/health/data.html">全部数据</a></div>
+          <div id="woList"></div>
+        </section>
+
+      </div>
+
+      <div class="wo-detail hidden" id="woDetail"></div>
+    </div>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <a href="../../v2/health/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2" stroke-linecap="round"/></svg>今日</a>
+  <a href="../../v2/health/food.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 7v3h4"/></svg>饮食</a>
+  <a class="tab-center" href="#"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>记录</a>
+  <a href="../../v2/health/ask.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5c-1.3 0-2.5-.3-3.6-.9L4 19.5l1.4-4.4A7.5 7.5 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.2"/></svg>问答</a>
+  <a class="on" href="../../v2/health/data.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>数据</a>
+</nav>
+
+<script>
+var MET={'快走':4.3,'跑步':9,'骑行':6.8,'力量训练':5,'游泳':8,'跳绳':11,'瑜伽':3,'徒步':6,'球类':7,'其他':4};
+var KINDS=Object.keys(MET), WEIGHT=72, TODAY='2026-12-05', WEEK_FROM='2026-11-30';
+var kind='跑步', kcalDirty=false, editingId=null, seq=100;
+var rows=[
+  {id:1,date:'2026-12-04',kind:'跑步',minutes:30,kcal:324},
+  {id:7,date:'2026-12-03',kind:'跑步',minutes:60,kcal:402,d:{name:'室内跑步',time:'15:44',seconds:3605,main:{v:'5.29',u:'公里'},kcalTotal:509,steps:6110,
+    hr:{avg:138,max:173},zones:[559,714,1542,766,11],
+    pace:{avg:682,best:346,per:'公里'},splits:[625,486,474,592,677],
+    cadence:{avg:109,max:168},stride:{avg:82,max:104},
+    effect:{aer:{v:3.5,t:'改善'},ana:{v:0.4,t:'微量'}},load:81,rec:24,vit:10}},
+  {id:8,date:'2026-12-03',kind:'力量训练',minutes:9,kcal:28,d:{name:'哑铃训练',time:'15:34',seconds:551,kcalTotal:37,
+    hr:{avg:117,max:153},zones:[153,104,37,1,0],
+    effect:{aer:{v:0.6,t:'微量'},ana:{v:0.1,t:'微量'}},load:2}},
+  {id:2,date:'2026-12-02',kind:'力量训练',minutes:45,kcal:270},
+  {id:9,date:'2026-12-01',kind:'游泳',minutes:21,kcal:71,d:{name:'泳池游泳',time:'20:00',seconds:1271,main:{v:'250',u:'米'},kcalTotal:79,
+    hr:{avg:111,max:137},zones:[688,493,9,0,0],
+    pace:{avg:508,best:284,per:'100米'},laps:[{s:386,swolf:409},{s:629,swolf:650}],
+    swim:{stroke:'蛙泳',laps:10,strokes:72,rateAvg:3,rateMax:13,swolfAvg:134,swolfBest:74},
+    effect:{aer:{v:1.1,t:'恢复'}},load:8,rec:14}},
+  {id:3,date:'2026-11-30',kind:'快走',minutes:40,kcal:206},
+  {id:4,date:'2026-11-28',kind:'骑行',minutes:60,kcal:490},
+  {id:6,date:'2026-11-24',kind:'快走',minutes:35,kcal:180}
+];
+var $=function(id){return document.getElementById(id)};
+function md(d){var p=d.split('-');return Number(p[1])+'月'+Number(p[2])+'日'}
+function pad(n){return (n<10?'0':'')+n}
+function fmtClock(s){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h>0?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)}
+function fmtPace(s){return Math.floor(s/60)+"'"+pad(s%60)+'"'}
+function est(){return Math.round(MET[kind]*WEIGHT*(Number($('woMin').value)||0)/60)}
+function syncKcal(){if(!kcalDirty){$('woKcal').value=est();$('estTag').style.display=''}else{$('estTag').style.display='none'}}
+function renderKinds(){$('woKinds').innerHTML=KINDS.map(function(k){return '<button type="button" class="chipk'+(k===kind?' on':'')+'" data-k="'+k+'">'+k+'</button>'}).join('')}
+function renderList(){
+  var html='',lastDate='';
+  rows.slice().sort(function(a,b){return b.date<a.date?-1:1}).forEach(function(r){
+    if(r.date!==lastDate){html+='<div class="wo-day">'+md(r.date)+(r.date===TODAY?' · 今天':'')+'</div>';lastDate=r.date}
+    var sub=r.minutes+' 分钟'+(r.d&&r.d.main?' · '+r.d.main.v+' '+r.d.main.u:'');
+    html+='<div class="row" data-open="'+r.id+'"><div class="body"><div class="title">'+(r.d?r.d.name:r.kind)+'</div><div class="sub num">'+sub+'</div></div><span class="val num">'+r.kcal+' 千卡</span><button type="button" class="edit-btn" data-edit="'+r.id+'">编辑</button><button type="button" class="del-btn" data-del="'+r.id+'" aria-label="删除">×</button></div>';
+  });
+  $('woList').innerHTML=html||'<div class="state-box"><div class="st-sub">还没有运动记录</div></div>';
+}
+var ZONES=[['热身','#32ADE6'],['燃脂','var(--green)'],['有氧','var(--yellow)'],['无氧','var(--orange)'],['极限','var(--red)']];
+function pair(v,u,k){return '<div><div class="v num">'+v+'<small> '+u+'</small></div><div class="k">'+k+'</div></div>'}
+function foot(v,u,k){return '<div><div class="v num">'+v+(u?'<small> '+u+'</small>':'')+'</div><div class="k">'+k+'</div></div>'}
+function renderDetail(r){
+  var d=r.d||{},h='';
+  h+='<div class="wd-head span2"><button type="button" class="wd-back" id="wdBack" aria-label="返回"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg></button><div><h2>'+(d.name||r.kind)+'</h2><div class="sub">'+md(r.date)+(d.time?' '+d.time:'')+'</div></div></div>';
+  var main=d.main?d.main.v+'<small> '+d.main.u+'</small>':fmtClock(d.seconds||r.minutes*60)+'<small> 时长</small>';
+  var cells=[];
+  if(d.main)cells.push('<div class="c"><div class="v num">'+fmtClock(d.seconds||r.minutes*60)+'</div><div class="k">时长</div></div>');
+  cells.push('<div class="c"><div class="v num">'+r.kcal+'<small> 千卡</small></div><div class="k">活动消耗</div></div>');
+  cells.push('<div class="c"><div class="v num">'+(d.kcalTotal||r.kcal)+'<small> 千卡</small></div><div class="k">总消耗</div></div>');
+  h+='<section class="group span2"><div class="wd-main"><div class="v num">'+main+'</div></div><div class="wd-sums" style="grid-template-columns:repeat('+cells.length+',minmax(0,1fr))">'+cells.join('')+'</div></section>';
+  if(d.hr){
+    var zmax=Math.max.apply(null,d.zones.concat([1]));
+    h+='<section class="group"><div class="sec-h"><h2>心率</h2><span class="meta">次/分</span></div><div class="wd-pair">'+pair(d.hr.avg,'','平均心率')+pair(d.hr.max,'','最大心率')+'</div><div class="wd-zones">'
+      +d.zones.map(function(t,i){return '<div class="wd-zone"><span class="n">'+ZONES[i][0]+'</span><div class="bar"><i style="width:'+Math.round(t/zmax*100)+'%;background:'+ZONES[i][1]+'"></i></div><span class="t num">'+fmtClock(t)+'</span></div>'}).join('')
+      +'</div></section>';
+  }
+  if(d.pace){
+    h+='<section class="group"><div class="sec-h"><h2>配速</h2><span class="meta">/'+d.pace.per+'</span></div><div class="wd-pair">'+pair(fmtPace(d.pace.avg),'','平均配速')+pair(fmtPace(d.pace.best),'','最快配速')+'</div>';
+    if(d.splits){
+      var smax=Math.max.apply(null,d.splits),smin=Math.min.apply(null,d.splits);
+      h+='<div class="wd-splits">'+d.splits.map(function(s,i){return '<div class="wd-split"><span class="n">'+(i+1)+' '+d.pace.per+'</span><div class="bar"><i style="width:'+Math.round(s/smax*100)+'%"></i></div>'+(s===smin?'<span class="tag">最快</span>':'')+'<span class="p num">'+fmtPace(s)+'</span></div>'}).join('')+'</div>';
+    }
+    if(d.laps){
+      var lmax=Math.max.apply(null,d.laps.map(function(l){return l.s})),lmin=Math.min.apply(null,d.laps.map(function(l){return l.s}));
+      h+='<div class="wd-splits">'+d.laps.map(function(l,i){return '<div class="wd-split"><span class="n">第'+(i+1)+'趟</span><div class="bar"><i style="width:'+Math.round(l.s/lmax*100)+'%"></i></div>'+(l.s===lmin?'<span class="tag">最快</span>':'')+'<span class="p num">'+fmtClock(l.s)+'</span><span class="sw num">SWOLF '+l.swolf+'</span></div>'}).join('')+'</div>';
+    }
+    h+='</section>';
+  }
+  if(d.cadence){
+    h+='<section class="group span2"><div class="sec-h"><h2>步数与步频</h2></div><div class="wd-foot">'
+      +foot(d.steps,'步','步数')+foot(d.cadence.avg,'步/分','平均步频')+foot(d.cadence.max,'步/分','最大步频')+foot(d.stride.avg,'厘米','平均步幅')+foot(d.stride.max,'厘米','最大步幅')
+      +'</div></section>';
+  }
+  if(d.swim){
+    var s=d.swim;
+    h+='<section class="group span2"><div class="sec-h"><h2>泳姿与划水</h2></div><div class="wd-foot">'
+      +foot(s.stroke,'','主泳姿')+foot(s.laps,'趟','趟数')+foot(s.strokes,'次','划水次数')+foot(s.rateAvg,'次/分','平均划频')+foot(s.rateMax,'次/分','最大划频')+foot(s.swolfAvg,'','平均 SWOLF')+foot(s.swolfBest,'','最佳 SWOLF')
+      +'</div></section>';
+  }
+  if(d.effect){
+    h+='<section class="group span2"><div class="sec-h"><h2>训练效果</h2></div><div class="wd-rings">';
+    [['aer','有氧','var(--red)'],['ana','无氧','var(--orange)']].forEach(function(c){
+      var e=d.effect[c[0]];if(!e)return;
+      h+='<div class="wd-ring"><div class="r" style="background:conic-gradient('+c[2]+' '+Math.round(e.v/5*100)+'%,var(--fill) 0)"><i><span><b class="num">'+e.v+'</b><small>'+e.t+'</small></span></i></div><div class="k">'+c[1]+'训练效果</div></div>';
+    });
+    h+='</div><div class="wd-foot">';
+    if(d.load!=null)h+=foot(d.load,'','训练负荷');
+    if(d.rec!=null)h+=foot(d.rec,'小时','恢复时间');
+    if(d.vit!=null)h+=foot('+'+d.vit,'','元气值');
+    h+='</div></section>';
+  }
+  $('woDetail').innerHTML=h;
+  $('wdBack').onclick=closeDetail;
+}
+function openDetail(id){
+  var r=rows.find(function(x){return x.id===id});if(!r)return;
+  renderDetail(r);
+  $('woLayout').style.display='none';$('woDetail').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+function closeDetail(){$('woDetail').classList.add('hidden');$('woLayout').style.display=''}
+function renderWeek(){
+  var wk=rows.filter(function(r){return r.date>=WEEK_FROM&&r.date<=TODAY});
+  $('wkCount').innerHTML=wk.length+'<small> 次</small>';
+  $('wkMin').innerHTML=wk.reduce(function(s,r){return s+r.minutes},0)+'<small> 分钟</small>';
+  $('wkKcal').innerHTML=wk.reduce(function(s,r){return s+r.kcal},0)+'<small> 千卡</small>';
+  var days=['一','二','三','四','五','六','日'],dates=['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'];
+  var mins=dates.map(function(d){return rows.filter(function(r){return r.date===d}).reduce(function(s,r){return s+r.minutes},0)});
+  var max=Math.max.apply(null,mins.concat([1]));
+  $('woBars').innerHTML=mins.map(function(m,i){return '<div class="wo-bar'+(dates[i]===TODAY?' today':'')+'"><div class="b" style="height:'+Math.round(m/max*72)+'px"></div><div class="d">'+days[i]+'</div></div>'}).join('');
+  var manual=rows.filter(function(r){return r.date===TODAY}).reduce(function(s,r){return s+r.kcal},0);
+  $('woManual').textContent='+'+manual;
+  $('woBurn').textContent=320+manual;
+}
+function renderAll(){renderList();renderWeek()}
+renderKinds();renderAll();syncKcal();
+$('woKinds').onclick=function(e){var b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;renderKinds();syncKcal()};
+$('woQuick').onclick=function(e){var b=e.target.closest('[data-m]');if(!b)return;$('woMin').value=b.dataset.m;[].forEach.call($('woQuick').children,function(c){c.classList.toggle('on',c===b)});syncKcal()};
+$('woMin').oninput=function(){[].forEach.call($('woQuick').children,function(c){c.classList.toggle('on',c.dataset.m===$('woMin').value)});syncKcal()};
+$('woKcal').oninput=function(){kcalDirty=true;syncKcal()};
+document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){$('woDate').value=b.dataset.d;document.querySelectorAll('[data-d]').forEach(function(c){c.classList.toggle('on',c===b)})}});
+$('woList').onclick=function(e){
+  var del=e.target.closest('[data-del]');
+  if(del){rows=rows.filter(function(r){return r.id!==Number(del.dataset.del)});renderAll();return}
+  var ed=e.target.closest('[data-edit]');
+  if(ed){var r=rows.find(function(x){return x.id===Number(ed.dataset.edit)});if(!r)return;
+    editingId=r.id;kind=r.kind;kcalDirty=true;renderKinds();
+    $('woMin').value=r.minutes;$('woKcal').value=r.kcal;$('woDate').value=r.date;$('estTag').style.display='none';
+    $('formTitle').textContent='编辑运动';$('woSave').textContent='保存修改';
+    $('woForm').scrollIntoView({behavior:'smooth',block:'start'});return}
+  var op=e.target.closest('[data-open]');
+  if(op)openDetail(Number(op.dataset.open));
+};
+$('woSave').onclick=function(){
+  var r={id:editingId||++seq,date:$('woDate').value||TODAY,kind:kind,minutes:Math.max(1,Number($('woMin').value)||0),kcal:Math.max(0,Number($('woKcal').value)||0)};
+  if(editingId){rows=rows.map(function(x){if(x.id!==editingId)return x;r.d=x.d;return r})}else{rows.unshift(r)}
+  editingId=null;kcalDirty=false;$('formTitle').textContent='记录运动';$('woSave').textContent='保存';
+  $('woMin').value=30;$('woDate').value=TODAY;syncKcal();renderAll();
+};
+var qid=new URLSearchParams(location.search).get('id');
+if(qid)openDetail(Number(qid));
+</script>
+</body>
+</html>
