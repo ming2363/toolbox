@@ -1,94 +1,73 @@
-/* 顶部展开区块（Hero + 快捷入口）与下方双栏区拉开间距 */
-.top-zone{display:grid;gap:22px;margin-bottom:24px}
+/* 核心应用大入口：电脑双列突出展示，手机单列全宽 */
+.app-showcase{display:grid;grid-template-columns:1fr;gap:14px}
+.app-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:22px 20px 20px;border-radius:18px;border:1px solid rgba(208,49,45,.14);background:linear-gradient(155deg,#FFFFFF 0%,#FFF8F8 62%,#FDEEEE 100%);overflow:hidden;transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s}
+.app-card:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(208,49,45,.10);border-color:rgba(208,49,45,.28)}
+.app-card.theme-fate{border-color:rgba(154,99,36,.18);background:linear-gradient(155deg,#FFFFFF 0%,#FDFBF5 62%,#F7EFE0 100%)}
+.app-card.theme-fate:hover{box-shadow:0 14px 32px rgba(154,99,36,.12);border-color:rgba(154,99,36,.34)}
+.app-card.theme-default{border-color:var(--sep);background:#fff}
+.app-card.is-coming{background:linear-gradient(160deg,#F5F5F7 0%,var(--fill) 100%);border-color:var(--sep);pointer-events:none}
+.app-card.is-coming .app-illus{filter:grayscale(1);opacity:.4}
 
-/* Hero 提问区：品牌红大标题 + 大号提问框 + 常问问题 + 电脑端右侧淡插画 */
-.hero-sec{position:relative;padding:20px 18px;border-radius:var(--r-lg);background:linear-gradient(135deg,#FFFFFF 0%,#FFF8F9 60%,var(--soft) 100%);border:1px solid rgba(208,49,45,.12);overflow:hidden}
-.hero-main{position:relative;z-index:1;display:grid;gap:14px;max-width:640px}
-.hero-title{font-size:24px;line-height:1.25}
-.hero-illus{display:none;pointer-events:none;user-select:none}
+.app-illus{position:absolute;right:10px;top:10px;width:136px;max-width:40%;pointer-events:none;user-select:none;opacity:.92}
+.app-main{position:relative;z-index:1;display:grid;gap:8px;padding-right:116px;text-decoration:none;color:inherit}
+.app-badge{display:inline-flex;align-items:center;width:fit-content;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(208,49,45,.10);color:var(--brand)}
+.app-card.theme-fate .app-badge{background:rgba(154,99,36,.12);color:#8C581D}
+.app-card.is-coming .app-badge{background:rgba(0,0,0,.06);color:var(--label2)}
+.app-card h3{font-size:23px;font-weight:700;line-height:1.25;letter-spacing:-.01em;color:var(--label)}
+.app-desc{font-size:14px;line-height:1.6;color:var(--label2);margin:0}
 
-/* 快捷入口网格：手机 2 列，电脑 4 列 */
-.entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.entry-card{text-align:left;border:1px solid rgba(208,49,45,.08)}
-.entry-card span{padding-right:26px}
-.entry-card .entry-arrow{position:absolute;right:14px;bottom:18px;width:16px;height:16px;color:var(--brand);opacity:.75}
-.entry-card.is-coming{background:linear-gradient(160deg,#F5F5F7 0%,var(--fill) 100%);border-color:var(--sep);cursor:pointer}
-.entry-card.is-coming:hover{box-shadow:none;transform:none}
-.entry-card.is-coming img{filter:grayscale(1);opacity:.45}
-.entry-card.is-coming b{color:var(--label2)}
-.entry-card.is-coming span{color:var(--label2)}
+.app-chips{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:8px}
+.app-chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--label);background:rgba(255,255,255,.86);border:1px solid rgba(0,0,0,.08);transition:border-color .15s,color .15s,background .15s}
+.app-chip:hover{border-color:var(--brand);color:var(--brand);background:#fff}
+.app-card.theme-fate .app-chip:hover{border-color:#8C581D;color:#8C581D}
 
-/* 今日健康摘要：圆环 + 4 项核心指标 */
-.health-card{display:block;transition:transform .15s var(--ease)}
-.health-card:active{transform:scale(.995);background:var(--press)}
-.hc-head{display:flex;align-items:center;gap:8px;padding:14px 18px 0;font-size:13px;color:var(--label2)}
-.hc-badge{width:22px;height:22px;border-radius:6px;background:var(--tint);color:#fff;display:grid;place-items:center;flex:none}
-.hc-badge svg{width:13px;height:13px}
-.hc-head b{color:var(--label);font-size:14px;font-weight:600}
-.hc-head .time{margin-left:auto}
+.app-foot{position:relative;z-index:1;margin-top:auto;padding-top:4px}
+.app-cta{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;background:var(--brand);transition:background .15s,transform .15s}
+.app-cta:hover{background:var(--brand-dark)}
+.app-card.theme-fate .app-cta{background:#8C581D}
+.app-card.theme-fate .app-cta:hover{background:#704514}
 
-.hc-hero{display:flex;align-items:center;gap:20px;padding:16px 18px 18px}
-.hc-stat:nth-child(n+3){border-top:.5px solid var(--sep)}
-.hc-stat .k{font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px}
-.hc-stat .v{font-size:20px;font-weight:700;margin-top:4px;line-height:1.15;white-space:nowrap}
-.hc-stat .v small{font-size:12px;font-weight:500;color:var(--label2);margin-left:2px}
-.hc-stat .s{font-size:12px;color:var(--label2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 快速问健康（轻量收拢） */
+.quick-ask{display:grid;gap:12px;padding:16px;border-radius:var(--r-lg);background:var(--bg2);border:.5px solid var(--sep)}
+.quick-ask .ask-box{height:48px;box-shadow:none}
+.quick-ask .ask-box .btn{height:36px;padding:0 18px}
 
-/* 右栏：今日 AI 用量与最近使用 */
+/* 右栏：今日 AI 用量 */
 .quota-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .quota-head .used{font-size:24px;font-weight:700}
 .quota-head .used small{font-size:13px;font-weight:500;color:var(--label2);margin-left:4px}
 .quota-head .cap{font-size:13px;color:var(--label2)}
-.quota-items{margin-top:14px;padding-top:12px;border-top:.5px solid var(--sep);display:grid;gap:8px;font-size:13px}
-.quota-items div{display:flex;justify-content:space-between;color:var(--label2)}
-.quota-items b{color:var(--label);font-weight:500}
-.mono-brand{background:var(--soft);color:var(--brand)}
 
-/* 即将接入面板内容 */
-.coming-body{padding:24px 16px 20px;text-align:center;font-size:16px;color:var(--label)}
-@media (min-width:768px){
-  .hero-sec{padding:26px 28px}
-  .hero-title{font-size:28px}
-  .hc-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .hc-stat:nth-child(n+3){border-top:0}
-  .hc-stat+.hc-stat::before{content:"";position:absolute;left:0;top:12px;bottom:12px;border-left:.5px solid var(--sep)}
-}
-@media (min-width:1024px){
-  .hero-sec{padding:30px 32px}
-  .hero-title{font-size:30px}
-  .hero-illus{display:block;position:absolute;right:24px;top:50%;transform:translateY(-50%);width:260px;max-height:176px;opacity:.9}
-  .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-}
-/* 首页组件用的类名：.hero 对应原型 .hero-sec，.hero-text 对应原型 .hero-main */
-.hero{position:relative;padding:20px 18px;border-radius:var(--r-lg);background:linear-gradient(135deg,#FFFFFF 0%,#FFF8F9 60%,var(--soft) 100%);border:1px solid rgba(208,49,45,.12);overflow:hidden}
-.hero-text{position:relative;z-index:1;display:grid;gap:14px;max-width:640px}
-.hero-text h2{font-size:24px;line-height:1.25}
 /* 今日摘要卡片：子应用卡片协议渲染为 2 列 / 电脑 4 列 */
 .hc-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .hc-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
 .hc-stat{padding:14px 16px;border-right:.5px solid var(--sep);min-width:0}
 .hc-stat:nth-child(2n){border-right:0}
+.hc-stat:nth-child(n+3){border-top:.5px solid var(--sep)}
+
 @media (min-width:768px){
-  .hero{padding:26px 28px}
-  .hero-text h2{font-size:28px}
+  .app-showcase{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .app-card{padding:24px 22px 22px;min-height:232px}
+  .app-card h3{font-size:24px}
+  .app-illus{width:146px}
+  .hc-stat:nth-child(n+3){border-top:0}
 }
 @media (min-width:1024px){
-  .hero{padding:30px 32px}
-  .hero-text h2{font-size:30px}
-  .hero-illus{display:block;position:absolute;right:24px;top:50%;transform:translateY(-50%);width:260px;max-height:176px;opacity:.9}
-  .entry-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .app-card{padding:26px 24px 24px;min-height:244px}
+  .app-card h3{font-size:26px}
   .hc-card{grid-template-columns:repeat(4,1fr)}
   .hc-stat{border-right:.5px solid var(--sep)}
   .hc-stat:last-child{border-right:0}
 }
 @media (max-width:767px){
-  .ask-box{height:50px;padding:0 5px 0 14px;gap:8px}
-  .ask-box input{font-size:14px}
-  .ask-box .btn{height:40px;padding:0 14px;font-size:14px}
+  .app-illus{width:96px;top:12px;right:10px}
+  .app-main{padding-right:88px}
+  .app-card h3{font-size:21px}
+  .app-cta{width:100%;justify-content:center}
+  .quick-ask .ask-box{height:46px;padding:0 5px 0 12px;gap:8px}
+  .quick-ask .ask-box input{font-size:14px}
+  .quick-ask .ask-box .btn{height:36px;padding:0 14px;font-size:14px}
   .hot-q{gap:6px 12px;font-size:13px}
   .hot-q button{font-size:13px}
-  .entry-card{min-height:132px;padding:14px}
-  .entry-card b{font-size:15px}
-  .entry-card span{font-size:12px}
   .hc-stat{padding:10px 14px}
 }
