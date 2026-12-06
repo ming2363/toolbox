@@ -168,6 +168,22 @@ export async function setSetting(k: SettingKey, v: number) {
   await database().query("INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [k, String(v)]);
 }
 
+// 普通用户可用的文字/视觉模型白名单（管理员不受限）；返回 null 表示未配置=不限制，生产由迁移种子化为三个平价模型
+export async function getUserModels(): Promise<string[] | null> {
+  const [rows] = await database().query<any[]>("SELECT v FROM settings WHERE k = 'user_allowed_models'");
+  if (!rows[0]) return null;
+  try {
+    const arr = JSON.parse(rows[0].v);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : null;
+  } catch {
+    return null;
+  }
+}
+export async function setUserModels(models: string[]) {
+  const list = [...new Set(models.map((m) => m.trim()).filter(Boolean))];
+  await database().query("INSERT INTO settings (k, v) VALUES ('user_allowed_models', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [JSON.stringify(list)]);
+}
+
 // 按用途批量同步该供应商下开放给用户选择的模型列表：保留已有单价/显示名，新增用默认名，取消勾选的移除，并保证默认模型有效
 export async function syncRoutesForPurpose(i: {
   purpose: Purpose;

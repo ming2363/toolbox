@@ -31,13 +31,17 @@ export function AiClient() {
   const [picker, setPicker] = useState<PickerState | null>(null);
   const [remoteCache, setRemoteCache] = useState<Record<number, RemoteModel[]>>({});
   const [official, setOfficial] = useState<Record<string, OfficialPrice>>({});
+  const [perm, setPerm] = useState<{ models: { model: string; label: string }[]; allowed: string[] } | null>(null);
+  const [permSaved, setPermSaved] = useState(false);
+  const [savingPerm, setSavingPerm] = useState(false);
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [savingPicker, setSavingPicker] = useState(false);
   const [err, setErr] = useState("");
 
   async function load() {
-    const [s, p, r, c] = await Promise.all([fetch("/api/admin/settings"), fetch("/api/admin/providers"), fetch("/api/admin/routes"), fetch("/api/admin/calls")].map((x) => x.then((y) => y.json())));
+    const [s, p, r, c, mp] = await Promise.all([fetch("/api/admin/settings"), fetch("/api/admin/providers"), fetch("/api/admin/routes"), fetch("/api/admin/calls"), fetch("/api/admin/model-perm")].map((x) => x.then((y) => y.json())));
     setSettings(s); setProviders(p.providers ?? []); setRoutes(r.routes ?? []); setCalls(c);
+    if (mp?.models) setPerm({ models: mp.models, allowed: mp.allowed ?? [] });
   }
   useEffect(() => {
     void load();
@@ -56,6 +60,19 @@ export function AiClient() {
     setSettings((s) => (s ? { ...s, webSearchEnabled: enabled } : s));
     const r = await fetch("/api/admin/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ webSearchEnabled: enabled }) });
     if (!r.ok) await load();
+  }
+
+  function togglePerm(model: string) {
+    setPerm((cur) => (cur ? { ...cur, allowed: cur.allowed.includes(model) ? cur.allowed.filter((x) => x !== model) : [...cur.allowed, model] } : cur));
+  }
+
+  async function savePerm() {
+    if (!perm) return;
+    setSavingPerm(true); setErr("");
+    const r = await fetch("/api/admin/model-perm", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ allowed: perm.allowed }) });
+    setSavingPerm(false);
+    if (!r.ok) { setErr("保存失败"); return; }
+    setPermSaved(true); setTimeout(() => setPermSaved(false), 1600);
   }
 
   async function saveRoute() {
@@ -292,6 +309,30 @@ export function AiClient() {
                   <span className="val num" style={{ fontSize: 14 }}>••••{p.keyLast4}</span>{chev}
                 </button>
               ))}
+            </div>
+          </section>
+
+          <section>
+            <div className="sec-h"><h2>模型权限</h2><span className="meta">文字 · 视觉</span></div>
+            <div className="group perm-group">
+              <div className="perm-role"><div className="perm-role-h"><b>管理员</b><span className="meta">全部模型</span></div></div>
+              <div className="perm-role">
+                <div className="perm-role-h"><b>普通用户</b><span className="meta">已选 {perm?.allowed.length ?? 0} 个</span></div>
+                <div className="perm-chips">
+                  {perm?.models.map((m) => {
+                    const on = perm.allowed.includes(m.model);
+                    return (
+                      <label key={m.model} className={`perm-chip${on ? " on" : ""}`}>
+                        <input type="checkbox" checked={on} onChange={() => togglePerm(m.model)} /><span className="tick" />{m.label || m.model}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="perm-foot">
+                <button type="button" className="btn btn-fill btn-sm" disabled={savingPerm} onClick={() => void savePerm()}>{savingPerm ? "保存中" : "保存"}</button>
+                <span className={`perm-saved${permSaved ? " show" : ""}`}>已保存</span>
+              </div>
             </div>
           </section>
         </div>

@@ -154,6 +154,23 @@
 .rt-src:hover{color:var(--tint)}
 .rt-edit{margin-left:auto;font-size:13px;font-weight:600;color:var(--tint);padding:4px 6px}
 
+/* 模型权限：普通用户白名单勾选 */
+.perm-group{padding:14px 16px;display:grid;gap:12px}
+.perm-role{border:1px solid var(--sep);border-radius:var(--r-lg);padding:12px 14px;background:var(--bg2)}
+.perm-role-h{display:flex;align-items:center;gap:10px}
+.perm-role-h b{font-size:15px}
+.perm-role-h .meta{font-size:13px;color:var(--label2);margin-left:auto}
+.perm-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.perm-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:16px;border:1px solid var(--sep);background:var(--bg2);font-size:13px;font-weight:500;cursor:pointer;user-select:none;transition:border-color .15s,background .15s}
+.perm-chip input{display:none}
+.perm-chip .tick{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--sep);flex:none;display:grid;place-items:center}
+.perm-chip.on{border-color:rgba(208,49,45,.5);background:var(--soft);color:var(--tint);font-weight:600}
+.perm-chip.on .tick{border-color:var(--tint);background:var(--tint)}
+.perm-chip.on .tick::after{content:"";width:6px;height:3px;border-left:1.6px solid #fff;border-bottom:1.6px solid #fff;transform:rotate(-45deg) translateY(-1px)}
+.perm-foot{display:flex;align-items:center;gap:12px}
+.perm-saved{font-size:13px;color:#34C759;font-weight:600;opacity:0;transition:opacity .2s}
+.perm-saved.show{opacity:1}
+
 /* 模型多选弹窗 */
 .picker-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .picker-seg{min-width:180px}

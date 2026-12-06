@@ -2,7 +2,7 @@ import type { UserRow } from "../users";
 import { HttpError } from "../errors";
 import { checkQuota, costOf } from "./quota";
 import { recordCall } from "./ledger";
-import { resolveTargets, type Purpose, type Target } from "./repo";
+import { getUserModels, resolveTargets, type Purpose, type Target } from "./repo";
 import { chatCompletion, chatStream, embeddings, imageGeneration, rerank, transcribe, type ChatBody } from "./upstream";
 import { parseWav, transcribeVolc, type SocketFactory } from "./volc-asr";
 import { isWebSearchActive, mergeWebSearchTool, parseSearchQuery, runWebSearch, WEB_SEARCH_TOOL_NAME, type WebSearchResponse, type WebSearchResultItem } from "./web-search";
@@ -42,10 +42,23 @@ function toolsForRound(callerTools: unknown[] | undefined, withSearch: boolean):
   return merged.length ? merged : undefined;
 }
 
+// 普通用户的文字/视觉/搜索调用只能落在白名单模型上；管理员与其他用途不受限
+async function permTargets(ctx: Ctx, purpose: Purpose, model: string | undefined, targets: Target[]): Promise<Target[]> {
+  if (ctx.user.role === "admin") return targets;
+  if (purpose !== "text" && purpose !== "vision" && purpose !== "search") return targets;
+  const list = await getUserModels();
+  if (list === null) return targets;
+  const allowed = new Set(list);
+  if (model && !allowed.has(model)) throw new HttpError(403, "MODEL_NOT_PERMITTED");
+  const filtered = targets.filter((t) => allowed.has(t.model));
+  if (!filtered.length) throw new HttpError(403, "MODEL_NOT_PERMITTED");
+  return filtered;
+}
+
 // 统一流程：额度检查 → 按顺序尝试各模型 → 记账（成功或失败都记）。cost 可由调用方指定（按张、按时长），否则按 Token 计
 async function run<T>(ctx: Ctx, purpose: Purpose, model: string | undefined, call: (t: Target) => Promise<T & Priced>, targetsOverride?: Target[]) {
   const { overQuota } = await checkQuota(ctx.user);
-  const targets = targetsOverride ?? await resolveTargets(purpose, model);
+  const targets = await permTargets(ctx, purpose, model, targetsOverride ?? await resolveTargets(purpose, model));
   let last: unknown;
   for (const t of targets) {
     const started = Date.now();
@@ -227,7 +240,7 @@ function driveStreamWithWebSearch(
 // 只有 chatStream 本身失败（还没拿到响应体）时才换下一个；拿到流以后不再换
 export async function gatewayChatStream(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string): Promise<{ stream: ReadableStream<Uint8Array>; model: string }> {
   const { overQuota } = await checkQuota(ctx.user);
-  const targets = await resolveChatTargets(ctx.purpose, model);
+  const targets = await permTargets(ctx, ctx.purpose, model, await resolveChatTargets(ctx.purpose, model));
   const searchOn = await shouldEnableWebSearch(ctx.purpose, body);
   const firstBody = searchOn ? { ...body, tools: toolsForRound(body.tools, true) } : body;
   let last: unknown;
