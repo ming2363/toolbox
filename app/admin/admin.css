@@ -128,18 +128,31 @@
 .seg a.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
 .sheet-error{color:var(--brand);font-size:13px;padding:10px 16px 0}
 
-/* 用途路由：紧凑默认下拉 + 开放模型标签 */
+/* 用途路由：模型卡片，高亮即默认 */
 .purpose-block .sec-h{margin-bottom:8px}
-.def-row{gap:12px}
-.def-select{flex:1;min-width:0;text-align:right;text-align-last:right;font-weight:500;color:var(--label)}
-.chips-row{padding:12px 16px;background:var(--bg2);display:grid;gap:8px}
-.chips-head{display:flex;justify-content:space-between;align-items:center}
-.model-chips{display:flex;flex-wrap:wrap;gap:8px}
-.model-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:500;color:var(--label);background:var(--fill);border:1px solid transparent;cursor:pointer;max-width:100%;transition:background .12s,border-color .12s}
-.model-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.model-chip:hover{background:var(--press)}
-.model-chip.is-def{background:var(--soft);color:var(--tint);border-color:rgba(208,49,45,.24)}
-.chip-dot{width:6px;height:6px;border-radius:50%;background:var(--tint);flex:none}
+.rt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:12px}
+.rt-card{background:var(--bg2);border:1px solid var(--sep);border-radius:var(--r-lg);padding:14px 16px;display:grid;gap:8px;transition:border-color .15s,background .15s}
+.rt-card.is-def{border-color:rgba(208,49,45,.45);background:var(--soft)}
+.rt-head{display:flex;align-items:center;gap:8px}
+.rt-name{font-size:15px;font-weight:700;color:var(--label);text-align:left;padding:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-card.is-def .rt-name{color:var(--tint)}
+.rt-tag{font-size:11px;font-weight:600;color:var(--tint);background:#fff;border:1px solid rgba(208,49,45,.35);border-radius:8px;padding:1px 7px;flex:none;display:none}
+.rt-card.is-def .rt-tag{display:inline}
+.rt-id{font-size:12px;color:var(--label2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-prices{display:flex;gap:18px;flex-wrap:wrap;border-top:.5px solid var(--sep);padding-top:8px}
+.rt-prices .k{font-size:12px;color:var(--label2);display:block}
+.rt-prices b{font-size:17px;font-weight:700}
+.rt-prices .u{font-size:11px;color:var(--label2);margin-left:3px}
+.rt-note{font-size:11px;color:var(--label2)}
+.rt-foot{display:flex;align-items:center;gap:10px}
+.rt-def{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--label2);cursor:pointer}
+.rt-def .switch{width:42px;height:26px}
+.rt-def .switch::after{width:22px;height:22px}
+.rt-def .switch:checked{background:var(--tint)}
+.rt-def .switch:checked::after{transform:translateX(16px)}
+.rt-src{margin-left:auto;font-size:12px;color:var(--label2);text-decoration:none;white-space:nowrap}
+.rt-src:hover{color:var(--tint)}
+.rt-edit{margin-left:auto;font-size:13px;font-weight:600;color:var(--tint);padding:4px 6px}
 
 /* 模型多选弹窗 */
 .picker-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}

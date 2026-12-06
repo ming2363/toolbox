@@ -10,6 +10,7 @@ type Settings = { defaultDailyTokens: number; globalDailyCostCap: number; webSea
 type ProvForm = { name: string; kind: "openai" | "volc_asr"; baseUrl: string; apiKey: string; models: string; enabled: boolean };
 type RemoteModel = { id: string; ownedBy: string; endpoints: string[]; purposes: string[] };
 type PickerState = { purpose: string; providerId: number; selected: Set<string>; scope: "matched" | "all"; custom: string };
+type OfficialPrice = { input: number | null; output: number | null; currency: "CNY" | "USD"; unit: "token" | "image"; url: string; source: string; note?: string };
 
 const KIND_LABEL = { openai: "OpenAI 兼容", volc_asr: "豆包语音" };
 const PURPOSE = PURPOSE_LABEL;
@@ -29,6 +30,7 @@ export function AiClient() {
   const [provForm, setProvForm] = useState<{ id: number | null } & ProvForm | null>(null);
   const [picker, setPicker] = useState<PickerState | null>(null);
   const [remoteCache, setRemoteCache] = useState<Record<number, RemoteModel[]>>({});
+  const [official, setOfficial] = useState<Record<string, OfficialPrice>>({});
   const [loadingRemote, setLoadingRemote] = useState(false);
   const [savingPicker, setSavingPicker] = useState(false);
   const [err, setErr] = useState("");
@@ -37,7 +39,11 @@ export function AiClient() {
     const [s, p, r, c] = await Promise.all([fetch("/api/admin/settings"), fetch("/api/admin/providers"), fetch("/api/admin/routes"), fetch("/api/admin/calls")].map((x) => x.then((y) => y.json())));
     setSettings(s); setProviders(p.providers ?? []); setRoutes(r.routes ?? []); setCalls(c);
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    // 官网价异步加载，不阻塞路由列表首屏
+    fetch("/api/admin/routes/prices").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.prices) setOfficial(d.prices); }).catch(() => {});
+  }, []);
 
   async function saveSettings() {
     if (!form) return;
@@ -196,55 +202,50 @@ export function AiClient() {
           <div className="sec-h"><h2>用途路由</h2><span className="meta">按用途选择默认模型与开放列表</span></div>
           {ORDER.map((p) => {
             const list = routes.filter((r) => r.purpose === p);
-            const def = list.find((r) => r.isDefault) ?? list[0];
             return (
               <div key={p} className="purpose-block">
                 <div className="sec-h">
                   <h2 style={{ fontSize: 16 }}>{PURPOSE[p]}</h2>
                   <button type="button" className="link" onClick={() => void openPicker(p)}>选择模型</button>
                 </div>
-                <div className="group">
-                  {list.length === 0 ? (
+                {list.length === 0 ? (
+                  <div className="group">
                     <button type="button" className="row" onClick={() => void openPicker(p)}>
                       <div className="body"><div className="sub">未配置模型</div></div>
                       <span className="val" style={{ color: "var(--tint)", fontSize: 14 }}>去选择</span>{chev}
                     </button>
-                  ) : (
-                    <>
-                      <div className="field def-row">
-                        <label htmlFor={`def-${p}`}>默认模型</label>
-                        <select
-                          id={`def-${p}`}
-                          className="def-select"
-                          value={def?.id ?? ""}
-                          onChange={(e) => void makeDefault(Number(e.target.value))}
-                        >
-                          {list.map((r) => (
-                            <option key={r.id} value={r.id}>{r.label}{r.label !== r.model ? ` (${r.model})` : ""}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="chips-row">
-                        <div className="chips-head">
-                          <span className="muted" style={{ fontSize: 12 }}>开放给用户可选（{list.length}）</span>
-                        </div>
-                        <div className="model-chips">
-                          {list.map((r) => (
-                            <button
-                              key={r.id}
-                              type="button"
-                              className={`model-chip${r.isDefault ? " is-def" : ""}`}
-                              onClick={() => openRoute(p, r)}
-                            >
-                              <span>{r.label}</span>
-                              {r.isDefault && <span className="chip-dot" aria-label="默认" />}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </>
-                  )}
-                </div>
+                  </div>
+                ) : (
+                  <div className="rt-grid">
+                    {list.map((r) => {
+                      const op = official[r.model];
+                      const isToken = p !== "image" && p !== "asr";
+                      const unitLabel = p === "image" ? "元/张" : p === "asr" ? "元/小时" : op?.currency === "USD" ? "美元/百万" : "元/百万";
+                      const inVal = op ? op.input : r.inputPrice > 0 ? r.inputPrice : null;
+                      const outVal = op ? op.output : r.outputPrice > 0 ? r.outputPrice : null;
+                      const fmt = (v: number | null) => (v == null ? "—" : yuan(v));
+                      return (
+                        <article key={r.id} className={`rt-card${r.isDefault ? " is-def" : ""}`}>
+                          <div className="rt-head">
+                            <button type="button" className="rt-name" onClick={() => void makeDefault(r.id)}>{r.label}</button>
+                            <span className="rt-tag">默认</span>
+                          </div>
+                          <div className="rt-id num">{r.model}</div>
+                          <div className="rt-prices">
+                            <div><span className="k">{p === "image" ? "每张" : p === "asr" ? "每小时" : "输入"}</span><b className="num">{fmt(inVal)}</b><span className="u">{unitLabel}</span></div>
+                            {isToken && outVal != null && <div><span className="k">输出</span><b className="num">{fmt(outVal)}</b><span className="u">{unitLabel}</span></div>}
+                          </div>
+                          {op?.note && <div className="rt-note">{op.note}</div>}
+                          <div className="rt-foot">
+                            <label className="rt-def"><input type="checkbox" className="switch" checked={r.isDefault} onChange={(e) => { if (e.target.checked) void makeDefault(r.id); }} />默认</label>
+                            {op && <a className="rt-src" href={op.url} target="_blank" rel="noreferrer">{op.source}官网价</a>}
+                            <button type="button" className="rt-edit" onClick={() => openRoute(p, r)}>编辑</button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
