@@ -1,6 +1,6 @@
 import { database } from "@/lib/server/db";
 
-const TABLES = ["ai_calls", "ai_routes", "ai_providers", "login_attempts", "mbti_tests", "sessions", "users"];
+const TABLES = ["ai_calls", "ai_routes", "ai_providers", "login_attempts", "mbti_tests", "horoscope_fortunes", "horoscope_prefs", "horoscope_chats", "sessions", "users"];
 
 // 清空业务表并恢复默认设置与应用登记
 export async function resetDb(): Promise<void> {

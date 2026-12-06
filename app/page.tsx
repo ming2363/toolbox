@@ -12,7 +12,7 @@ type AppMeta = {
   badge: string;
   summary: string;
   cta: string;
-  theme: "health" | "fate" | "mbti" | "default";
+  theme: "health" | "fate" | "mbti" | "horoscope" | "default";
   illus: string;
   shortcuts: Array<{ label: string; href?: string }>;
 };
@@ -52,6 +52,14 @@ const APP_META: Record<string, AppMeta> = {
       { label: "开始测试", href: "/mbti/test" },
       { label: "测试记录", href: "/mbti" },
     ],
+  },
+  horoscope: {
+    badge: "星座运势",
+    summary: "十二星座今日/本周/本月运势与走势曲线，围绕运势向 AI 追问。",
+    cta: "进入星座运势",
+    theme: "horoscope",
+    illus: "/illus/entry-horoscope.svg",
+    shortcuts: [{ label: "今日运势", href: "/horoscope" }],
   },
 };
 

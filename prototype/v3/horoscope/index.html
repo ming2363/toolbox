@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星座运势 · 百宝箱</title>
+<link rel="stylesheet" href="../../v2/assets/ios.css">
+<style>
+.app-hz{--hz:#4B57C4;--hz-dark:#3A44A6;--hz-soft:#EEF0FB}
+.hz-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;grid-template-areas:"hero" "panel" "rail" "widget"}
+.hz-hero{grid-area:hero}.hz-panel{grid-area:panel}.hz-widget{grid-area:widget}
+.hz-rail{grid-area:rail;display:grid;gap:20px;align-content:start}
+@media(min-width:1280px){.hz-layout{grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"hero rail" "panel rail" "widget widget"}}
+
+/* 选星座 */
+.hz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:768px){.hz-grid{grid-template-columns:repeat(6,1fr)}}
+.hz-cell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:14px 6px 12px;border-radius:14px;background:var(--fill);transition:background .15s,box-shadow .15s}
+.hz-cell:hover{background:var(--press)}
+.hz-cell .g{font-size:26px;line-height:1.2;color:var(--hz)}
+.hz-cell .n{font-size:14px;font-weight:600}
+.hz-cell .d{font-size:11px;color:var(--label2)}
+.hz-cell.on{background:var(--hz-soft);box-shadow:inset 0 0 0 2px var(--hz)}
+.hz-bday{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--label2);flex-wrap:wrap}
+.hz-bday input{height:40px;border:0;border-radius:10px;background:var(--fill);padding:0 12px;font-size:15px;outline:0}
+
+/* 星座头卡 */
+.hz-hero{position:relative;padding:20px;border-radius:18px;border:1px solid rgba(75,87,196,.16);background:linear-gradient(155deg,#FFFFFF 0%,#F5F6FD 55%,#E7EAF9 100%);display:flex;align-items:center;gap:16px}
+.hz-hero .glyph{width:64px;height:64px;border-radius:18px;background:rgba(75,87,196,.12);color:var(--hz);display:grid;place-items:center;font-size:36px;flex:none}
+.hz-hero h2{font-size:22px;font-weight:700;line-height:1.2}
+.hz-hero .range{font-size:13px;color:var(--label2);margin-top:2px}
+.hz-hero .tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.hz-hero .tags span{font-size:12px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.07);color:var(--label2)}
+.hz-switch{position:absolute;top:12px;right:12px;color:var(--hz);font-size:14px;font-weight:600;padding:6px 10px;border-radius:10px}
+.hz-switch:hover{background:rgba(75,87,196,.08)}
+
+/* 星级与指数 */
+.hz-srow{display:flex;align-items:center;gap:12px;padding:10px 16px;position:relative}
+.hz-srow+.hz-srow::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.hz-srow .k{width:72px;font-size:14px;color:var(--label2);flex:none}
+.stars{display:flex;gap:3px}
+.stars svg{width:18px;height:18px;color:var(--fill)}
+.stars svg.on{color:var(--hz)}
+.stars.sm svg{width:14px;height:14px}
+.hz-srow .v{margin-left:auto;font-size:13px;color:var(--label2)}
+.hz-idx{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+.hz-idx .c{background:var(--bg2);padding:12px 16px}
+.hz-idx .v{font-size:20px;font-weight:700}
+.hz-idx .k{font-size:12px;color:var(--label2);margin-top:2px}
+.hz-lucky{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--sep);border-top:.5px solid var(--sep)}
+.hz-lucky .c{background:var(--bg2);padding:12px 16px}
+.hz-lucky .k{font-size:12px;color:var(--label2)}
+.hz-lucky .v{font-size:16px;font-weight:600;margin-top:2px;display:flex;align-items:center;gap:6px}
+.hz-lucky .dot{width:12px;height:12px;border-radius:6px;display:inline-block;flex:none}
+.hz-quote{padding:12px 16px;border-top:.5px solid var(--sep);font-size:14px;color:var(--label2)}
+.hz-quote b{color:var(--hz);font-weight:600}
+.hz-sub{padding:16px 16px 6px;font-size:13px;font-weight:600;color:var(--label2);border-top:.5px solid var(--sep)}
+.hz-paras{padding:4px 16px 14px;display:grid;gap:14px}
+.hz-para .t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-bottom:4px}
+.hz-para .t i{width:8px;height:8px;border-radius:4px;flex:none}
+.hz-para p{font-size:14px;line-height:1.75}
+.hz-period{padding:12px 16px 0;font-size:13px;color:var(--label2)}
+.hz-credit{font-size:12px;color:var(--label3);padding:10px 16px 14px;border-top:.5px solid var(--sep)}
+.hz-credit a{color:var(--label2);text-decoration:underline}
+
+/* 走势曲线 */
+.hz-chart{padding:4px 12px 6px}
+.hz-chart svg{width:100%;height:auto;display:block}
+.hz-legend{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 14px}
+.hz-legend button{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--label2);padding:4px 9px;border-radius:999px;background:var(--fill)}
+.hz-legend button i{width:8px;height:8px;border-radius:4px}
+.hz-legend button.off{opacity:.38}
+
+/* AI 问答 */
+.hz-ai .sec-h{padding:14px 16px 8px}
+.hz-ai .sec-h h2{font-size:17px}
+.hz-ai .ai-tag{font-size:11px;font-weight:700;color:var(--hz);background:var(--hz-soft);border-radius:8px;padding:2px 7px}
+.hz-clear{margin-left:auto;font-size:13px;color:var(--label2);padding:4px 6px}
+.hz-clear:hover{color:var(--hz)}
+.hz-ctx{font-size:12px;color:var(--label3);padding:0 16px 10px}
+.hz-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
+.hz-chips button{font-size:13px;padding:6px 11px;border-radius:999px;background:var(--hz-soft);color:var(--hz);font-weight:500}
+.hz-chips button:hover{background:#E2E5F7}
+.hz-chat{display:grid;gap:10px;padding:0 16px 12px;max-height:420px;overflow:auto}
+.hz-msg{font-size:14px;line-height:1.7;border-radius:12px;padding:9px 12px;max-width:92%}
+.hz-msg.user{background:var(--hz);color:#fff;justify-self:end;border-bottom-right-radius:4px}
+.hz-msg.ai{background:var(--fill);justify-self:start;border-bottom-left-radius:4px;white-space:pre-wrap}
+.hz-ask{display:flex;gap:8px;padding:0 16px 16px;align-items:center}
+.hz-ask input{flex:1;min-width:0;height:42px;border:0;border-radius:12px;background:var(--fill);padding:0 12px;font-size:15px;outline:0}
+.hz-ask .send{width:42px;height:42px;border-radius:12px;background:var(--hz);color:#fff;display:grid;place-items:center;flex:none}
+.hz-ask .send:hover{background:var(--hz-dark)}
+.hz-ask .send svg{width:18px;height:18px}
+.hz-ask .send[disabled],.hz-ask input[disabled]{opacity:.45}
+.hz-loading{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--label2);justify-self:start;padding:2px 4px}
+.hz-loading i{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--hz-soft);border-top-color:var(--hz);animation:hzspin .8s linear infinite;flex:none}
+@keyframes hzspin{to{transform:rotate(360deg)}}
+
+/* 星座档案 */
+.hz-profile .sec-h{padding:14px 16px 8px}
+.hz-profile .sec-h h2{font-size:17px}
+.hz-profile p{font-size:14px;line-height:1.75;padding:0 16px}
+.hz-keys{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px 14px}
+.hz-keys span{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--hz-soft);color:var(--hz);font-weight:600}
+.hz-match{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:.5px solid var(--sep);font-size:14px}
+.hz-match .g{font-size:20px;color:var(--hz)}
+.hz-match .muted{margin-left:auto;font-size:13px}
+
+/* 首页卡片预览 */
+.hz-entry{background:linear-gradient(160deg,#F7F8FE 0%,#E9ECFA 100%);min-height:118px;border:1px solid rgba(75,87,196,.12)}
+.hz-entry .g{position:absolute;right:16px;top:8px;font-size:54px;line-height:1.2;color:rgba(75,87,196,.22)}
+.hz-entry .wrow{display:flex;align-items:center;gap:8px;margin-top:6px;position:relative}
+.hz-entry .wrow .q{font-size:13px;color:var(--label2)}
+</style>
+</head>
+<body class="app-toolbox app-hz">
+<div class="shell">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <span class="sb-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5a8 8 0 0 1 16 0V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M4 12.5h16"/><path d="M10.5 12.5v2.5h3v-2.5"/></svg></span>
+      <span class="sb-text">百宝箱</span>
+    </div>
+    <a class="sb-item" href="../../v2/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9v11h13V9"/></svg><span class="sb-text">首页</span></a>
+    <a class="sb-item" href="../../v2/me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg><span class="sb-text">个人中心</span></a>
+  </aside>
+
+  <main class="main">
+    <header class="navbar" id="navbar">
+      <a class="nb-back" href="../../v2/index.html"><svg viewBox="0 0 11 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 1.5l-8 8 8 8"/></svg>首页</a>
+      <span class="nb-title">星座运势</span>
+    </header>
+    <div class="page-head"><div><div class="eyebrow">百宝箱 · 应用</div><h1>星座运势</h1></div></div>
+
+    <div class="wrap">
+      <div id="picker" class="stack">
+        <section class="group pad">
+          <div class="sec-h" style="padding:0 0 12px"><h2>选择你的星座</h2></div>
+          <div class="hz-grid" id="signGrid"></div>
+          <div class="hz-bday"><label for="bday">按生日判定</label><input type="date" id="bday"></div>
+        </section>
+      </div>
+
+      <div id="layout" class="hz-layout hidden">
+        <section class="hz-hero" id="hero"></section>
+
+        <section class="group hz-panel">
+          <div class="pad" style="padding-bottom:8px"><div class="seg" id="seg"></div></div>
+          <div id="panel"></div>
+          <div class="hz-credit">内容来源：<a href="https://www.xzw.com/" target="_blank" rel="noopener">星座屋</a> · 每日更新</div>
+        </section>
+
+        <aside class="hz-rail">
+          <section class="group hz-ai" id="aiCard"></section>
+          <section class="group hz-profile" id="profile"></section>
+        </aside>
+
+        <section class="hz-widget">
+          <div class="sec-h"><h2>首页卡片预览</h2><span class="meta">显示在百宝箱首页</span></div>
+          <a class="entry-card hz-entry" id="widget" href="#"></a>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <a href="../../v2/index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9v11h13V9"/></svg>首页</a>
+  <a href="../../v2/me.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.4-3.6 4.2-5.5 7.5-5.5s6.1 1.9 7.5 5.5" stroke-linecap="round"/></svg>我的</a>
+</nav>
+
+<script>
+var SIGNS=[
+ {slug:'aries',name:'白羊座',g:'♈',range:'3.21 – 4.19',from:[3,21],to:[4,19],element:'火象',planet:'火星',match:'狮子座',keys:['行动派','直率','好胜'],traits:'白羊座是黄道第一宫，像春天一样带着冲劲。想到就做、不爱绕弯子，竞争越激烈越兴奋；缺点是耐心有限，容易三分钟热度，说话太直偶尔伤人。'},
+ {slug:'taurus',name:'金牛座',g:'♉',range:'4.20 – 5.20',from:[4,20],to:[5,20],element:'土象',planet:'金星',match:'处女座',keys:['踏实','审美','固执'],traits:'金牛座重视安全感与感官享受，做事慢热但极有耐力，认定的事很难被说服。对美食、音乐和质感有天生的鉴赏力；缺点是抗拒变化，有时过于固执。'},
+ {slug:'gemini',name:'双子座',g:'♊',range:'5.21 – 6.21',from:[5,21],to:[6,21],element:'风象',planet:'水星',match:'天秤座',keys:['好奇','善谈','多变'],traits:'双子座由水星守护，思维快、兴趣广，擅长收集信息与表达，是人群里的气氛担当。一体两面让他们灵活也让人捉摸不定；缺点是注意力分散，难以长期深耕一件事。'},
+ {slug:'cancer',name:'巨蟹座',g:'♋',range:'6.22 – 7.22',from:[6,22],to:[7,22],element:'水象',planet:'月亮',match:'天蝎座',keys:['顾家','敏感','念旧'],traits:'巨蟹座由月亮守护，情感细腻、记忆力好，对家人和朋友有强烈的保护欲。外壳坚硬内心柔软，受伤后习惯缩回壳里；缺点是情绪化，容易想太多。'},
+ {slug:'leo',name:'狮子座',g:'♌',range:'7.23 – 8.22',from:[7,23],to:[8,22],element:'火象',planet:'太阳',match:'射手座',keys:['自信','慷慨','领导力'],traits:'狮子座由太阳守护，天生自带气场，喜欢被看见也乐于照亮别人。慷慨、有担当，关键时刻靠得住；缺点是爱面子，有时听不进反对意见。'},
+ {slug:'virgo',name:'处女座',g:'♍',range:'8.23 – 9.22',from:[8,23],to:[9,22],element:'土象',planet:'水星',match:'摩羯座',keys:['严谨','务实','完美主义'],traits:'处女座对细节有近乎本能的敏感，做事讲方法、重效率，是团队里最可靠的质检员。对自己和别人都要求高；缺点是容易焦虑，挑剔起来让人压力山大。'},
+ {slug:'libra',name:'天秤座',g:'♎',range:'9.23 – 10.23',from:[9,23],to:[10,23],element:'风象',planet:'金星',match:'水瓶座',keys:['优雅','公正','纠结'],traits:'天秤座追求平衡与美感，擅长换位思考，是天生的协调者。待人温和、审美在线；缺点是选择困难，为了不得罪人常常委屈自己。'},
+ {slug:'scorpio',name:'天蝎座',g:'♏',range:'10.24 – 11.22',from:[10,24],to:[11,22],element:'水象',planet:'冥王星',match:'巨蟹座',keys:['专注','洞察','爱恨分明'],traits:'天蝎座情感浓度极高，要么全情投入要么彻底抽离。洞察力强，能一眼看穿场面话；缺点是防备心重，记仇，信任一旦破裂很难修复。'},
+ {slug:'sagittarius',name:'射手座',g:'♐',range:'11.23 – 12.21',from:[11,23],to:[12,21],element:'火象',planet:'木星',match:'白羊座',keys:['乐观','自由','坦率'],traits:'射手座由木星守护，天生乐观、热爱远方，讨厌被束缚。说话直来直去，运气常常不错；缺点是承诺随口就来，细节和耐心是短板。'},
+ {slug:'capricorn',name:'摩羯座',g:'♑',range:'12.22 – 1.19',from:[12,22],to:[1,19],element:'土象',planet:'土星',match:'金牛座',keys:['自律','野心','沉稳'],traits:'摩羯座是长期主义者，目标感强、能吃苦，相信一步步积累的力量。外冷内热，责任感重；缺点是过于严肃，习惯把压力一个人扛。'},
+ {slug:'aquarius',name:'水瓶座',g:'♒',range:'1.20 – 2.18',from:[1,20],to:[2,18],element:'风象',planet:'天王星',match:'双子座',keys:['独立','前卫','理性'],traits:'水瓶座脑子里总装着别人没想过的点子，重视精神自由与平等，对人友善但保持距离。理性起来近乎冷淡；缺点是忽冷忽热，让人猜不透。'},
+ {slug:'pisces',name:'双鱼座',g:'♓',range:'2.19 – 3.20',from:[2,19],to:[3,20],element:'水象',planet:'海王星',match:'巨蟹座',keys:['浪漫','共情','想象力'],traits:'双鱼座是黄道最后一宫，集齐了前面十一宫的复杂。共情力极强，艺术感受力好，愿意为别人付出；缺点是边界感弱，容易逃避现实。'}
+];
+var TABS=[['today','今日'],['tomorrow','明日'],['week','本周'],['month','本月'],['year','今年']];
+var COLORS=['湖蓝','琥珀白','森林绿','暖橙','雾紫','银灰','绯红','米白','藏蓝','鹅黄','玫瑰金','海盐蓝'];
+var COLOR_HEX=['#49ACDE','#D9B36C','#3E7C4F','#FF9500','#9A8FC7','#A8AEB8','#D0312D','#EFE7D8','#2C4A7C','#E8C766','#C98A8A','#7FB6C9'];
+var QUOTES=['调整心态稳定情绪','好运藏在细节里','先完成再完美','主动一步有惊喜','稳扎稳打最安心','把节奏放慢半拍','贵人就在身边','小步快跑别回头','今天适合做决定','整理即转运','说出来运气更好','留白也是前进'];
+var SERIES=[['综合','#49ACDE',[3.4,3.5,3.2,3.35,3.5,3.7,3.7,3.5,3.6,3.2]],['爱情','#EB89B0',[2.7,2.65,2.7,2.85,3.65,2.8,2.75,2.65,2.9,3.0]],['工作学习','#8FBC8F',[4,4.2,4.2,4.35,4.2,1.8,4.35,4.15,4.0,4.2]],['财富','#FFA500',[1.8,.85,.95,1.6,1.6,4.35,.9,.7,1.2,1.0]],['健康','#ABD358',[3.6,3.85,3.45,3.55,2.85,1.05,3.35,2.3,3.1,3.35]],['商谈','#B3ADDE',[3.55,3.5,3.65,3.55,3.6,3.35,3.15,3.65,3.4,3.15]]];
+var DAYS=['11/28','11/29','11/30','12/01','12/02','12/03','12/04','12/05','12/06','12/07'];
+var PARAS_TODAY=[
+ ['综合运势','#49ACDE','今日整体运势处于平稳向好的小吉档位，日常事务推进顺畅，人际互动中易获得正向反馈，心态整体偏积极，虽无爆发式好运，但各方面均能按预期推进，无明显阻碍，整体状态松弛有度。'],
+ ['爱情运势','#EB89B0','今日爱情运势处于中平档位，单身者无明显脱单契机，人际互动中不易遇到契合的对象；有伴侣者相处平淡，无明显矛盾，但也缺乏浪漫互动，整体关系维持在稳定状态，无明显波动。'],
+ ['事业学业','#8FBC8F','无论是工作还是学习，整体状态在线，专注力较强，事务处理上能按既定节奏推进，遇到问题可快速找到解决方向，效率较高。'],
+ ['财富运势','#FFA500','今日财富运势需格外注意非必要支出，易因一时冲动产生额外花费，若涉及投资相关决策需谨慎，避免因信息不全做出错误判断，导致资产出现损耗，需严格管控支出。'],
+ ['健康运势','#ABD358','今日健康运势处于小吉档位，整体状态尚可，无明显身体不适，但需注意避免久坐带来的腰背不适，可适当增加轻度活动，维持身体状态的稳定。']
+];
+var PARAS_WEEK=[
+ ['综合运势','#49ACDE','本周整体运势处于小吉档位，整体状态平稳中带小幅波动，日常事务推进多能按预期落地，人际互动偶有小惊喜，需注意避免因小疏忽打乱节奏，整体体验偏舒适顺畅。'],
+ ['爱情运势','#EB89B0','本周爱情运势处于中平档位，整体平淡无过多波澜，单身者难遇心动对象，恋爱者互动多为日常琐碎，无明显矛盾也无惊喜突破，整体状态维持在平淡区间。'],
+ ['事业学业','#8FBC8F','无论是工作还是学习，整体处于小凶档位，事务推进易遇隐形阻碍，需谨慎应对。在事务处理上，易因细节疏漏或精力分配不均出现卡壳，需主动调整节奏。'],
+ ['财富运势','#FFA500','本周财富运势处于大吉档位，整体势不可挡，正财收入稳定且有额外进账机会，理财收益表现亮眼，可适当把握合理的投资机会，财富积累速度超出预期，整体财运表现突出。'],
+ ['健康运势','#ABD358','本周健康运势处于中平档位，整体状态一般，无严重不适，但易因久坐引发腰背不适，需适当调整作息与活动频率，维持基础健康状态即可。']
+];
+var state={sign:null,tab:'today',hidden:{}};
+SIGNS.forEach(function(s){s.g+='\uFE0E'});
+var aiState={};
+var $=function(id){return document.getElementById(id)};
+function idx(){return SIGNS.indexOf(state.sign)}
+function scores(){
+  var s=idx()*3+(state.tab==='tomorrow'?5:0);
+  return {all:1+(s+3)%5,love:1+(s+1)%5,work:1+(s+4)%5,money:1+(s+2)%5,health:55+(s*7)%40,talk:50+(s*11)%45};
+}
+function starSvg(n,sm){
+  var h='<span class="stars'+(sm?' sm':'')+'">';
+  for(var i=1;i<=5;i++)h+='<svg class="'+(i<=n?'on':'')+'" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
+  return h+'</span>';
+}
+function renderPicker(){
+  $('signGrid').innerHTML=SIGNS.map(function(s,i){
+    return '<button type="button" class="hz-cell'+(state.sign===s?' on':'')+'" data-i="'+i+'"><span class="g">'+s.g+'</span><span class="n">'+s.name+'</span><span class="d">'+s.range+'</span></button>';
+  }).join('');
+}
+function renderHero(){
+  var s=state.sign;
+  $('hero').innerHTML='<span class="glyph">'+s.g+'</span><div><h2>'+s.name+'</h2><div class="range">'+s.range+'</div><div class="tags"><span>'+s.element+'</span><span>守护星 · '+s.planet+'</span></div></div><button type="button" class="hz-switch" id="switchBtn">切换星座</button>';
+  $('switchBtn').onclick=function(){$('layout').classList.add('hidden');$('picker').classList.remove('hidden');renderPicker();window.scrollTo(0,0)};
+}
+function renderSeg(){
+  $('seg').innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'" class="'+(state.tab===t[0]?'on':'')+'">'+t[1]+'</button>'}).join('');
+}
+function parasHtml(list,prefix){
+  return '<div class="hz-paras">'+list.map(function(p){
+    return '<div class="hz-para"><div class="t"><i style="background:'+p[1]+'"></i>'+p[0]+'</div><p>'+p[2].replace(/^今日|^本周/,prefix)+'</p></div>';
+  }).join('')+'</div>';
+}
+function chartHtml(){
+  var i=idx(),W=600,H=225,L=34,R=14,T=14,B=30;
+  function x(k){return L+k*(W-L-R)/9}
+  function y(v){return T+(5-v)/5*(H-T-B)}
+  var h='<svg viewBox="0 0 '+W+' '+H+'">';
+  for(var g=1;g<=5;g++){h+='<line x1="'+L+'" y1="'+y(g)+'" x2="'+(W-R)+'" y2="'+y(g)+'" stroke="#E5E5E5" stroke-width="1"/><text x="'+(L-8)+'" y="'+(y(g)+4)+'" font-size="10" fill="#C4C4C4" text-anchor="end">'+g+'</text>'}
+  h+='<line x1="'+x(9)+'" y1="'+T+'" x2="'+x(9)+'" y2="'+(H-B)+'" stroke="#4B57C4" stroke-width="1" stroke-dasharray="3 3" opacity=".45"/>';
+  SERIES.forEach(function(s,k){
+    if(state.hidden[k])return;
+    var pts=s[2].map(function(v,j){var vv=Math.max(.4,Math.min(5,v+(((i*7+k*3+j)%5)-2)*.12));return x(j)+','+y(vv)}).join(' ');
+    h+='<polyline points="'+pts+'" fill="none" stroke="'+s[1]+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+    var lv=Math.max(.4,Math.min(5,s[2][9]+(((i*7+k*3+9)%5)-2)*.12));
+    h+='<circle cx="'+x(9)+'" cy="'+y(lv)+'" r="3" fill="'+s[1]+'"/>';
+  });
+  DAYS.forEach(function(d,j){if(j%2===0||j===9)h+='<text x="'+x(j)+'" y="'+(H-8)+'" font-size="10" fill="'+(j===9?'#4B57C4':'#C4C4C4')+'" text-anchor="middle"'+(j===9?' font-weight="700"':'')+'>'+(j===9?'今天':d)+'</text>'});
+  return h+'</svg>';
+}
+function renderPanel(){
+  var sc=scores(),i=idx(),h='';
+  if(state.tab==='today'||state.tab==='tomorrow'){
+    var prefix=state.tab==='today'?'今日':'明日';
+    h+='<div style="padding-top:6px">';
+    [['综合运势',sc.all],['爱情运势',sc.love],['事业学业',sc.work],['财富运势',sc.money]].forEach(function(r){
+      h+='<div class="hz-srow"><span class="k">'+r[0]+'</span>'+starSvg(r[1])+'<span class="v">'+r[1]+' / 5</span></div>';
+    });
+    h+='</div>';
+    h+='<div class="hz-idx"><div class="c"><div class="v num">'+sc.health+'%</div><div class="k">健康指数</div></div><div class="c"><div class="v num">'+sc.talk+'%</div><div class="k">商谈指数</div></div></div>';
+    h+='<div class="hz-lucky"><div class="c"><div class="k">幸运颜色</div><div class="v"><span class="dot" style="background:'+COLOR_HEX[i]+'"></span>'+COLORS[i]+'</div></div><div class="c"><div class="k">幸运数字</div><div class="v num">'+(1+(i*7+22)%9)+'</div></div><div class="c"><div class="k">速配星座</div><div class="v">'+SIGNS[(i+6)%12].name+'</div></div></div>';
+    h+='<div class="hz-quote">短评 · <b>'+QUOTES[i]+'</b></div>';
+    h+='<div class="hz-sub">详细解读</div>'+parasHtml(PARAS_TODAY,prefix);
+    h+='<div class="hz-sub">近期运势走势 · 11月28日 – 12月7日</div><div class="hz-chart">'+chartHtml()+'</div><div class="hz-legend">'+SERIES.map(function(s,k){return '<button type="button" data-k="'+k+'" class="'+(state.hidden[k]?'off':'')+'"><i style="background:'+s[1]+'"></i>'+s[0]+'</button>'}).join('')+'</div>';
+  }else{
+    var meta={week:'12月7日 – 12月13日',month:'2026年12月',year:'2026年'}[state.tab];
+    var prefix={week:'本周',month:'本月',year:'今年'}[state.tab];
+    h+='<div class="hz-period">'+meta+'</div>'+parasHtml(PARAS_WEEK,prefix);
+  }
+  $('panel').innerHTML=h;
+  Array.prototype.forEach.call($('panel').querySelectorAll('.hz-legend button'),function(b){
+    b.onclick=function(){var k=Number(b.dataset.k);state.hidden[k]=!state.hidden[k];renderPanel()};
+  });
+}
+function renderProfile(){
+  var s=state.sign,m=SIGNS.filter(function(x){return x.name===s.match})[0];
+  $('profile').innerHTML='<div class="sec-h"><h2>星座档案</h2></div><p>'+s.traits+'</p><div class="hz-keys">'+s.keys.map(function(k){return '<span>'+k+'</span>'}).join('')+'</div><div class="hz-match"><span class="g">'+m.g+'</span>速配星座 · '+m.name+'<span class="muted">'+m.range+'</span></div>';
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function tabName(t){return TABS.filter(function(x){return x[0]===t})[0][1]}
+function advice(sc,sign,quote){
+  var mood=sc.all>=4?'整体状态在线，适合推进重要事项':sc.all===3?'整体节奏平稳，适合把精力放在已经排上日程的事上':'整体宜守不宜攻，重要决定不妨缓一缓';
+  var money=sc.money<=2?'财富方面是弱项（'+sc.money+' 星），大额支出和投资决策建议再放一放，先把账单和预算理清楚':sc.money>=4?'财运是亮点（'+sc.money+' 星），正财稳定，留意身边的进账机会':'财运平平，按计划支出即可，不必刻意操作';
+  var t=sign.name+'综合运势 '+sc.all+' 星，'+mood+'。\n\n';
+  t+=money+'；事业学业'+(sc.work>=4?'状态不错，卡住的问题换个角度或找同事聊两句就能松动':'节奏一般，先处理确定性高的事务，别同时开太多战线')+'。\n\n';
+  t+='感情上平淡是常态，不用强求惊喜，一句具体的关心比刻意的浪漫更有效。健康留意久坐，每小时起来活动几分钟。关键是「'+quote+'」，顺着这个节奏走就好。';
+  return t;
+}
+function answer(q,sc,sign,tab){
+  var tn=tabName(tab),quote=QUOTES[SIGNS.indexOf(sign)];
+  var topic=/财|钱|投资|消费/.test(q)?'money':/工作|事业|换工作|学业|跳槽|升职/.test(q)?'work':/感情|爱情|桃花|表白|对象/.test(q)?'love':/健康|睡眠|运动|饮食/.test(q)?'health':null;
+  if(!topic)return advice(sc,sign,quote);
+  if(topic==='money')return tn+'财富运势 '+sc.money+' 星。'+(sc.money<=2?'不宜大额支出和冲动投资，先把账单和预算理清楚，涉及钱的决策缓几天再定。':sc.money>=4?'正财稳定且有额外进账的机会，可以留意身边的合理机会，但别赌运气。':'收支平稳，按计划执行即可，不必刻意操作。')+sign.name+'行事偏'+(sign.element==='土象'?'稳健、重安全感':sign.element==='火象'?'冲动、想到就做':'随性、看感觉')+'，建议先给自己设一条止损线再行动。';
+  if(topic==='work')return tn+'事业学业 '+sc.work+' 星。'+(sc.work>=4?'状态在线，适合推进重要事项和攻坚难题，卡住的点换个角度或找人协作就能松动。':sc.work===3?'节奏一般，先处理确定性高的事务，别同时开太多战线。':'易有隐形阻碍，换工作、做重要决定建议再缓几天，先把细节补齐、信息对齐。')+'有具体机会想让我帮你权衡的话，把情况说得再细一点。';
+  if(topic==='love')return tn+'爱情运势 '+sc.love+' 星。'+(sc.love>=4?'互动温度上升，单身者留意日常里频繁出现的人，有伴侣者适合安排一次具体的约会。':'平淡是常态，不用强求惊喜，一句具体的关心比刻意的浪漫更有效；表白和关系里的大决定可以等更好的窗口。')+sign.name+'表达感情偏'+(sign.element==='水象'?'深沉含蓄':sign.element==='火象'?'直接热烈':'理性克制')+'，把心意说出口反而更有效。';
+  return tn+'健康指数 '+sc.health+'%。整体无大碍，要注意的是生活节奏：久坐每小时起来活动几分钟，别熬夜赶工。如果有具体不适，优先看医生，运势只是节奏参考。';
+}
+function renderAI(){
+  var s=state.sign,st=aiState[s.slug]||(aiState[s.slug]={msgs:[],busy:false});
+  var tn=tabName(state.tab);
+  var h='<div class="sec-h"><h2>AI 问答</h2><span class="ai-tag">AI</span>'+(st.msgs.length?'<button type="button" class="hz-clear" id="aiClear">清空</button>':'')+'</div>';
+  h+='<div class="hz-ctx">'+s.name+' · '+tn+'运势 · gemini-4-hydrogen</div>';
+  if(!st.msgs.length&&!st.busy)h+='<div class="hz-chips">'+['解读'+tn+'运势','财运怎么样','适合换工作吗'].map(function(q){return '<button type="button" data-q="'+q+'">'+q+'</button>'}).join('')+'</div>';
+  if(st.msgs.length||st.busy)h+='<div class="hz-chat" id="hzChat">'+st.msgs.map(function(m){return '<div class="hz-msg '+m.role+'">'+esc(m.text)+'</div>'}).join('')+(st.busy?'<div class="hz-loading"><i></i>正在结合'+tn+'运势思考…</div>':'')+'</div>';
+  h+='<div class="hz-ask"><input id="aiQ" placeholder="问问'+s.name+'的运势…"'+(st.busy?' disabled':'')+'><button type="button" class="send" id="aiSend"'+(st.busy?' disabled':'')+' aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>';
+  $('aiCard').innerHTML=h;
+  var chat=$('hzChat');if(chat)chat.scrollTop=chat.scrollHeight;
+  if($('aiClear'))$('aiClear').onclick=function(){st.msgs=[];renderAI()};
+  Array.prototype.forEach.call($('aiCard').querySelectorAll('.hz-chips button'),function(b){b.onclick=function(){ask(b.dataset.q)}});
+  if(!st.busy){
+    $('aiSend').onclick=function(){ask($('aiQ').value)};
+    $('aiQ').addEventListener('keydown',function(e){if(e.key==='Enter')ask(this.value)});
+  }
+}
+function ask(q){
+  q=(q||'').trim();if(!q)return;
+  var s=state.sign,st=aiState[s.slug];
+  if(st.busy)return;
+  var sc=scores(),tab=state.tab;
+  st.msgs.push({role:'user',text:q});st.busy=true;renderAI();
+  setTimeout(function(){st.msgs.push({role:'ai',text:answer(q,sc,s,tab)});st.busy=false;renderAI()},1100);
+}
+function renderWidget(){
+  var s=state.sign,sc=scores();
+  $('widget').innerHTML='<span class="g">'+s.g+'</span><b>'+s.name+' · 今日运势</b><div class="wrow">'+starSvg(sc.all,true)+'<span class="q">'+QUOTES[idx()]+'</span></div>';
+}
+function selectSign(i){
+  state.sign=SIGNS[i];state.tab='today';state.hidden={};
+  $('picker').classList.add('hidden');$('layout').classList.remove('hidden');
+  renderHero();renderSeg();renderPanel();renderProfile();renderAI();renderWidget();
+  window.scrollTo(0,0);
+}
+$('signGrid').addEventListener('click',function(e){
+  var b=e.target.closest('.hz-cell');if(b)selectSign(Number(b.dataset.i));
+});
+$('bday').addEventListener('change',function(){
+  var v=this.value;if(!v)return;
+  var p=v.split('-'),m=Number(p[1]),d=Number(p[2]);
+  for(var i=0;i<SIGNS.length;i++){
+    var s=SIGNS[i],f=s.from,t=s.to;
+    var ok=f[0]<=t[0]?(m>f[0]||(m===f[0]&&d>=f[1]))&&(m<t[0]||(m===t[0]&&d<=t[1])):(m>f[0]||(m===f[0]&&d>=f[1]))||(m<t[0]||(m===t[0]&&d<=t[1]));
+    if(ok){selectSign(i);return}
+  }
+});
+$('seg').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  state.tab=b.dataset.t;renderSeg();renderPanel();renderAI();
+});
+window.addEventListener('scroll',function(){$('navbar').classList.toggle('scrolled',window.scrollY>8)});
+renderPicker();
+</script>
+</body>
+</html>
