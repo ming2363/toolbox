@@ -12,7 +12,7 @@ type AppMeta = {
   badge: string;
   summary: string;
   cta: string;
-  theme: "health" | "fate" | "default";
+  theme: "health" | "fate" | "mbti" | "default";
   illus: string;
   shortcuts: Array<{ label: string; href?: string }>;
 };
@@ -40,6 +40,17 @@ const APP_META: Record<string, AppMeta> = {
       { label: "八字排盘" },
       { label: "AI 白话解读" },
       { label: "流年趋势" },
+    ],
+  },
+  mbti: {
+    badge: "人格测试",
+    summary: "32 道公开量表题测出 MBTI 16 型人格，AI 生成专属解读与人格画像。",
+    cta: "进入 MBTI 测试",
+    theme: "mbti",
+    illus: "/illus/entry-mbti.svg",
+    shortcuts: [
+      { label: "开始测试", href: "/mbti/test" },
+      { label: "测试记录", href: "/mbti" },
     ],
   },
 };

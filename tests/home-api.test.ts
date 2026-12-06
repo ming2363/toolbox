@@ -13,7 +13,7 @@ describe("首页聚合接口", () => {
     const { token } = await createSession(u.id, {});
     await database().query("INSERT INTO ai_calls (user_id, app_code, purpose, model, input_tokens, output_tokens, status) VALUES (?, 'health', 'vision', 'm', 100, 20, 'ok'), (?, 'health', 'text', 'm', 30, 0, 'ok')", [u.id, u.id]);
     const body = await (await GET(new Request("http://localhost/api/home", { headers: { cookie: `tb_session=${token}` } }))).json();
-    expect(body.apps.map((a: any) => a.code)).toEqual(["health"]);
+    expect(body.apps.map((a: any) => a.code)).toEqual(["health", "mbti"]);
     expect(body.usage.usedTokens).toBe(150);
     expect(body.usage.byPurpose).toEqual(expect.arrayContaining([{ purpose: "vision", tokens: 120 }, { purpose: "text", tokens: 30 }]));
   });

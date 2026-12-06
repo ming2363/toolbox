@@ -5,6 +5,8 @@
 .app-card.theme-fate{border-color:rgba(154,99,36,.18);background:linear-gradient(155deg,#FFFFFF 0%,#FDFBF5 62%,#F7EFE0 100%)}
 .app-card.theme-fate:hover{box-shadow:0 14px 32px rgba(154,99,36,.12);border-color:rgba(154,99,36,.34)}
 .app-card.theme-default{border-color:var(--sep);background:#fff}
+.app-card.theme-mbti{border-color:rgba(122,76,194,.18);background:linear-gradient(155deg,#FFFFFF 0%,#FBF9FE 62%,#F1E9FA 100%)}
+.app-card.theme-mbti:hover{box-shadow:0 14px 32px rgba(122,76,194,.12);border-color:rgba(122,76,194,.34)}
 .app-card.is-coming{background:linear-gradient(160deg,#F5F5F7 0%,var(--fill) 100%);border-color:var(--sep);pointer-events:none}
 .app-card.is-coming .app-illus{filter:grayscale(1);opacity:.4}
 
@@ -12,6 +14,7 @@
 .app-main{position:relative;z-index:1;display:grid;gap:8px;padding-right:116px;text-decoration:none;color:inherit}
 .app-badge{display:inline-flex;align-items:center;width:fit-content;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(208,49,45,.10);color:var(--brand)}
 .app-card.theme-fate .app-badge{background:rgba(154,99,36,.12);color:#8C581D}
+.app-card.theme-mbti .app-badge{background:rgba(122,76,194,.12);color:#7A4CC2}
 .app-card.is-coming .app-badge{background:rgba(0,0,0,.06);color:var(--label2)}
 .app-card h3{font-size:23px;font-weight:700;line-height:1.25;letter-spacing:-.01em;color:var(--label)}
 .app-desc{font-size:14px;line-height:1.6;color:var(--label2);margin:0}
@@ -20,12 +23,15 @@
 .app-chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--label);background:rgba(255,255,255,.86);border:1px solid rgba(0,0,0,.08);transition:border-color .15s,color .15s,background .15s}
 .app-chip:hover{border-color:var(--brand);color:var(--brand);background:#fff}
 .app-card.theme-fate .app-chip:hover{border-color:#8C581D;color:#8C581D}
+.app-card.theme-mbti .app-chip:hover{border-color:#7A4CC2;color:#7A4CC2}
 
 .app-foot{position:relative;z-index:1;margin-top:auto;padding-top:4px}
 .app-cta{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;background:var(--brand);transition:background .15s,transform .15s}
 .app-cta:hover{background:var(--brand-dark)}
 .app-card.theme-fate .app-cta{background:#8C581D}
 .app-card.theme-fate .app-cta:hover{background:#704514}
+.app-card.theme-mbti .app-cta{background:#7A4CC2}
+.app-card.theme-mbti .app-cta:hover{background:#63399F}
 
 /* 快速问健康（轻量收拢） */
 .quick-ask{display:grid;gap:12px;padding:16px;border-radius:var(--r-lg);background:var(--bg2);border:.5px solid var(--sep)}

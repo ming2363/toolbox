@@ -1,0 +1,87 @@
+/* MBTI 应用：紫色主题，复用 ios.css 基础组件 */
+.app-mbti{--mbti:#7A4CC2;--mbti-dark:#63399F;--mbti-soft:#F3EEFB;--mbti-green:#3FA46A}
+
+/* 首页 hero */
+.mbti-hero{position:relative;padding:24px 20px 20px;border-radius:18px;border:1px solid rgba(122,76,194,.16);background:linear-gradient(155deg,#FFFFFF 0%,#FAF7FE 55%,#F0E7FA 100%);overflow:hidden}
+.mbti-hero .hero-illus{position:absolute;right:10px;top:10px;width:140px;max-width:38%;pointer-events:none}
+.mbti-hero .hero-body{position:relative;z-index:1;display:grid;gap:10px;padding-right:104px}
+.mbti-hero .badge{display:inline-flex;align-items:center;width:fit-content;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(122,76,194,.12);color:var(--mbti)}
+.mbti-hero h2{font-size:22px;font-weight:700;line-height:1.3}
+.mbti-hero p{font-size:14px;line-height:1.65;color:var(--label2)}
+.mbti-hero .btn-fill{background:var(--mbti);width:fit-content}
+.mbti-hero .btn-fill:hover{background:var(--mbti-dark)}
+.mbti-steps{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.mbti-steps span{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.86);border:1px solid rgba(0,0,0,.08);color:var(--label)}
+.mbti-steps b{color:var(--mbti);font-weight:700}
+.mbti-credit{font-size:12px;line-height:1.7;color:var(--label3);padding:0 4px}
+.mbti-credit a{color:var(--label2);text-decoration:underline}
+
+/* 记录列表 */
+.type-badge{width:58px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:800;letter-spacing:.04em;background:var(--mbti-soft);color:var(--mbti);flex:none}
+.empty{padding:28px 16px;text-align:center;font-size:14px;color:var(--label2)}
+
+/* 答题页 */
+.q-wrap{max-width:640px;margin:0 auto;display:grid;gap:16px}
+.q-meta{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px}
+.q-meta .n{font-size:15px;font-weight:600}
+.q-meta .n b{font-size:22px;color:var(--mbti)}
+.q-meta .done{font-size:13px;color:var(--label2)}
+.q-card{background:var(--bg2);border-radius:18px;padding:26px 20px 22px;display:grid;gap:22px}
+.q-title{font-size:20px;font-weight:700;text-align:center;line-height:1.4}
+.q-traits{display:flex;justify-content:space-between;gap:16px;font-size:15px;font-weight:600;line-height:1.4}
+.q-traits .l{color:var(--mbti-green);text-align:left}
+.q-traits .r{color:var(--mbti);text-align:right}
+.q-dots{position:relative;display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+.q-dots::before{content:"";position:absolute;left:24px;right:24px;top:50%;height:2px;background:var(--sep)}
+.q-dots button{position:relative;width:48px;height:48px;display:grid;place-items:center;border-radius:50%}
+.q-dots button i{width:var(--s);height:var(--s);border-radius:50%;border:2.5px solid var(--c);background:#fff;transition:background .15s,transform .15s}
+.q-dots button:hover i{transform:scale(1.1)}
+.q-dots button.on i{background:var(--c)}
+.q-hint{display:flex;justify-content:space-between;font-size:12px;color:var(--label3);padding:0 6px}
+.q-nav{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.q-submit{display:grid;gap:12px;justify-items:center;padding:20px 0}
+.q-error{font-size:14px;color:var(--red,#D0312D)}
+
+/* 结果页 */
+.r-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.type-card{padding:26px 20px;border-radius:18px;text-align:center;background:linear-gradient(160deg,#FFFFFF 0%,#FAF7FE 50%,#EFE5FA 100%);border:1px solid rgba(122,76,194,.16);display:grid;gap:6px;justify-items:center}
+.type-code{font-size:52px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--mbti)}
+.type-name{font-size:19px;font-weight:700}
+.type-brief{font-size:14px;line-height:1.65;color:var(--label2);max-width:32em}
+.type-date{font-size:12px;color:var(--label3);margin-top:4px}
+.dim-row{padding:13px 16px}
+.dim-row+.dim-row{border-top:.5px solid var(--sep)}
+.dim-topic{font-size:12px;color:var(--label3);margin-bottom:6px}
+.dim-labels{display:flex;justify-content:space-between;font-size:14px;color:var(--label2)}
+.dim-labels b{color:var(--mbti);font-weight:700}
+.dim-track{position:relative;height:8px;border-radius:4px;background:var(--fill);margin:10px 2px 6px}
+.dim-track i{position:absolute;top:50%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:var(--mbti);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.dim-pct{font-size:12px;color:var(--label2);text-align:center}
+.portrait{border-radius:18px;overflow:hidden;background:var(--mbti-soft)}
+.portrait img{width:100%;display:block}
+.portrait-ph{aspect-ratio:2/3;display:grid;place-items:center;align-content:center;gap:12px;padding:20px;text-align:center}
+.interp{display:grid;gap:16px}
+.interp section h3{font-size:17px;font-weight:700;margin-bottom:6px;color:var(--label)}
+.interp section h3::before{content:"";display:inline-block;width:4px;height:14px;border-radius:2px;background:var(--mbti);margin-right:8px;vertical-align:-1px}
+.interp section p{font-size:15px;line-height:1.85;color:var(--label)}
+.sk-line{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--fill) 25%,#ECECF2 50%,var(--fill) 75%);background-size:200% 100%;animation:sk 1.3s infinite}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.gen-status{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--label2)}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid var(--mbti-soft);border-top-color:var(--mbti);animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gen-error{display:grid;gap:10px;justify-items:start;font-size:14px;color:var(--label2)}
+.r-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.btn-mbti{background:var(--mbti);color:#fff}
+.btn-mbti:hover{background:var(--mbti-dark)}
+.btn-mbti-tinted{background:var(--mbti-soft);color:var(--mbti)}
+.danger-text{color:#D0312D;font-size:15px;padding:8px 4px}
+
+@media (min-width:1024px){
+  .mbti-hero{padding:30px 28px 26px}
+  .mbti-hero h2{font-size:28px}
+  .mbti-hero .hero-illus{width:170px}
+  .mbti-hero .hero-body{padding-right:170px}
+  .r-grid{grid-template-columns:390px minmax(0,1fr)}
+  .r-left{display:grid;gap:20px;position:sticky;top:64px}
+  .q-card{padding:34px 30px 28px}
+}
