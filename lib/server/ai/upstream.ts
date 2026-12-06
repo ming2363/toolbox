@@ -94,7 +94,9 @@ export async function chatStream(t: Target, body: ChatBody) {
 }
 
 export async function embeddings(t: Target, inputs: Array<{ text: string } | { image: string }>) {
-  const json: any = await (await post(t, "/embeddings", { json: { model: t.model, input: inputs } })).json();
+  // 百炼多模态向量要求 input 每项带 type，缺省上游报 500
+  const items = inputs.map((x) => ("text" in x ? { type: "text", text: x.text } : { type: "image", image: x.image }));
+  const json: any = await (await post(t, "/embeddings", { json: { model: t.model, input: items } })).json();
   return { vectors: (json.data as Array<{ embedding: number[] }>).map((d) => d.embedding), inputTokens: json.usage?.total_tokens ?? 0 };
 }
 

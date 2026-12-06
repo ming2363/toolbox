@@ -5,7 +5,7 @@ import { recordCall } from "./ledger";
 import { resolveTargets, type Purpose, type Target } from "./repo";
 import { chatCompletion, chatStream, embeddings, imageGeneration, rerank, transcribe, type ChatBody } from "./upstream";
 import { parseWav, transcribeVolc, type SocketFactory } from "./volc-asr";
-import { isWebSearchActive, mergeWebSearchTool, parseSearchQuery, runWebSearch, WEB_SEARCH_TOOL_NAME } from "./web-search";
+import { isWebSearchActive, mergeWebSearchTool, parseSearchQuery, runWebSearch, WEB_SEARCH_TOOL_NAME, type WebSearchResponse, type WebSearchResultItem } from "./web-search";
 
 type Ctx = { user: UserRow; appCode: string };
 type Priced = { inputTokens: number; outputTokens: number; cost?: number };
@@ -62,7 +62,7 @@ async function run<T>(ctx: Ctx, purpose: Purpose, model: string | undefined, cal
   throw last;
 }
 
-async function chatWithWebSearch(t: Target, body: ChatBody) {
+async function chatWithWebSearch(ctx: Ctx, t: Target, body: ChatBody) {
   let messages = [...body.messages];
   let totalIn = 0;
   let totalOut = 0;
@@ -84,7 +84,7 @@ async function chatWithWebSearch(t: Target, body: ChatBody) {
       return { json: out.json, inputTokens: totalIn, outputTokens: totalOut };
     }
     messages = [...messages, { role: "assistant", content: msg.content ?? null, tool_calls: calls }];
-    const results = await Promise.all(calls.map((c) => runWebSearch(parseSearchQuery(c.function?.arguments ?? ""))));
+    const results = await Promise.all(calls.map((c) => searchResults(ctx, parseSearchQuery(c.function?.arguments ?? ""))));
     for (let i = 0; i < calls.length; i++) {
       messages.push({ role: "tool", tool_call_id: calls[i]!.id, content: JSON.stringify(results[i]) });
     }
@@ -95,11 +95,12 @@ async function chatWithWebSearch(t: Target, body: ChatBody) {
 export async function gatewayChat(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string) {
   const targets = await resolveChatTargets(ctx.purpose, model);
   const searchOn = await shouldEnableWebSearch(ctx.purpose, body);
-  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(t, body) : chatCompletion(t, body)), targets);
+  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(ctx, t, body) : chatCompletion(t, body)), targets);
 }
 
 // 流式对话中自动执行 web_search：未触发工具时零缓冲直出；触发纯 web_search 时在网关内部搜索并续流，对调用方透明
 function driveStreamWithWebSearch(
+  ctx: Ctx,
   t: Target,
   body: ChatBody,
   first: Awaited<ReturnType<typeof chatStream>>,
@@ -197,7 +198,7 @@ function driveStreamWithWebSearch(
             content: null,
             tool_calls: list.map((c, idx) => ({ id: c.id || `ws_${round}_${idx}`, type: "function", function: { name: c.name, arguments: c.arguments } })),
           }];
-          const results = await Promise.all(list.map((c) => runWebSearch(parseSearchQuery(c.arguments))));
+          const results = await Promise.all(list.map((c) => searchResults(ctx, parseSearchQuery(c.arguments))));
           for (let i = 0; i < list.length; i++) {
             messages.push({ role: "tool", tool_call_id: list[i]!.id || `ws_${round}_${i}`, content: JSON.stringify(results[i]) });
           }
@@ -234,7 +235,7 @@ export async function gatewayChatStream(ctx: Ctx & { purpose: "text" | "vision" 
     const started = Date.now();
     try {
       const upstream = await chatStream(t, firstBody);
-      const { stream, usage } = searchOn ? driveStreamWithWebSearch(t, body, upstream) : upstream;
+      const { stream, usage } = searchOn ? driveStreamWithWebSearch(ctx, t, body, upstream) : upstream;
       // 正常结束记 ok；中途取消或上游断开记 error，仍按已解析到的用量计费
       usage.then((u) => recordCall({ ...base(ctx, ctx.purpose, t, overQuota), inputTokens: u.inputTokens, outputTokens: u.outputTokens, cost: costOf(u.inputTokens, u.outputTokens, t.inputPrice, t.outputPrice), durationMs: Date.now() - started, status: u.status })).catch((e) => console.error("流式记账失败", e));
       return { stream, model: t.model };
@@ -255,6 +256,18 @@ export async function gatewayEmbed(ctx: Ctx, inputs: Array<{ text: string } | { 
 export async function gatewayRerank(ctx: Ctx, query: string, documents: string[], topN: number) {
   const out = await run(ctx, "rerank", undefined, async (t) => { const r = await rerank(t, query, documents, topN); return { ...r, outputTokens: 0 }; });
   return out.results;
+}
+
+// 联网搜索结果用精排模型按相关度重排；精排未配置或出错时退回搜索原序
+async function searchResults(ctx: Ctx, query: string): Promise<WebSearchResponse> {
+  const res = await runWebSearch(query);
+  if (res.results.length < 2) return res;
+  try {
+    const ranked = await gatewayRerank(ctx, query, res.results.map((r) => `${r.title} ${r.snippet}`), res.results.length);
+    const ordered = ranked.map((r) => res.results[r.index]).filter((x): x is WebSearchResultItem => Boolean(x));
+    if (ordered.length) return { ...res, results: ordered };
+  } catch { /* 精排不可用不影响搜索 */ }
+  return res;
 }
 
 // socket 只在测试里注入假连接
