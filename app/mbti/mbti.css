@@ -15,9 +15,11 @@
 .mbti-steps b{color:var(--mbti);font-weight:700}
 .mbti-credit{font-size:12px;line-height:1.7;color:var(--label3);padding:0 4px}
 .mbti-credit a{color:var(--label2);text-decoration:underline}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px}
 
 /* 记录列表 */
-.type-badge{width:58px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:800;letter-spacing:.04em;background:var(--mbti-soft);color:var(--mbti);flex:none}
+.type-badge{min-width:58px;height:44px;padding:0 8px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:800;letter-spacing:.04em;background:var(--mbti-soft);color:var(--mbti);flex:none}
+.type-badge.long{font-size:12px;letter-spacing:.02em}
 .empty{padding:28px 16px;text-align:center;font-size:14px;color:var(--label2)}
 
 /* 答题页 */
@@ -46,6 +48,7 @@
 .r-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
 .type-card{padding:26px 20px;border-radius:18px;text-align:center;background:linear-gradient(160deg,#FFFFFF 0%,#FAF7FE 50%,#EFE5FA 100%);border:1px solid rgba(122,76,194,.16);display:grid;gap:6px;justify-items:center}
 .type-code{font-size:52px;font-weight:800;letter-spacing:.08em;line-height:1.1;color:var(--mbti)}
+.type-code.long{font-size:34px;letter-spacing:.05em}
 .type-name{font-size:19px;font-weight:700}
 .type-brief{font-size:14px;line-height:1.65;color:var(--label2);max-width:32em}
 .type-date{font-size:12px;color:var(--label3);margin-top:4px}
@@ -81,6 +84,7 @@
   .mbti-hero h2{font-size:28px}
   .mbti-hero .hero-illus{width:170px}
   .mbti-hero .hero-body{padding-right:170px}
+  .type-code.long{font-size:40px}
   .r-grid{grid-template-columns:390px minmax(0,1fr)}
   .r-left{display:grid;gap:20px;position:sticky;top:64px}
   .q-card{padding:34px 30px 28px}

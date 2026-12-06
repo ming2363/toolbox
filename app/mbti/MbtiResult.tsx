@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/Sheet";
-import { DIMENSIONS, TYPE_META, type Scores } from "@/lib/mbti/bank";
+import { DIMENSIONS, EXT_DIMENSIONS, TYPE_META, subtypeLabel, type ExtDim, type Scores } from "@/lib/mbti/bank";
 
-type Rec = { id: number; type: string; scores: Scores; interpretation: string | null; hasImage: boolean; createdAt: string; meta: { name: string; brief: string } | null };
+type Rec = { id: number; kind: string; type: string; scores: Scores & Partial<Record<ExtDim, number>>; interpretation: string | null; hasImage: boolean; createdAt: string; meta: { name: string; brief: string } | null };
 type GenState = "loading" | "done" | "error";
 
 const fmt = (s: string) => new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(s));
@@ -18,7 +18,7 @@ function sections(text: string): Array<{ title: string; body: string }> {
   });
 }
 
-function DimRow({ dim, score }: { dim: (typeof DIMENSIONS)[number]; score: number }) {
+function DimRow({ dim, score }: { dim: (typeof DIMENSIONS)[number] | (typeof EXT_DIMENSIONS)[number]; score: number }) {
   const pos = ((score - 8) / 32) * 100;
   const right = score > 24;
   const pole = right ? dim.right : dim.left;
@@ -81,21 +81,23 @@ export function MbtiResult({ id }: { id: string }) {
   if (missing) return <div className="wrap app-mbti"><div className="group empty">记录不存在或已删除</div></div>;
   if (!rec) return <div className="wrap app-mbti"><div className="q-wrap q-submit"><span className="spin" /></div></div>;
 
-  const meta = rec.meta ?? TYPE_META[rec.type];
+  const meta = rec.meta ?? TYPE_META[rec.type.slice(0, 4)];
+  const sub = subtypeLabel(rec.type);
 
   return (
     <div className="wrap app-mbti">
       <div className="r-grid">
         <div className="r-left">
           <section className="type-card">
-            <div className="type-code">{rec.type}</div>
-            <div className="type-name">{meta?.name}</div>
+            <div className={rec.type.length > 4 ? "type-code long" : "type-code"}>{rec.type}</div>
+            <div className="type-name">{meta?.name}{sub && ` · ${sub}`}</div>
             <p className="type-brief">{meta?.brief}</p>
             <div className="type-date">{fmt(rec.createdAt)}</div>
           </section>
 
           <section className="group">
             {DIMENSIONS.map((d) => <DimRow key={d.dim} dim={d} score={rec.scores[d.dim]} />)}
+            {rec.kind === "64" && EXT_DIMENSIONS.map((d) => <DimRow key={d.dim} dim={d} score={rec.scores[d.dim] ?? 24} />)}
           </section>
 
           <section className="portrait">
@@ -141,7 +143,7 @@ export function MbtiResult({ id }: { id: string }) {
           </section>
 
           <div className="r-actions">
-            <Link className="btn btn-mbti" href="/mbti/test">再测一次</Link>
+            <Link className="btn btn-mbti" href={rec.kind === "64" ? "/mbti/test?kind=64" : "/mbti/test"}>再测一次</Link>
             <Link className="btn btn-gray" href="/mbti">返回列表</Link>
             <button type="button" className="danger-text" onClick={() => setDelOpen(true)}>删除记录</button>
           </div>

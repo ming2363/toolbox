@@ -4,7 +4,7 @@ import { startFakeUpstream } from "./helpers/fake-upstream";
 import { createUser } from "@/lib/server/users";
 import { createSession } from "@/lib/server/auth/session";
 import { createProvider, createRoute } from "@/lib/server/ai/repo";
-import { DIM_IDS, QUESTIONS, scoreAnswers } from "@/lib/mbti/bank";
+import { DIM_IDS, EXT_QUESTIONS, QUESTIONS, scoreAnswers, scoreAnswers64, subtypeLabel } from "@/lib/mbti/bank";
 import { GET as list, POST as create } from "@/app/api/mbti/tests/route";
 import { GET as get, DELETE as del } from "@/app/api/mbti/tests/[id]/route";
 import { POST as interpret } from "@/app/api/mbti/tests/[id]/interpret/route";
@@ -118,5 +118,62 @@ describe("MBTI 接口", () => {
     const n = fake.calls.filter((c) => c.path === "/images/generations").length;
     expect((await imgPost(req("POST", token), ctx(id))).status).toBe(200);
     expect(fake.calls.filter((c) => c.path === "/images/generations").length).toBe(n);
+  });
+});
+
+describe("64 型计分与接口", () => {
+  // 把某附加维度全部答成右极（keyed 正向答 5、反向答 1）或左极
+  const extAnswers = (ao: "left" | "right" | "mid", hc: "left" | "right" | "mid") => {
+    const a = Array(48).fill(3);
+    for (const q of EXT_QUESTIONS) {
+      const target = q.dim === "AO" ? ao : hc;
+      if (target === "mid") continue;
+      const towardRight = target === "right";
+      a[q.id - 1] = q.keyed === 1 ? (towardRight ? 5 : 1) : (towardRight ? 1 : 5);
+    }
+    return a;
+  };
+
+  it("附加维度按 keyed 正反向计分，>24 取右极", () => {
+    const r = scoreAnswers64(extAnswers("right", "left"));
+    expect(r.scores.AO).toBe(40);
+    expect(r.scores.HC).toBe(8);
+    expect(r.type).toBe("ESFJ-O-C");
+    const l = scoreAnswers64(extAnswers("left", "right"));
+    expect(l.type).toBe("ESFJ-A-H");
+  });
+
+  it("附加维度中点 24 取左极，前 32 题计分与 16 型一致", () => {
+    const a = [...Array(32).fill(5), ...extAnswers("mid", "mid").slice(32)];
+    const r = scoreAnswers64(a);
+    expect(r.scores.AO).toBe(24);
+    expect(r.scores.HC).toBe(24);
+    expect(r.type).toBe("INTP-A-C");
+    expect(r.scores.EI).toBe(scoreAnswers(a.slice(0, 32)).scores.EI);
+  });
+
+  it("subtypeLabel 只对 8 字符类型串返回亚型", () => {
+    expect(subtypeLabel("INTJ-A-H")).toBe("果断·温暖");
+    expect(subtypeLabel("INTJ")).toBe("");
+  });
+
+  it("kind=64 落库 48 题与 8 字符类型，答案长度不符返回 400", async () => {
+    const { token } = await newUser();
+    expect((await create(req("POST", token, { answers: Array(32).fill(1), kind: "64" }))).status).toBe(400);
+    expect((await create(req("POST", token, { answers: Array(48).fill(1) }))).status).toBe(400);
+    expect((await create(req("POST", token, { answers: Array(48).fill(1), kind: "32" }))).status).toBe(400);
+    const res = await create(req("POST", token, { answers: extAnswers("right", "right"), kind: "64" }));
+    expect(res.status).toBe(200);
+    const { id, type } = await res.json();
+    expect(type).toBe("ESFJ-O-H");
+    const detail = await (await get(req("GET", token), ctx(id))).json();
+    expect(detail.kind).toBe("64");
+    expect(detail.meta.name).toBe("执政官");
+    expect(detail.scores.HC).toBe(40);
+    const rows = (await (await list(req("GET", token))).json()).tests;
+    expect(rows[0].kind).toBe("64");
+    const interp = await interpret(req("POST", token), ctx(id));
+    expect(interp.status).toBe(200);
+    expect((await interp.json()).text).toBe(INTERP);
   });
 });

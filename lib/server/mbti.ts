@@ -4,18 +4,20 @@ import { z } from "zod";
 import { database } from "./db";
 import { HttpError } from "./errors";
 import { gatewayChat, gatewayImage } from "./ai/gateway";
-import { DIMENSIONS, QUESTIONS, TYPE_META, scoreAnswers, type Scores } from "@/lib/mbti/bank";
+import { DIMENSIONS, EXT_DIMENSIONS, EXT_QUESTIONS, QUESTIONS, TYPE_META, scoreAnswers, scoreAnswers64, subtypeLabel, type Scores, type Scores64 } from "@/lib/mbti/bank";
 import type { UserRow } from "./users";
 
 export const answersSchema = z.array(z.number().int().min(1).max(5)).length(QUESTIONS.length);
+export const answers64Schema = z.array(z.number().int().min(1).max(5)).length(QUESTIONS.length + EXT_QUESTIONS.length);
+export const kindSchema = z.enum(["16", "64"]).default("16");
 
 const parseJson = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
 
-export async function createTest(user: UserRow, answers: number[]) {
-  const { type, scores } = scoreAnswers(answers);
+export async function createTest(user: UserRow, answers: number[], kind: "16" | "64" = "16") {
+  const { type, scores } = kind === "64" ? scoreAnswers64(answers) : scoreAnswers(answers);
   const [r] = await database().query<ResultSetHeader>(
-    "INSERT INTO mbti_tests (user_id, kind, answers, scores, type) VALUES (?, '16', ?, ?, ?)",
-    [user.id, JSON.stringify(answers), JSON.stringify(scores), type],
+    "INSERT INTO mbti_tests (user_id, kind, answers, scores, type) VALUES (?, ?, ?, ?, ?)",
+    [user.id, kind, JSON.stringify(answers), JSON.stringify(scores), type],
   );
   return { id: r.insertId, type, scores };
 }
@@ -47,7 +49,7 @@ export async function getTest(userId: number, id: number) {
     answers: parseJson(r.answers) as number[],
     interpretation: r.interpretation as string | null,
     hasImage: !!r.has_image, createdAt: r.created_at,
-    meta: TYPE_META[r.type] ?? null,
+    meta: TYPE_META[r.type.slice(0, 4)] ?? null,
   };
 }
 
@@ -56,15 +58,22 @@ export async function deleteTest(userId: number, id: number) {
   await database().query("DELETE FROM mbti_tests WHERE id = ? AND user_id = ?", [id, userId]);
 }
 
-function interpretPrompt(type: string, scores: Scores): string {
-  const meta = TYPE_META[type];
+function interpretPrompt(type: string, scores: Scores64): string {
+  const meta = TYPE_META[type.slice(0, 4)];
   const dims = DIMENSIONS.map((d) => {
     const sum = scores[d.dim];
     const pole = sum > 24 ? d.right : d.left;
     const pct = Math.round((Math.abs(sum - 24) / 16) * 100);
     return `${d.topic}：${pole.letter}（${pole.label}），偏好强度 ${pct}%`;
   }).join("；");
-  return `我的 OEJTS 1.2 人格测试结果是 ${type}${meta ? `（${meta.name}）` : ""}。${dims}。请为我写一份专属解读。`;
+  if (type.length !== 8) return `我的 OEJTS 1.2 人格测试结果是 ${type}${meta ? `（${meta.name}）` : ""}。${dims}。请为我写一份专属解读。`;
+  const ext = EXT_DIMENSIONS.map((d) => {
+    const sum = scores[d.dim];
+    const pole = sum > 24 ? d.right : d.left;
+    const pct = Math.round((Math.abs(sum - 24) / 16) * 100);
+    return `${d.topic}：${pole.letter}（${pole.label}），倾向强度 ${pct}%`;
+  }).join("；");
+  return `我的 OEJTS 1.2 人格测试结果是 ${type.slice(0, 4)}${meta ? `（${meta.name}）` : ""}。${dims}。附加亚型维度（本应用基于 IPIP 公有领域题测量）：${ext}，亚型为「${subtypeLabel(type)}」。请把亚型气质融入解读（尤其是性格底色与人际相处），为我写一份专属解读。`;
 }
 
 const INTERPRET_SYSTEM = [
@@ -79,7 +88,7 @@ export async function interpretTest(user: UserRow, id: number): Promise<string> 
   if (r.interpretation) return r.interpretation;
   const out = await gatewayChat(
     { user, appCode: "mbti", purpose: "text" },
-    { messages: [{ role: "system", content: INTERPRET_SYSTEM }, { role: "user", content: interpretPrompt(r.type, parseJson(r.scores)) }], tool_choice: "none", max_tokens: 2000, temperature: 0.7 },
+    { messages: [{ role: "system", content: INTERPRET_SYSTEM }, { role: "user", content: interpretPrompt(r.type, parseJson(r.scores) as Scores64) }], tool_choice: "none", max_tokens: 2000, temperature: 0.7 },
   );
   const text = String(out.json.choices?.[0]?.message?.content ?? "").trim();
   if (!text) throw new HttpError(502, "AI_EMPTY", "解读生成失败，请重试");
@@ -88,11 +97,14 @@ export async function interpretTest(user: UserRow, id: number): Promise<string> 
 }
 
 function imagePrompt(type: string): string {
-  const meta = TYPE_META[type];
+  const meta = TYPE_META[type.slice(0, 4)];
   if (!meta) throw new HttpError(400, "UNKNOWN_TYPE");
+  const sub = subtypeLabel(type);
+  const subTone: Record<string, string> = { A: "自信笃定", O: "敏感自省", H: "温暖亲和", C: "清冷疏离" };
+  const extra = type.length === 8 ? [subTone[type[5]!], subTone[type[7]!]].filter(Boolean) : [];
   return [
     "2:3 竖版单人现代插画，人格类型收藏卡主视觉，细腻纹理与柔和光影的半写实数字绘画，气质清新有故事感。",
-    `这是 ${type}（${meta.name}）人格类型的艺术化角色：一位约 20 岁的年轻人，关键词为${meta.keywords.join("、")}。美术方向：${meta.art}。`,
+    `这是 ${type.slice(0, 4)}（${meta.name}${sub ? `，亚型「${sub}」` : ""}）人格类型的艺术化角色：一位约 20 岁的年轻人，关键词为${[...meta.keywords, ...extra].join("、")}。美术方向：${meta.art}。`,
     "人物半身构图占画面上部三分之二，神态与姿势体现关键词气质；背景意象虚实相间，配色遵循美术方向，主色覆盖大部分画面。",
     "不要文字、字母、标识、边框、水印；不要多个人物；并非任何真实人物的肖像。",
   ].join("\n");

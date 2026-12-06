@@ -77,6 +77,62 @@ export function scoreAnswers(answers: number[]): { type: string; scores: Scores;
 
 export type TypeMeta = { name: string; brief: string; keywords: string[]; art: string };
 
+// ===== 64 型附加维度（A/O 果断性、H/C 待人接物）=====
+// 题目来源：IPIP Big-Five Factor Markers（Lewis Goldberg, ipip.ori.org，公有领域），中文为本应用人工翻译。
+// A/O 取自情绪稳定性（Emotional Stability）分量表，H/C 取自宜人性（Agreeableness）分量表；
+// 维度映射为本应用设计，非才储 APESK 等官方 64 型计分。
+export type ExtDim = "AO" | "HC";
+// keyed=1：同意（高分）计向右极；keyed=-1：反向计分（6-答案）
+export type ExtQuestion = { id: number; dim: ExtDim; title: string; keyed: 1 | -1 };
+
+export const EXT_QUESTIONS: ExtQuestion[] = [
+  { id: 33, dim: "AO", title: "我大部分时间都很放松。", keyed: -1 },
+  { id: 34, dim: "HC", title: "我对他人充满兴趣。", keyed: 1 },
+  { id: 35, dim: "AO", title: "我很容易感到压力。", keyed: 1 },
+  { id: 36, dim: "HC", title: "我很少关心他人的事。", keyed: -1 },
+  { id: 37, dim: "AO", title: "我很少感到情绪低落。", keyed: -1 },
+  { id: 38, dim: "HC", title: "我能体谅别人的感受。", keyed: 1 },
+  { id: 39, dim: "AO", title: "我常为各种事情担心。", keyed: 1 },
+  { id: 40, dim: "HC", title: "我对别人的感受漠不关心。", keyed: -1 },
+  { id: 41, dim: "AO", title: "我不容易被事情困扰。", keyed: -1 },
+  { id: 42, dim: "HC", title: "我心肠很软。", keyed: 1 },
+  { id: 43, dim: "AO", title: "我很容易心烦意乱。", keyed: 1 },
+  { id: 44, dim: "HC", title: "别人很难真正了解我。", keyed: -1 },
+  { id: 45, dim: "AO", title: "我很少感到烦躁。", keyed: -1 },
+  { id: 46, dim: "HC", title: "我愿意抽出时间帮助别人。", keyed: 1 },
+  { id: 47, dim: "AO", title: "我的情绪经常起伏波动。", keyed: 1 },
+  { id: 48, dim: "HC", title: "我会对别人出言不逊。", keyed: -1 },
+];
+
+export const EXT_DIMENSIONS: Array<{ dim: ExtDim; left: { letter: string; label: string }; right: { letter: string; label: string }; topic: string }> = [
+  { dim: "AO", left: { letter: "A", label: "果断" }, right: { letter: "O", label: "纠结" }, topic: "行事风格" },
+  { dim: "HC", left: { letter: "C", label: "高冷" }, right: { letter: "H", label: "温暖" }, topic: "待人接物" },
+];
+
+export type Scores64 = Scores & Record<ExtDim, number>;
+
+// answers 按题号 1-48 顺序排列；前 32 题复用 16 型计分，后 16 题按 keyed 求和（8-40，>24 取右极）
+export function scoreAnswers64(answers: number[]): { type: string; scores: Scores64; dims: Array<DimResult | { dim: ExtDim; score: number; letter: string; label: string; pct: number; right: boolean }> } {
+  const base = scoreAnswers(answers.slice(0, QUESTIONS.length));
+  const scores = { ...base.scores } as Scores64;
+  const extDims = EXT_DIMENSIONS.map((d) => {
+    const sum = EXT_QUESTIONS.filter((q) => q.dim === d.dim).reduce((s, q) => s + (q.keyed === 1 ? answers[q.id - 1]! : 6 - answers[q.id - 1]!), 0);
+    scores[d.dim] = sum;
+    const right = sum > 24;
+    const pole = right ? d.right : d.left;
+    const pct = Math.round(((right ? sum - 24 : 24 - sum) / 16) * 100);
+    return { dim: d.dim, score: sum, letter: pole.letter, label: pole.label, pct, right };
+  });
+  return { type: `${base.type}-${extDims[0]!.letter}-${extDims[1]!.letter}`, scores, dims: [...base.dims, ...extDims] };
+}
+
+const SUBTYPE_LABELS: Record<string, string> = { A: "果断", O: "纠结", H: "温暖", C: "高冷" };
+
+// INTJ-A-H → 「果断·温暖」；16 型返回空串
+export function subtypeLabel(type: string): string {
+  return type.length === 8 ? `${SUBTYPE_LABELS[type[5]!] ?? ""}·${SUBTYPE_LABELS[type[7]!] ?? ""}` : "";
+}
+
 // 16 型通用称谓与画像美术方向（描述性资料，非测试题）
 export const TYPE_META: Record<string, TypeMeta> = {
   INTJ: { name: "建筑师", brief: "独立而富有远见的战略家，凡事都要有周全的计划。", keywords: ["远见", "独立", "战略", "求知"], art: "深蓝与银灰为主，紫水晶点睛；夜空下的几何高塔与星图，人物手持罗盘远眺，冷静克制" },
