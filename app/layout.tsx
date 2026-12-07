@@ -1,5 +1,6 @@
 import "./ios.css";
 import type { Metadata, Viewport } from "next";
+import { Tracker } from "@/components/Tracker";
 
 export const metadata: Metadata = {
   title: "百宝箱",
@@ -12,7 +13,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
-      <body>{children}</body>
+      <body><Tracker />{children}</body>
     </html>
   );
 }

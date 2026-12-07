@@ -210,8 +210,14 @@ GET /api/internal/ai/models?purpose=vision
 | `ai_routes` | purpose(主键), provider_id, model, input_price, output_price |
 | `ai_calls` | id, user_id, app_code, purpose, provider_id, model, input_tokens, output_tokens, cost, duration_ms, status, created_at |
 | `settings` | key, value（default_daily_tokens、global_daily_cost_cap 等） |
+| `events` | id, app, user_id(可空=匿名), name(page_view/click), path, label, props(json), created_at |
+| `feedback` | id, user_id, content, status(open/done), created_at |
 
 用户当日用量 = `ai_calls` 当日该用户 Token 合计；全站当日费用 = `ai_calls` 当日 cost 合计（建 `(user_id, created_at)`、`(created_at)` 索引）。
+
+全站埋点：三系统客户端 `Tracker` 组件自动记录页面浏览与所有链接/按钮点击，攒批（10 条或 5 秒）上报；健康小助手/知命经各自 `/api/events` 以应用凭证转发到 `/api/internal/events` 统一落库。管理后台「数据」页提供近 7/30 天看板（PV/UV/点击、每日趋势、热门页面、高频操作）与可筛选分页的埋点明细。
+
+留言板：`/feedback` 所有登录用户可发布（1-2000 字，每人每小时最多 5 条）并查看全站留言；管理后台「留言」页按状态筛选并标记已处理。
 
 ## 5. 分期
 

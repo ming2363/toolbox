@@ -17,6 +17,6 @@ describe("数据库迁移", () => {
     const [s] = await database().query<any[]>("SELECT k, v FROM settings ORDER BY k");
     expect(s).toEqual([{ k: "default_daily_tokens", v: "100000" }, { k: "global_daily_cost_cap", v: "20" }]);
     const [a] = await database().query<any[]>("SELECT code, enabled FROM apps ORDER BY sort");
-    expect(a).toEqual([{ code: "health", enabled: 1 }, { code: "fate", enabled: 0 }, { code: "mbti", enabled: 1 }, { code: "horoscope", enabled: 1 }]);
+    expect(a).toEqual([{ code: "health", enabled: 1 }, { code: "fate", enabled: 0 }, { code: "mbti", enabled: 1 }, { code: "horoscope", enabled: 1 }, { code: "feedback", enabled: 1 }]);
   });
 });

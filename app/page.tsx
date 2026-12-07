@@ -61,6 +61,14 @@ const APP_META: Record<string, AppMeta> = {
     illus: "/illus/entry-horoscope.svg",
     shortcuts: [{ label: "今日运势", href: "/horoscope" }],
   },
+  feedback: {
+    badge: "共建想法",
+    summary: "想要的新功能、用着不顺的地方，写在留言板让系统变得更好。",
+    cta: "进入留言板",
+    theme: "default",
+    illus: "/illus/entry-feedback.svg",
+    shortcuts: [{ label: "写留言", href: "/feedback" }],
+  },
 };
 
 const arrow = (

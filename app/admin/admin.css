@@ -178,3 +178,45 @@
 .picker-list{max-height:50vh;overflow-y:auto}
 .picker-row{cursor:pointer;gap:12px}
 .picker-check{width:18px;height:18px;accent-color:var(--brand);flex:none;cursor:pointer}
+
+/* 数据看板与埋点明细 */
+.an-days{max-width:260px}
+.an-sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.an-sum .sum-cell::before{content:none}
+.an-sum .sum-cell:nth-child(even){border-left:.5px solid var(--sep)}
+.an-sum .sum-cell:nth-child(n+3){border-top:.5px solid var(--sep)}
+.an-trend svg{width:100%;height:auto;display:block}
+.an-legend{display:flex;gap:14px;flex-wrap:wrap;padding:6px 4px 4px;font-size:12px;color:var(--label2)}
+.an-legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.an-cols{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.an-filter{width:auto;min-width:128px;height:40px;background:var(--bg2)}
+.an-table-wrap{display:none}
+.an-card{padding:12px 16px;position:relative}
+.an-card+.an-card::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.an-card .top{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.an-card .top time{color:var(--label3);font-size:12px}
+.an-card .mid{font-size:15px;margin-top:4px;word-break:break-all}
+.an-card .sub{font-size:12px;color:var(--label2);margin-top:2px;word-break:break-all}
+.an-path{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--label2);max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.an-label{max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.an-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--label2)}
+@media (min-width:768px){
+  .an-sum{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .an-sum .sum-cell:nth-child(n+3){border-top:0}
+  .an-sum .sum-cell+.sum-cell{border-left:.5px solid var(--sep)}
+  .an-table-wrap{display:block}
+  .an-cards{display:none}
+}
+@media (min-width:1024px){.an-cols{grid-template-columns:1fr 1fr}}
+
+/* 留言板管理 */
+.af-items{display:flex;flex-direction:column;gap:12px}
+.af-item{background:var(--bg2);border-radius:var(--r-lg);padding:14px 16px}
+.af-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.af-top b{font-size:15px}
+.af-top time{font-size:12px;color:var(--label3)}
+.af-top .btn{margin-left:auto}
+.af-item p{margin-top:8px;font-size:15px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+.fb-state{font-size:12px;padding:1px 7px;border-radius:5px}
+.fb-state.open{color:#B26A00;background:rgba(255,159,10,.14)}
+.fb-state.done{color:var(--green);background:rgba(52,199,89,.14)}
