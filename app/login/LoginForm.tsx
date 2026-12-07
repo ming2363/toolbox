@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./login.css";
 
 export function LoginForm({ redirectTo }: { redirectTo: string }) {
@@ -7,9 +7,24 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // 备份凭证还在就静默恢复登录（Cookie 被浏览器清掉的场景），恢复不了才显示登录表单
+  useEffect(() => {
+    const backup = localStorage.getItem("tb_token");
+    if (!backup) return;
+    fetch("/api/auth/restore", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: backup }) }).then((r) => {
+      if (r.ok) location.href = redirectTo;
+      else localStorage.removeItem("tb_token");
+    });
+  }, [redirectTo]);
+
   async function submit(mode: "login" | "register", form: { username: string; password: string; nickname?: string }) {
     const res = await fetch(`/api/auth/${mode}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(form) });
-    if (res.ok) { location.href = redirectTo; return null; }
+    if (res.ok) {
+      const d = await res.json().catch(() => ({}));
+      if (d.token) localStorage.setItem("tb_token", d.token);
+      location.href = redirectTo;
+      return null;
+    }
     const { code, retryAfterSec } = await res.json();
     const msg: Record<string, string> = {
       INVALID_CREDENTIALS: "用户名或密码不对",

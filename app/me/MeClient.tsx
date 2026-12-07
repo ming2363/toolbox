@@ -39,6 +39,7 @@ export function MeClient({ user: initial }: { user: UserRow }) {
 
   async function logout(all: boolean) {
     await fetch(all ? "/api/auth/logout-all" : "/api/auth/logout", { method: "POST" });
+    localStorage.removeItem("tb_token");
     location.href = "/login";
   }
 

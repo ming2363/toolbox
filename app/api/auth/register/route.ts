@@ -21,7 +21,7 @@ export async function POST(req: Request) {
       throw e;
     });
     const s = await createSession(user.id, { userAgent: req.headers.get("user-agent") ?? undefined, ip: clientIp(req) });
-    return setSessionCookie(json({ user }, { status: 201 }), s.token, s.expiresAt);
+    return setSessionCookie(json({ user, token: s.token }, { status: 201 }), s.token, s.expiresAt);
   } catch (e) {
     return errorResponse(e);
   }

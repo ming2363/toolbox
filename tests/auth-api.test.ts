@@ -5,6 +5,7 @@ import { POST as register } from "@/app/api/auth/register/route";
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as logout } from "@/app/api/auth/logout/route";
 import { POST as touch } from "@/app/api/auth/touch/route";
+import { POST as restore } from "@/app/api/auth/restore/route";
 import { verifySession } from "@/lib/server/auth/session";
 import { database } from "@/lib/server/db";
 
@@ -61,6 +62,20 @@ describe("认证接口", () => {
     const token = tokenOf(res);
     expect((await logout(req({}, `tb_session=${token}`))).status).toBe(204);
     expect(await verifySession(token)).toBeNull();
+  });
+
+  it("登录响应带备份凭证；Cookie 丢失后可用备份恢复会话", async () => {
+    await register(req({ username: "zm03", password: "secret123", nickname: "x" }));
+    const res = await login(req({ username: "zm03", password: "secret123" }));
+    const body = await res.json();
+    expect(body.token).toBeTruthy();
+    const restored = await restore(req({ token: body.token }));
+    expect(restored.status).toBe(200);
+    expect(restored.headers.get("set-cookie")).toContain("Max-Age=");
+    expect(tokenOf(restored)).toBe(body.token);
+    expect((await restore(req({ token: "bad" }))).status).toBe(401);
+    await logout(req({}, `tb_session=${body.token}`));
+    expect((await restore(req({ token: body.token }))).status).toBe(401);
   });
 
   it("伪造 X-Forwarded-For 第一个值不影响按 IP 计数；X-Real-IP 优先", async () => {

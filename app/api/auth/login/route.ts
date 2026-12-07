@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     if (!ok || !user) throw new HttpError(401, "INVALID_CREDENTIALS");
     const s = await createSession(user.id, { userAgent: req.headers.get("user-agent") ?? undefined, ip });
     const { password_hash: _, ...safe } = user;
-    return setSessionCookie(json({ user: safe }), s.token, s.expiresAt);
+    return setSessionCookie(json({ user: safe, token: s.token }), s.token, s.expiresAt);
   } catch (e) {
     return errorResponse(e);
   }
