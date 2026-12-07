@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { database } from "../db";
 import type { UserRow } from "../users";
 
-export const SESSION_TTL_DAYS = 90;
+export const SESSION_TTL_DAYS = 180;
 const DAY = 86_400_000;
 const RENEW_AFTER = DAY;
 

@@ -20,13 +20,13 @@ const tokenOf = (res: Response) => /tb_session=([^;]+)/.exec(res.headers.get("se
 describe("认证接口", () => {
   beforeEach(resetDb);
 
-  it("注册即登录，默认普通用户，Cookie 为 HttpOnly 且 90 天", async () => {
+  it("注册即登录，默认普通用户，Cookie 为 HttpOnly 且 180 天", async () => {
     const res = await register(req({ username: "zm_01", password: "secret123", nickname: "张明" }));
     expect(res.status).toBe(201);
     expect((await res.json()).user.role).toBe("user");
     const sc = res.headers.get("set-cookie")!;
     expect(sc).toMatch(/HttpOnly/i);
-    expect(sc).toMatch(/Max-Age=7776000/);
+    expect(sc).toMatch(/Max-Age=15552000/);
     expect(await verifySession(tokenOf(res))).not.toBeNull();
   });
 
@@ -84,7 +84,7 @@ describe("认证接口", () => {
     expect((await touch(req({}, `tb_session=${tokenOf(r)}`))).status).toBe(204);
   });
 
-  it("touch：页面渲染已续期后仍重新下发 Cookie（90 天）", async () => {
+  it("touch：页面渲染已续期后仍重新下发 Cookie（180 天）", async () => {
     const r = await register(req({ username: "zm02", password: "secret123", nickname: "x" }));
     const token = tokenOf(r);
     await database().query("UPDATE sessions SET last_renewed_at = DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE token_hash = SHA2(?, 256)", [token]);
@@ -94,6 +94,6 @@ describe("认证接口", () => {
     expect(res.status).toBe(204);
     const cookie = res.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/tb_session=/);
-    expect(Number(/Max-Age=(\d+)/.exec(cookie)?.[1])).toBe(7776000);
+    expect(Number(/Max-Age=(\d+)/.exec(cookie)?.[1])).toBe(15552000);
   });
 });
