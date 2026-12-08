@@ -16,8 +16,8 @@ async function post(t: Target, path: string, init: { json?: unknown; form?: Form
     });
     if (!res.ok) {
       console.error("上游返回错误", path, res.status, (await res.text()).slice(0, 300));
-      // 429 留给全站上限，上游限流用 502 区分；4xx 是请求本身的问题，网关不换模型重试
-      throw new HttpError(502, res.status === 429 ? "UPSTREAM_RATE_LIMITED" : res.status >= 400 && res.status < 500 && res.status !== 408 ? "UPSTREAM_BAD_REQUEST" : "UPSTREAM_ERROR");
+      // 429 留给全站上限；401/403 是渠道 key 失效，可换模型重试；其余 4xx 是请求本身的问题，不换
+      throw new HttpError(502, res.status === 429 ? "UPSTREAM_RATE_LIMITED" : res.status === 401 || res.status === 403 ? "UPSTREAM_AUTH" : res.status >= 400 && res.status < 500 && res.status !== 408 ? "UPSTREAM_BAD_REQUEST" : "UPSTREAM_ERROR");
     }
     return res;
   } catch (e) {

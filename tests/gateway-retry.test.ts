@@ -89,6 +89,17 @@ describe("自动换模型", () => {
     expect(out.model).toBe("b");
   });
 
+  it("上游 401/403（key 失效）也换模型", async () => {
+    const u = await createUser({ username: "u1", password: "secret123", nickname: "u" });
+    await twoModels((b) => (b.model === "a" ? { status: 401, json: { error: "key disabled" } } : ok("b")));
+    const out = await gatewayChat({ user: u, appCode: "health", purpose: "text" }, { messages: [] });
+    expect(out.model).toBe("b");
+    expect((await calls()).map((r) => [r.model, r.status])).toEqual([["a", "error"], ["b", "ok"]]);
+    fake.close();
+    fake = await startFakeUpstream({ "/chat/completions": () => ({ status: 403, json: {} }) });
+    await expect(chatCompletion({ baseUrl: fake.url, apiKey: "k", model: "m" }, { messages: [] })).rejects.toMatchObject({ status: 502, code: "UPSTREAM_AUTH" });
+  });
+
   it("请求本身有问题（400）不换模型", async () => {
     const u = await createUser({ username: "u1", password: "secret123", nickname: "u" });
     await twoModels((b) => (b.model === "a" ? { status: 400, json: { error: "bad request" } } : ok("b")));

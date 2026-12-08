@@ -12,9 +12,9 @@ type Priced = { inputTokens: number; outputTokens: number; cost?: number };
 
 const MAX_WEB_SEARCH_ROUNDS = 2;
 
-// 可以换模型重试的错误：超时、连不上、上游 5xx、上游 429；请求本身有问题（4xx）不换
+// 可以换模型重试的错误：超时、连不上、上游 5xx、上游 429、上游 401/403（渠道 key 失效）；请求本身有问题（其余 4xx）不换
 export function isRetryable(e: unknown): boolean {
-  return e instanceof HttpError && (e.code === "UPSTREAM_TIMEOUT" || e.code === "UPSTREAM_ERROR" || e.code === "UPSTREAM_RATE_LIMITED");
+  return e instanceof HttpError && (e.code === "UPSTREAM_TIMEOUT" || e.code === "UPSTREAM_ERROR" || e.code === "UPSTREAM_RATE_LIMITED" || e.code === "UPSTREAM_AUTH");
 }
 
 const statusOf = (e: unknown) => (e instanceof HttpError && e.code === "UPSTREAM_TIMEOUT" ? "timeout" : "error");
