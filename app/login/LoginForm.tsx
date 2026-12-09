@@ -2,19 +2,25 @@
 import { useEffect, useState } from "react";
 import "./login.css";
 
+const BRAND_SVG = (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M4.2 10.2V8.6C4.2 5.4 7.7 3.4 12 3.4s7.8 2 7.8 5.2v1.6" /><path d="M10.3 10.2H4.2v8.2a2.2 2.2 0 0 0 2.2 2.2h11.2a2.2 2.2 0 0 0 2.2-2.2v-8.2H13.7" /><rect x="10.3" y="8.7" width="3.4" height="4.4" rx="1.3" /></svg>
+);
+
 export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // 首帧只给启动屏：有备份凭证时静默恢复期间不让登录表单闪一下
+  const [phase, setPhase] = useState<"boot" | "form">("boot");
 
   // 备份凭证还在就静默恢复登录（Cookie 被浏览器清掉的场景），恢复不了才显示登录表单
   useEffect(() => {
     const backup = localStorage.getItem("tb_token");
-    if (!backup) return;
+    if (!backup) { setPhase("form"); return; }
     fetch("/api/auth/restore", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: backup }) }).then((r) => {
       if (r.ok) location.href = redirectTo;
-      else localStorage.removeItem("tb_token");
-    });
+      else { localStorage.removeItem("tb_token"); setPhase("form"); }
+    }).catch(() => setPhase("form"));
   }, [redirectTo]);
 
   async function submit(mode: "login" | "register", form: { username: string; password: string; nickname?: string }) {
@@ -48,6 +54,12 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
   }
 
   const isReg = mode === "register";
+  if (phase === "boot") return (
+    <main className="login-boot" aria-label="正在恢复登录">
+      <span className="brand-logo">{BRAND_SVG}</span>
+      <span className="boot-name">百宝箱</span>
+    </main>
+  );
   return (
     <main className="login-shell">
       <section className="login-illus" aria-label="百宝箱插画">

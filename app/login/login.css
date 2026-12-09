@@ -1,6 +1,13 @@
 /* 登录页布局：手机端顶部小插画 + 下方 iOS 分组表单；电脑端左 60% 大插画 + 右 40% 白色卡片 */
 .login-shell{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
 
+/* 启动屏：有备份凭证时静默恢复登录期间只显示标志，避免登录表单闪现 */
+.login-boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg)}
+.login-boot .brand-logo{width:56px;height:56px;border-radius:16px;animation:boot-pulse 1.2s ease-in-out infinite}
+.login-boot .brand-logo svg{width:32px;height:32px}
+.login-boot .boot-name{font-size:17px;font-weight:600;color:var(--label)}
+@keyframes boot-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+
 /* 左侧 / 顶部插画区 */
 .login-illus{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px 12px;position:relative;overflow:hidden}
 .login-illus .illus-img{width:100%;max-width:240px;height:auto;display:block}
