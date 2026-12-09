@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDb } from "./helpers/db";
 import { createUser } from "@/lib/server/users";
 import { createSession } from "@/lib/server/auth/session";
-import { parseFortune, periodKey, getFortune, widgetData } from "@/lib/server/horoscope";
+import { parseFortune, parseReading, periodKey, getFortune, widgetData } from "@/lib/server/horoscope";
 import { signByBirthday } from "@/lib/horoscope/signs";
 import { GET as fortuneGet } from "@/app/api/horoscope/fortune/route";
 import { GET as meGet, PUT as mePut } from "@/app/api/horoscope/me/route";
@@ -133,5 +133,33 @@ describe("horoscope API", () => {
     const w = await (await widgetGet(req("GET", token))).json();
     expect(w.items).toEqual([]);
     expect(w.empty).toContain("选择你的星座");
+  });
+});
+
+describe("parseReading", () => {
+  const ok = {
+    opening: "狮子座本周可以做些让自己感觉快乐的事情。",
+    sections: [
+      { key: "all", text: "本周狮子座可以多发挥自己的创意。" },
+      { key: "single", text: "单身的狮子座，本周桃花来得快。" },
+      { key: "couple", text: "有伴侣的狮子座，本周可以摊开聊期待。" },
+      { key: "work", text: "工作方面，留意和上级的沟通。" },
+      { key: "money", text: "财运方面，容易冲动消费。" },
+      { key: "health", text: "健康方面，留意骨关节与皮肤。" },
+    ],
+    slogan: "只问热烈，不问归途",
+  };
+  it("合法 JSON 与代码围栏都能解析", () => {
+    expect(parseReading(JSON.stringify(ok))?.sections).toHaveLength(6);
+    expect(parseReading("```json\n" + JSON.stringify(ok) + "\n```")?.slogan).toBe("只问热烈，不问归途");
+  });
+  it("场景段不足五个、缺口号、非法 JSON 均返回 null", () => {
+    expect(parseReading(JSON.stringify({ ...ok, sections: ok.sections.slice(0, 4) }))).toBeNull();
+    expect(parseReading(JSON.stringify({ ...ok, slogan: "  " }))).toBeNull();
+    expect(parseReading("不是 JSON")).toBeNull();
+  });
+  it("过滤未知 key 与空文本段", () => {
+    const r = parseReading(JSON.stringify({ ...ok, sections: [...ok.sections, { key: "xxx", text: "杂项" }, { key: "study", text: "  " }] }));
+    expect(r?.sections).toHaveLength(6);
   });
 });

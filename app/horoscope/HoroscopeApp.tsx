@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { PERIODS, PERIOD_NAMES, SIGNS, signByBirthday, signBySlug, type Period, type Sign } from "@/lib/horoscope/signs";
-import type { FortuneData } from "@/lib/server/horoscope";
+import type { FortuneData, Reading } from "@/lib/server/horoscope";
 
 type Fortune = { data: FortuneData; fetchedAt: string; stale: boolean };
 type Msg = { role: "user" | "assistant"; content: string; sign: string };
@@ -80,6 +80,7 @@ export function HoroscopeApp({ initialSign }: { initialSign: string | null }) {
   const [sign, setSign] = useState<Sign | null>(initialSign ? signBySlug(initialSign) : null);
   const [tab, setTab] = useState<Period>("today");
   const [fortunes, setFortunes] = useState<Record<string, Fortune>>({});
+  const [readings, setReadings] = useState<Record<string, Reading | null>>({});
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Record<number, boolean>>({});
@@ -108,6 +109,17 @@ export function HoroscopeApp({ initialSign }: { initialSign: string | null }) {
   }, [sign, tab, key, fortunes]);
 
   useEffect(() => { chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight }); }, [msgs, streaming]);
+
+  // 白桃风格改写：与运势并行拉取；undefined=生成中，null=失败回退原始详解
+  useEffect(() => {
+    if (!sign || readings[key] !== undefined) return;
+    let dead = false;
+    fetch(`/api/horoscope/reading?sign=${sign.slug}&period=${tab}`)
+      .then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(); return d; })
+      .then((d) => { if (!dead) setReadings((s) => ({ ...s, [key]: d.reading ?? null })); })
+      .catch(() => { if (!dead) setReadings((s) => ({ ...s, [key]: null })); });
+    return () => { dead = true; };
+  }, [sign, tab, key, readings]);
 
   async function pick(s: Sign) {
     setSign(s); setTab("today"); setHidden({}); setErr(null);
@@ -256,12 +268,22 @@ export function HoroscopeApp({ initialSign }: { initialSign: string | null }) {
           )}
           {f && (
             <>
-              <div className="hz-sub">详细解读{f.data.dateLabel ? ` · ${f.data.dateLabel}` : ""}</div>
-              <div className="hz-paras">
-                {f.data.paras.map((p) => (
-                  <div key={p.title} className="hz-para"><div className="t"><i style={{ background: p.color }} />{p.title}</div><p>{p.text}</p></div>
-                ))}
-              </div>
+              <div className="hz-sub">{PERIOD_NAMES[tab]}运势{f.data.dateLabel ? ` · ${f.data.dateLabel}` : ""}</div>
+              {readings[key] ? (
+                <div className="hz-reading">
+                  <p className="lead">{readings[key]!.opening}</p>
+                  {readings[key]!.sections.map((s) => <p key={s.key}>{s.text}</p>)}
+                  <p className="slogan">{sign!.name}好运口号：{readings[key]!.slogan}</p>
+                </div>
+              ) : readings[key] === undefined ? (
+                <div className="hz-reading loading"><p className="muted">AI 正在撰写{PERIOD_NAMES[tab]}运势…</p><i /><i /><i /></div>
+              ) : (
+                <div className="hz-paras">
+                  {f.data.paras.map((p) => (
+                    <div key={p.title} className="hz-para"><div className="t"><i style={{ background: p.color }} />{p.title}</div><p>{p.text}</p></div>
+                  ))}
+                </div>
+              )}
               {f.data.trend && (
                 <>
                   <div className="hz-sub">近期运势走势</div>
@@ -271,7 +293,7 @@ export function HoroscopeApp({ initialSign }: { initialSign: string | null }) {
             </>
           )}
           {f && (
-            <div className="hz-credit">内容来源：<a href="https://www.xzw.com/" target="_blank" rel="noopener noreferrer">星座屋</a> · 更新于 {fmtTime(f.fetchedAt)}</div>
+            <div className="hz-credit">基础运势来源：<a href="https://www.xzw.com/" target="_blank" rel="noopener noreferrer">星座屋</a> · 更新于 {fmtTime(f.fetchedAt)}</div>
           )}
         </section>
       </div>

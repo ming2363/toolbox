@@ -2,7 +2,7 @@
 import type { ResultSetHeader } from "mysql2";
 import { database } from "./db";
 import { HttpError } from "./errors";
-import { gatewayChatStream } from "./ai/gateway";
+import { gatewayChat, gatewayChatStream } from "./ai/gateway";
 import { fetchPage } from "./horoscope-fetch";
 import { PERIOD_NAMES, SIGN_SLUGS, signBySlug, type Period, type Sign } from "@/lib/horoscope/signs";
 import type { UserRow } from "./users";
@@ -79,6 +79,70 @@ export function parseFortune(html: string): FortuneData {
 
 const parseJson = (v: unknown) => (typeof v === "string" ? JSON.parse(v) : v);
 
+export type Reading = { opening: string; sections: Array<{ key: string; text: string }>; slogan: string };
+const READING_KEYS = ["all", "single", "couple", "study", "work", "money", "health"];
+
+// 校验 AI 改写结果：开头一句＋至少五个场景段＋口号，容忍 markdown 代码围栏
+export function parseReading(raw: string): Reading | null {
+  const s = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+  try {
+    const j = JSON.parse(s);
+    if (typeof j?.opening !== "string" || typeof j?.slogan !== "string" || !Array.isArray(j?.sections)) return null;
+    const sections = j.sections.filter((x: any) => READING_KEYS.includes(x?.key) && typeof x?.text === "string" && x.text.trim());
+    if (!j.opening.trim() || !j.slogan.trim() || sections.length < 5) return null;
+    return { opening: j.opening.trim(), sections: sections.map((x: any) => ({ key: x.key, text: x.text.trim() })), slogan: j.slogan.trim() };
+  } catch {
+    return null;
+  }
+}
+
+const ANCHORS: Record<Period, string> = { today: "上午、下午、晚上", tomorrow: "上午、下午、晚上", week: "周初、周中、周末", month: "月初、月中、月末", year: "上半年、下半年、年底" };
+
+const readingSystem = (signName: string, period: Period) => [
+  `你是小红书星座博主「白桃星座」的运势作者。根据用户给出的基础运势数据，用你的标志性口吻为${signName}写${PERIOD_NAMES[period]}运势。`,
+  "1. 开头单独一句口语化的话点明本周期主题，例如「狮子座本周可以做些让自己感觉快乐的事情。」",
+  "2. 接着按生活场景各写一段，顺序为：综合、爱情·单身、爱情·有伴侣、学习、工作、财富、健康。每段直接以场景主语起笔，如「单身的狮子座，本周…」「有伴侣的狮子座，本周…」「学习方面，…」「工作方面，…」「财运方面，…」「健康方面，…」；每段 60-120 字。",
+  `3. 每段都要有具体时间锚点（${ANCHORS[period]}）和具体可照做的场景建议：和谁聊什么、留意哪个环节、钱怎么花、防哪个部位或哪种小毛病；健康段必须点出具体部位或症状。`,
+  "4. 像朋友聊天一样给明确判断；不写「可能好也可能坏」「见仁见智」「或许……或许……」这类两可话；不堆砌形容词；不用标题和列表。",
+  "5. 忠实基础数据的倾向（星级、短评、五段详解），不颠倒凶吉，不编造数据里没有的重大事件（重病、意外、横财等）。",
+  "6. 结尾单独一句好运口号，8-16 字，例如「只问热烈，不问归途」。",
+  '只输出 JSON：{"opening":"…","sections":[{"key":"all","text":"…"},{"key":"single","text":"…"},{"key":"couple","text":"…"},{"key":"study","text":"…"},{"key":"work","text":"…"},{"key":"money","text":"…"},{"key":"health","text":"…"}],"slogan":"…"}',
+].join("\n");
+
+// 只读缓存：问答上下文复用，不触发生成
+export async function cachedReading(sign: string, period: Period): Promise<Reading | null> {
+  const [rows] = await database().query<any[]>("SELECT data FROM horoscope_readings WHERE sign = ? AND period = ? AND period_key = ?", [sign, period, periodKey(period)]);
+  return rows[0] ? parseJson(rows[0].data) : null;
+}
+
+// 缓存优先；过期基于最新基础运势重写；AI 失败回退最近缓存，无缓存返回 null（前端回退原始详解）
+export async function getReading(user: UserRow, signSlug: string, period: Period): Promise<Reading | null> {
+  const key = periodKey(period);
+  const [rows] = await database().query<any[]>("SELECT data, fetched_at FROM horoscope_readings WHERE sign = ? AND period = ? AND period_key = ?", [signSlug, period, key]);
+  const row = rows[0];
+  if (row && Date.now() - new Date(row.fetched_at).getTime() < TTL_MS[period]) return parseJson(row.data);
+  const sign = signBySlug(signSlug)!;
+  const { data } = await getFortune(signSlug, period);
+  try {
+    const out = await gatewayChat(
+      { user, appCode: "horoscope", purpose: "text" },
+      { messages: [{ role: "system", content: readingSystem(sign.name, period) }, { role: "user", content: fortuneContext(sign, period, data) }], tool_choice: "none", max_tokens: 1600, temperature: 0.8 },
+      "gemini-4-hydrogen",
+    );
+    const reading = parseReading(String(out.json.choices?.[0]?.message?.content ?? ""));
+    if (!reading) throw new HttpError(502, "READING_PARSE_FAILED");
+    await database().query(
+      "INSERT INTO horoscope_readings (sign, period, period_key, data) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), fetched_at = CURRENT_TIMESTAMP",
+      [signSlug, period, key, JSON.stringify(reading)],
+    );
+    return reading;
+  } catch (e) {
+    if (row) return parseJson(row.data);
+    console.error("星座改写失败", e);
+    return null;
+  }
+}
+
 // 缓存优先；过期才抓；抓取或解析失败时回退最近一次缓存
 export async function getFortune(sign: string, period: Period): Promise<{ data: FortuneData; fetchedAt: string; stale: boolean }> {
   if (!SIGN_SLUGS.includes(sign)) throw new HttpError(400, "UNKNOWN_SIGN");
@@ -153,6 +217,7 @@ export async function askStream(user: UserRow, question: string, period: Period)
   const sign = signSlug ? signBySlug(signSlug) : null;
   if (!sign) throw new HttpError(400, "NO_SIGN", "先选择你的星座");
   const { data } = await getFortune(sign.slug, period);
+  const rd = await cachedReading(sign.slug, period).catch(() => null);
   const history = (await listChats(user.id, 60)).filter((m) => m.sign === sign.slug).slice(-8).map((m) => ({ role: m.role, content: m.content }));
   await addChat(user.id, "user", sign.slug, period, question);
   const { stream, model } = await gatewayChatStream(
@@ -160,7 +225,7 @@ export async function askStream(user: UserRow, question: string, period: Period)
     {
       messages: [
         { role: "system", content: CHAT_SYSTEM },
-        { role: "user", content: fortuneContext(sign, period, data) },
+        { role: "user", content: fortuneContext(sign, period, data) + (rd ? `\n本周期已发布解读：${rd.opening}\n${rd.sections.map((s) => s.text).join("\n")}\n好运口号：${rd.slogan}` : "") },
         ...history,
         { role: "user", content: question },
       ],
