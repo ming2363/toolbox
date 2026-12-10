@@ -90,7 +90,7 @@ describe("上游客户端", () => {
     const e = await embeddings({ baseUrl: f.url, apiKey: "k", model: "clip" }, [{ text: "粥" }, { image: "data:image/jpeg;base64,AAA" }]);
     expect(e.vectors).toEqual([[0, 1], [1, 1]]);
     expect(f.calls[0]!.body.input[0]).toEqual({ type: "text", text: "粥" });
-    expect(f.calls[0]!.body.input[1]).toEqual({ type: "image", image: "data:image/jpeg;base64,AAA" });
+    expect(f.calls[0]!.body.input[1]).toEqual({ type: "image_url", image_url: { url: "data:image/jpeg;base64,AAA" } });
     const r = await rerank({ baseUrl: f.url, apiKey: "k", model: "rr" }, "q", ["a", "b"], 2);
     expect(r.results[0]).toEqual({ index: 1, score: 0.9 });
   });
