@@ -128,7 +128,7 @@ export async function getReading(user: UserRow, signSlug: string, period: Period
     const out = await gatewayChat(
       { user, appCode: "horoscope", purpose: "text" },
       { messages: [{ role: "system", content: readingSystem(sign.name, period) }, { role: "user", content: fortuneContext(sign, period, data) }], tool_choice: "none", max_tokens: 6000, temperature: 0.8 },
-      "gemini-4-hydrogen",
+      "deepseek-v4.1-flash-1017",
     );
     const raw = String(out.json.choices?.[0]?.message?.content ?? "");
     const reading = parseReading(raw);
@@ -237,7 +237,7 @@ export async function askStream(user: UserRow, question: string, period: Period)
       ],
       tool_choice: "none", max_tokens: 1200, temperature: 0.7,
     },
-    "gemini-4-hydrogen",
+    "deepseek-v4.1-flash-1017",
   );
   // 透传上游 SSE，同时累积正文；正常结束或中途取消都把已生成部分落库
   const dec = new TextDecoder();

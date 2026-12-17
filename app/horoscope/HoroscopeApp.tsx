@@ -301,7 +301,7 @@ export function HoroscopeApp({ initialSign }: { initialSign: string | null }) {
       <aside className="rail stack hz-rail">
         <section className="group hz-ai">
           <div className="sec-h"><h2>AI 问答</h2><span className="ai-tag">AI</span>{shown.length > 0 && <button type="button" className="hz-clear" onClick={clearChat}>清空</button>}</div>
-          <div className="hz-ctx">{sign.name} · {PERIOD_NAMES[tab]}运势 · gemini-4-hydrogen</div>
+          <div className="hz-ctx">{sign.name} · {PERIOD_NAMES[tab]}运势 · deepseek-v4.1-flash</div>
           {shown.length === 0 && !streaming && (
             <div className="hz-chips">
               {[`解读${PERIOD_NAMES[tab]}运势`, "财运怎么样", "适合换工作吗"].map((q) => (
