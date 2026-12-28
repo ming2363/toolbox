@@ -15,8 +15,8 @@ export async function parseBody<S extends z.ZodType>(req: Request, schema: S): P
 export const gameRoute = (fn: (user: UserRow, id: number, req: Request) => Promise<unknown>) => async (req: Request, ctx: Ctx) => {
   try {
     const { user } = await requireUser(req);
-    const id = Number((await ctx.params).id);
-    if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "INVALID_ID");
+    const raw = (await ctx.params).id, id = Number(raw);
+    if (!/^\d{1,15}$/.test(raw) || id <= 0) throw new HttpError(400, "INVALID_ID");
     return json(await fn(user, id, req));
   } catch (e) {
     return errorResponse(e);

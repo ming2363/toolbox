@@ -5,7 +5,7 @@ export type Character = { id: number; code: string; name: string; tagline: strin
 export type Player = { code: string; name: string; avatar: string; color: string; level: LevelKey };
 export type GameConfig = { level: LevelKey; chips: number; ante: number; maxRounds: number; playerName: string; players: Player[] };
 // 一个人在一局里的表现，用来归纳习惯
-export type Habit = { folded: boolean; raises: number; bluff: boolean; lookRound: number };
+export type Habit = { folded: boolean; raises: number; bluff: boolean };
 export type GameState = {
   hand: Hand;
   rebuys: Record<string, number>;

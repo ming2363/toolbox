@@ -23,7 +23,7 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
   const [busy, setBusy] = useState(false);
   const [settled, setSettled] = useState(!!initial.hand.result);
   const [menu, setMenu] = useState<"raise" | "compare" | null>(null);
-  const [peeled, setPeeled] = useState(initial.seats[0]!.looked);
+  const [peeled, setPeeled] = useState(initial.seats[0]!.looked || !!initial.hand.result);
   const [sheet, setSheet] = useState<"replay" | "rules" | "leave" | null>(null);
   const [mute, setMute] = useState(false);
   const [box, setBox] = useState({ w: 0, h: 0, sw: 84, sh: 116 });
@@ -62,14 +62,14 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
     const quick = entries.length > 4; // 快进时只看结果
     for (const e of quick ? [] : entries) {
       if (!alive()) return;
-      await playEntry(e, prev, next);
+      await playEntry(e, next);
     }
     if (!alive()) return;
     show(next);
     setLabels((o) => Object.fromEntries(Object.entries(o).filter(([i]) => next.seats[+i]!.status !== "active" || !next.hand.result)));
     if (next.hand.result) await finish(next, alive);
 
-    async function playEntry(e: LogEntry, from: GameView, to: GameView) {
+    async function playEntry(e: LogEntry, to: GameView) {
       const el = seatEls.current[e.seat], unit = to.hand.ante;
       if (e.type === "showdown") return;
       setLabels((o) => ({ ...o, [e.seat]: { text: actionText(e, (i) => to.seats[i]!.name), type: e.type, id: ++uid.current } }));
@@ -82,11 +82,11 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
         case "call": sfx("chip"); await sleep(620 + talk); break;
         case "raise":
           sfx("raise");
-          if (e.unit >= unit * 5) shake(stage.current!, 7);
+          if (e.unit >= unit * 5) shake(stage.current, 7);
           if (el && layer.current) { const c = centerIn(layer.current, el); fx.current!.sparks(c.x, c.y, e.unit >= unit * 5 ? 44 : 20); }
           await sleep(860 + talk); break;
         case "allin":
-          sfx("allin"); shake(stage.current!, 12);
+          sfx("allin"); shake(stage.current, 12);
           if (el && layer.current) { const c = centerIn(layer.current, el); fx.current!.sparks(c.x, c.y, 90, undefined, 620); }
           await sleep(1200 + talk); break;
         case "compare": {
@@ -96,15 +96,15 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
           sfx("versus");
           setVersus({ a: pick(e.seat), b: pick(e.target!), loser: e.loser!, stage: 0 });
           await sleep(1250);
+          if (!alive()) return;
           setVersus((v) => v && { ...v, stage: 1 });
-          shake(root.current!, 9);
+          shake(root.current, 9);
           sfx(e.loser === 0 ? "lose" : "raise");
           await sleep(e.seat === 0 || e.target === 0 ? 1900 : 1050);
           setVersus(null);
           break;
         }
       }
-      void from;
     }
   }, [say, show]);
 
@@ -162,7 +162,7 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
     setSettled(false); setLabels({}); setBubbles({}); setBanner(null); setMenu(null); setPeeled(false);
     show(v);
     for (let i = 0; i < Math.min(9, v.seats.length * 3); i++) setTimeout(() => sfx("deal"), i * 75);
-    const broke = v.hand.topups.filter((k) => k !== "me").map((k) => v.seats.find((s) => s.key === k)!.name);
+    const broke = v.hand.topups.filter((k) => k !== v.seats[0]!.key).map((k) => v.seats.find((s) => s.key === k)!.name);
     if (broke.length) notice(`${broke.join("、")}输光了，又拿了 ${v.startChips} 回来`);
     return sleep(350 + v.seats.length * 3 * 70);
   }, [notice, show]);
@@ -182,7 +182,7 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
   const recover = async (e: Error, ep: number) => {
     notice(e.message);
     const v = await api<GameView>(`/games/${id}`).catch(() => null);
-    if (v && epoch.current === ep) { show(v); setSettled(!!v.hand.result); void drive(v); }
+    if (v && epoch.current === ep) { show(v); setSettled(!!v.hand.result); setPeeled(v.seats[0]!.looked || !!v.hand.result); void drive(v); }
   };
   const act = async (type: ActionType, more: { to?: number; target?: number } = {}) => {
     if (busy) return;
@@ -194,6 +194,7 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
       if (epoch.current !== ep) return;
       if (type === "look") {
         sfx("flip"); setPeeled(false); show(next);
+        if (next.hand.turn !== 0) void drive(next); // 这桌在别的窗口已经往下走了
       } else {
         const go = play(prev, next, ep);
         if (next.hand.result) await go;
@@ -207,16 +208,20 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
     const ep = ++epoch.current;
     try {
       const next = await api<GameView>(`/games/${id}/step`, { fast: true });
-      if (epoch.current === ep) await play(latest.current, next, ep);
+      if (epoch.current !== ep) return;
+      await play(latest.current, next, ep);
+      // 正好有一步先落了地，快进没成，就接着打
+      if (!next.hand.result && epoch.current === ep) void drive(next);
     } catch (e) { await recover(e as Error, ep); } finally { setBusy(false); }
   };
   const next = async () => {
     if (busy) return;
     unlock(); setBusy(true);
+    const ep = ++epoch.current;
     try {
       const v = await api<GameView>(`/games/${id}/next`, { handNo: latest.current.hand.no });
-      void drive(v, dealIn(v));
-    } catch (e) { await recover(e as Error, epoch.current); } finally { setBusy(false); }
+      if (epoch.current === ep) void drive(v, dealIn(v));
+    } catch (e) { await recover(e as Error, ep); } finally { setBusy(false); }
   };
   const leave = async (end: boolean) => {
     epoch.current++;
@@ -225,21 +230,19 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
   };
   // 搓开第三张：牌型够大就炸一下
   const reveal = useCallback(() => {
-    setPeeled((was) => {
-      if (was) return was;
-      const me = latest.current.seats[0]!;
-      sfx("flip");
-      if (me.type !== null && me.type >= 2) {
-        setTimeout(() => {
-          sfx("big"); shake(root.current!, 9);
-          setBanner({ title: HAND_TYPES[me.type!]!, sub: "", tone: "big" });
-          const el = seatEls.current[0];
-          if (el && layer.current) { const c = centerIn(layer.current, el); fx.current!.sparks(c.x, c.y - 60, 60 + me.type! * 30, undefined, 560 + me.type! * 60); }
-          setTimeout(() => setBanner((b) => (b?.tone === "big" ? null : b)), 1300);
-        }, 220);
-      }
-      return true;
-    });
+    const type = latest.current.seats[0]!.type;
+    setPeeled(true);
+    sfx("flip");
+    if (type === null || type < 2) return;
+    setTimeout(() => {
+      const el = seatEls.current[0];
+      if (!el || !layer.current) return; // 已经离开牌桌
+      sfx("big"); shake(root.current, 9);
+      setBanner({ title: HAND_TYPES[type]!, sub: "", tone: "big" });
+      const c = centerIn(layer.current, el);
+      fx.current!.sparks(c.x, c.y - 60, 60 + type * 30, undefined, 560 + type * 60);
+      setTimeout(() => setBanner((b) => (b?.tone === "big" ? null : b)), 1300);
+    }, 220);
   }, []);
 
   const { seats, hand, legal } = view;

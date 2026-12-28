@@ -17,8 +17,8 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {
   const r = await fetch(`/api/zjh${path}`, { method, headers: { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const data = await r.json().catch(() => ({}));
-  if (r.status === 401) location.href = "/login?redirect=/zjh";
+  const data = (await r.json().catch(() => null)) ?? {};
+  if (r.status === 401) { location.href = "/login?redirect=/zjh"; return new Promise<never>(() => {}); } // 正在跳转，别再报错
   if (!r.ok) throw new ApiError(r.status, data.message && data.message !== data.code ? data.message : "没有成功，请再试一次");
   return data as T;
 }

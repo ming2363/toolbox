@@ -6,7 +6,7 @@ import { database } from "../db";
 import { HttpError } from "../errors";
 import type { UserRow } from "../users";
 import { evaluate, shuffle } from "@/lib/zjh/cards";
-import { act, legalActions, RuleError, startHand, type Action, type Hand } from "@/lib/zjh/engine";
+import { act, contenders, legalActions, RuleError, startHand, type Action, type Hand } from "@/lib/zjh/engine";
 import { ruleAction } from "@/lib/zjh/bot";
 import { DEFAULT_CONFIG, LEVEL_KEYS, mergeConfig, type ZjhConfig } from "@/lib/zjh/config";
 import type { GameView, HandView, SeatView } from "@/lib/zjh/view";
@@ -103,8 +103,9 @@ export async function createGame(user: UserRow, input: z.infer<typeof newGameSch
   const state: GameState = { hand: deal(cfg, conf, chips, crypto.randomInt(players.length + 1), 1), rebuys: {}, topups: [], habits: {}, lines: [] };
   const old = await currentGameId(user.id);
   if (old) dropPlans(old);
-  await database().query("UPDATE zjh_games SET status = 'ended' WHERE user_id = ? AND status = 'playing'", [user.id]);
   const [r] = await database().query<ResultSetHeader>("INSERT INTO zjh_games (user_id, config, state) VALUES (?, ?, ?)", [user.id, JSON.stringify(cfg), JSON.stringify(state)]);
+  // 先开新桌再散旧桌：连点两次也只会留下最新的一桌
+  await database().query("UPDATE zjh_games SET status = 'ended' WHERE user_id = ? AND status = 'playing' AND id < ?", [user.id, r.insertId]);
   return r.insertId;
 }
 
@@ -118,16 +119,17 @@ export async function endGame(userId: number, id: number) {
 function afterHand(g: Game, h: Hand): GameState {
   const st = g.state;
   const habits = { ...st.habits };
+  // 只记亮过牌的：弃牌或把人吓跑的，对手不该知道底牌
+  const shown = (i: number) => (h.result!.reason === "showdown" && contenders(h).includes(i)) || h.seen.some(([, t]) => t === i);
   h.seats.forEach((s, i) => {
     const mine = h.log.filter((e) => e.seat === i);
     const raises = mine.filter((e) => e.type === "raise").length;
     habits[s.key] = [...(habits[s.key] ?? []), {
-      folded: s.status === "folded", raises, bluff: raises > 0 && evaluate(s.cards).type === 0,
-      lookRound: mine.find((e) => e.type === "look")?.round ?? 0,
+      folded: s.status === "folded", raises, bluff: shown(i) && raises > 0 && evaluate(s.cards).type === 0,
     }].slice(-20);
   });
   const mine = h.log.filter((e) => e.seat === 0 && e.type !== "showdown").map((e) => logLine(h, e).slice(`0号${h.seats[0]!.name}`.length));
-  const lines = h.seats[0]!.status === "folded" ? st.lines : [...st.lines, `${h.result!.desc[0]}：${mine.join("、")}`].slice(-5);
+  const lines = !shown(0) || !mine.length ? st.lines : [...st.lines, `${h.result!.desc[0]}：${mine.join("、")}`].slice(-5);
   return { ...st, hand: h, habits, lines };
 }
 async function commit(g: Game, h: Hand): Promise<boolean> {
@@ -171,16 +173,22 @@ export async function playerAct(user: UserRow, id: number, input: z.infer<typeof
 
 // 推进一个对手。模型还没想完时返回 pending，页面接着轮询
 export async function step(user: UserRow, id: number, opts: { fast?: boolean } = {}): Promise<GameView & { pending?: boolean }> {
-  const g = await loadGame(user.id, id);
-  const h = g.state.hand;
+  let g = await loadGame(user.id, id);
+  let h = g.state.hand;
   if (g.status !== "playing" || h.result || h.seats[h.turn]!.human) return toView(g, user);
 
   if (opts.fast) {
     // 真人已出局后的快进：剩下的由程序直接打完，不再调模型
     if (h.seats[0]!.status === "active") throw new HttpError(400, "STILL_PLAYING");
-    let x = h;
-    while (!x.result) x = act(x, x.turn, ruleAction(x, x.turn), { rescue: true });
-    return toView((await commit(g, x)) ? g : await loadGame(user.id, id), user);
+    // 可能正好和在途的一步撞上，以最新局面重来
+    for (let k = 0; k < 5 && g.status === "playing" && !h.result; k++) {
+      let x = h;
+      while (!x.result) x = act(x, x.turn, ruleAction(x, x.turn), { rescue: true });
+      if (await commit(g, x)) break;
+      g = await loadGame(user.id, id);
+      h = g.state.hand;
+    }
+    return toView(g, user);
   }
 
   const conf = (await think(g, user))!;
@@ -229,11 +237,12 @@ export function toView(g: Game, user: UserRow): GameView {
   const h = g.state.hand;
   const over = !!h.result;
   const mine = h.seats[0]!;
-  // 比过牌就等于双方互相看过，闷着比牌的真人也能看到自己的牌
+  // 比过牌就等于双方互相看过。闷着赢了比牌的先不亮，否则等于看了牌还付半价
+  const open = mine.looked || mine.status !== "active";
   const known = new Set(h.seen.filter(([who]) => who === 0).map(([, t]) => t));
   const meta = new Map(g.config.players.map((p) => [p.code, p]));
   const seats: SeatView[] = h.seats.map((s, i) => {
-    const show = over || (i === 0 ? s.looked || known.size > 0 : known.has(i));
+    const show = over || (i === 0 ? s.looked || (open && known.size > 0) : open && known.has(i));
     const m = meta.get(s.key);
     return {
       i, key: s.key, name: s.name, human: s.human, chips: s.chips, bet: s.bet, looked: s.looked, status: s.status,

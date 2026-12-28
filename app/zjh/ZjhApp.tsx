@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { GameView } from "@/lib/zjh/view";
 import { api, type Setup } from "./api";
 import { Lobby } from "./Lobby";
@@ -18,7 +18,7 @@ export function ZjhApp() {
   if (setup) return <Lobby setup={setup} onSetup={setSetup} onEnter={setGame} />;
   return (
     <div className="zjh z-load">
-      {error ? <><p>{error}</p><button className="z-btn gold" onClick={load}>重新加载</button></> : <i className="fly-chip spin" style={{ "--c": "#C4161C" } as React.CSSProperties} />}
+      {error ? <><p>{error}</p><button className="z-btn gold" onClick={load}>重新加载</button></> : <i className="fly-chip spin" style={{ "--c": "#C4161C" } as CSSProperties} />}
     </div>
   );
 }

@@ -8,7 +8,8 @@ import { createProvider, createRoute, setUserModels } from "@/lib/server/ai/repo
 import { makeCard as c } from "@/lib/zjh/cards";
 import { applyDecision, upcoming } from "@/lib/server/zjh/brain";
 import { cleanSay } from "@/lib/server/zjh/prompt";
-import { startHand } from "@/lib/zjh/engine";
+import { act as engineAct, startHand, type Hand } from "@/lib/zjh/engine";
+import { toView } from "@/lib/server/zjh/service";
 import { DEFAULT_CONFIG, mergeConfig, thinkingParams } from "@/lib/zjh/config";
 import type { GameView } from "@/lib/zjh/view";
 import { GET as setup } from "@/app/api/zjh/setup/route";
@@ -139,6 +140,35 @@ describe("炸金花接口", () => {
     expect(fake.calls.some((x) => x.body.model === "qwen4-max")).toBe(false);
   });
 
+  it("闷着赢了比牌不会提前看到牌，输了才亮", () => {
+    const people = ["me", "a", "b"].map((key) => ({ key, name: key, human: key === "me", chips: 1000 }));
+    const deal = (mine: number[], a: number[]) => {
+      const b = [30, 21, 12];
+      let h = startHand(people, { ante: 10, multiples: [1, 2, 5, 10], maxRounds: 10, compareFromRound: 2 }, 2, [0, 1, 2].flatMap((k) => [mine[k]!, a[k]!, b[k]!]), 1);
+      for (let k = 0; k < 4; k++) h = engineAct(h, h.turn, { type: "call" });
+      return engineAct(engineAct(h, 1, { type: "look" }), 1, { type: "compare", target: 0 });
+    };
+    const view = (hand: Hand) => toView({ id: 1, userId: 1, version: 1, status: "playing", config: { level: "normal", chips: 1000, players: [] }, state: { hand, rebuys: {}, topups: [] } } as any, { role: "user" } as any);
+    const big = [c(14, 0), c(14, 1), c(14, 2)], small = [c(9, 0), c(7, 1), c(4, 2)];
+    const won = view(deal(big, small));
+    expect(won.seats[1]!.status).toBe("lost");
+    expect(won.seats.map((s) => s.cards)).toEqual([null, null, null]);
+    const lost = view(deal(small, big));
+    expect(lost.seats.map((s) => !!s.cards)).toEqual([true, true, false]);
+  });
+
+  it("高手档想不完时直接用备好的快答，不从头再等", async () => {
+    const { token } = await login("a");
+    await database().query("INSERT INTO settings (k, v) VALUES ('zjh_config', ?)", [JSON.stringify({ quickTimeoutMs: 500, levels: { hard: { timeoutMs: 800 } } })]);
+    reply = (b) => (b.messages[1].content.includes("look（免费看牌") ? say({ ...CALL, action: "look" }) : b.enable_thinking === false ? say({ ...CALL, say: "快答" }) : say(CALL, 5000));
+    let v = await run(token, await open(token, ["xiaohei"], { level: "hard" }));
+    if (!v.hand.log.length) v = await (await action(req(token, { seq: v.hand.seq, type: "call" }), ctx(v.id))).json();
+    const t0 = Date.now();
+    v = await run(token, v);
+    expect(Date.now() - t0).toBeLessThan(1500);
+    expect(v.hand.log.find((e) => e.seat === 1 && e.type === "call")?.say).toBe("快答");
+  });
+
   it("重复提交同一步只生效一次；别人的牌局读不到", async () => {
     const { token } = await login("a");
     const other = await login("b");
@@ -192,7 +222,6 @@ describe("炸金花接口", () => {
     const made = characters.find((x: any) => x.name === "测试员");
     expect(made).toBeTruthy();
     expect((await create(req(token, conf([made.code])))).status).toBe(400); // 停用的不能上桌
-    await database().query("DELETE FROM zjh_characters WHERE id = ?", [made.id]);
   });
 });
 
@@ -222,14 +251,17 @@ describe("思考结论落地", () => {
 describe("台词和配置", () => {
   const pair9 = [c(9, 0), c(9, 1), c(13, 2)];
   it("报出真实牌型或点数的台词会被丢弃，撒谎和闲话保留", () => {
-    for (const bad of ["对子9，先跟一手", "我有一对，怕不怕", "老K在手", "单9也敢跟"]) expect(cleanSay(bad, pair9, true)).toBe("");
-    for (const ok of ["跟一手看看", "我可是豹子哦", "加到90，怕了吧"]) expect(cleanSay(ok, pair9, true)).toBe(ok);
+    for (const bad of ["对子9，先跟一手", "我有一对，怕不怕", "老K在手", "单9也敢跟", "两个9等你", "我拿99呢"]) expect(cleanSay(bad, pair9, true)).toBe("");
+    for (const ok of ["跟一手看看", "我可是豹子哦", "加到90，怕了吧", "两三个回合见"]) expect(cleanSay(ok, pair9, true)).toBe(ok);
     expect(cleanSay("对子9", pair9, false)).toBe("对子9");
   });
   it("各家模型用各自的思考参数，配置可以局部覆盖", () => {
     expect(thinkingParams(DEFAULT_CONFIG, "doubao-seed-2-1-lite-260915", "off")).toEqual({ thinking: { type: "disabled" } });
     expect(thinkingParams(DEFAULT_CONFIG, "qwen3.7-flash", "limited")).toEqual({ enable_thinking: true, thinking_budget: 500 });
     const m = mergeConfig(DEFAULT_CONFIG, { levels: { hell: { timeoutMs: 1 } }, defaults: { ante: 20 } });
+    const bad = mergeConfig(DEFAULT_CONFIG, JSON.parse('{"levels":null,"defaults":5,"multiples":"x","__proto__":{"a":1},"多余":1}'));
+    expect(bad).toEqual(DEFAULT_CONFIG);
+    expect(mergeConfig(DEFAULT_CONFIG, null)).toEqual(DEFAULT_CONFIG);
     expect([m.levels.hell.timeoutMs, m.levels.hell.label, m.defaults.ante, m.defaults.chips]).toEqual([1, "地狱", 20, 1000]);
   });
 });

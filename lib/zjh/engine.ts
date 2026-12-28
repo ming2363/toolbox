@@ -132,12 +132,22 @@ export function act(prev: Hand, i: number, a: Action, extra: Extra = {}): Hand {
   return h;
 }
 
+// 闷牌付 1 等于看牌付 2。先把投入折成同一把尺子（闷牌算两份、看牌算一份）再比谁跟得够
+const blindBet = (h: Hand, i: number) => h.log.reduce((sum, e) => sum + (e.seat === i && e.blind ? e.cost : 0), h.rules.ante);
+const weight = (h: Hand, i: number) => h.seats[i]!.bet + blindBet(h, i);
+// 某人投入里前 w 份对应的实际筹码
+const chipsWithin = (h: Hand, i: number, w: number) => { const b = blindBet(h, i); return Math.min(h.seats[i]!.bet, w <= b * 2 ? Math.floor(w / 2) : w - b); };
+
 // 本局是否该结束；没结束返回 false
 function settleIfDone(h: Hand): boolean {
   const left = contenders(h);
   if (left.length === 1) { settle(h, h.log.at(-1)?.type === "compare" ? "compare" : "last"); return true; }
-  if (actives(h).length <= 1) { settle(h, "showdown"); return true; }
-  return false;
+  const [last, ...rest] = actives(h);
+  if (rest.length) return false;
+  // 只剩一人还有筹码：别人全下的数他还没跟够，就得先让他表态
+  if (last !== undefined && left.some((i) => weight(h, i) > weight(h, last))) return false;
+  settle(h, "showdown");
+  return true;
 }
 
 function advance(h: Hand, from: number) {
@@ -158,13 +168,13 @@ function settle(h: Hand, reason: HandResult["reason"]) {
   const win = new Array<number>(n).fill(0);
   if (left.length === 1) win[left[0]!] = h.pot;
   else {
-    // 边池：按仍在局者的投入分层，每层只由投入够的人争夺
-    const levels = [...new Set(left.map((i) => h.seats[i]!.bet))].sort((a, b) => a - b);
+    // 边池：按仍在局者折算后的投入分层，每层只由投入够的人争夺
+    const levels = [...new Set(left.map((i) => weight(h, i)))].sort((a, b) => a - b);
     let prev = 0;
     levels.forEach((lv, k) => {
       const top = k === levels.length - 1;
-      const layer = h.seats.reduce((sum, s) => sum + Math.max(0, (top ? s.bet : Math.min(s.bet, lv)) - prev), 0);
-      const able = left.filter((i) => h.seats[i]!.bet >= lv);
+      const layer = h.seats.reduce((sum, s, i) => sum + (top ? s.bet : chipsWithin(h, i, lv)) - (k ? chipsWithin(h, i, prev) : 0), 0);
+      const able = left.filter((i) => weight(h, i) >= lv);
       const best = winnersOf(able.map((i) => evaluate(h.seats[i]!.cards))).map((x) => able[x]!);
       // 除不尽的零头从庄家下家开始依次给
       best.sort((a, b) => ((a - h.first + n) % n) - ((b - h.first + n) % n));

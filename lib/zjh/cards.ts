@@ -42,12 +42,12 @@ export function compareHands(a: HandValue, b: HandValue): number {
   return a.score - b.score;
 }
 
-// 多人开牌：返回赢家下标（可能并列）。豹子和 2-3-5 同时在场时 2-3-5 赢
+// 多人开牌：返回赢家下标（可能并列）。有 2-3-5 在场时豹子先被吃掉，剩下的按牌型比，2-3-5 只算单张
 export function winnersOf(hands: HandValue[]): number[] {
-  const all = hands.map((_, i) => i);
-  if (hands.some((h) => h.type === 5) && hands.some((h) => h.is235)) return all.filter((i) => hands[i]!.is235);
-  const best = Math.max(...hands.map((h) => h.score));
-  return all.filter((i) => hands[i]!.score === best);
+  const eaten = hands.some((h) => h.is235);
+  const left = hands.map((_, i) => i).filter((i) => !(eaten && hands[i]!.type === 5));
+  const best = Math.max(...left.map((i) => hands[i]!.score));
+  return left.filter((i) => hands[i]!.score === best);
 }
 
 // 具体描述，例如“对子9”“同花K”“顺子QKA”

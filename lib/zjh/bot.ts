@@ -2,10 +2,6 @@
 import { equity } from "./cards";
 import { contenders, legalActions, type Action, type Hand } from "./engine";
 
-export function winRate(h: Hand, i: number): number {
-  return equity(h.seats[i]!.cards) ** (contenders(h).length - 1);
-}
-
 export function ruleAction(h: Hand, i: number, rand: () => number = Math.random): Action {
   const s = h.seats[i]!;
   const legal = legalActions(h, i);

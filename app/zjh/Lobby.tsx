@@ -22,11 +22,16 @@ export function Lobby({ setup, onSetup, onEnter }: { setup: Setup; onSetup: (s: 
   // 记住上次的选择；已经下架的角色和不可用的难度自动剔除
   useEffect(() => {
     try {
-      const saved = { ...p, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") } as Prefs;
-      const ok = (k: LevelKey) => levels.some((l) => l.key === k);
-      if (!ok(saved.level)) saved.level = d.level;
-      saved.own = Object.fromEntries(Object.entries(saved.own).filter(([, v]) => ok(v)));
-      setP(saved);
+      const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Prefs>;
+      const ok = (k: unknown): k is LevelKey => levels.some((l) => l.key === k);
+      const pick = (v: unknown, list: number[], def: number) => (list.includes(v as number) ? (v as number) : def);
+      setP({
+        picks: Array.isArray(s.picks) ? s.picks : d.picks,
+        level: ok(s.level) ? s.level : d.level,
+        own: Object.fromEntries(Object.entries(s.own ?? {}).filter(([, v]) => ok(v))),
+        chips: pick(s.chips, options.chips, d.chips), ante: pick(s.ante, options.ante, d.ante), maxRounds: pick(s.maxRounds, options.maxRounds, d.maxRounds),
+        name: typeof s.name === "string" && s.name ? s.name.slice(0, 8) : d.playerName,
+      });
     } catch { /* 存的内容坏了就用默认值 */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -47,7 +52,7 @@ export function Lobby({ setup, onSetup, onEnter }: { setup: Setup; onSetup: (s: 
     try { onEnter(await fn()); } catch (e) { setError((e as Error).message); setBusy(false); }
   };
   const start = () => enter(() => {
-    localStorage.setItem(KEY, JSON.stringify({ ...p, picks }));
+    try { localStorage.setItem(KEY, JSON.stringify({ ...p, picks })); } catch { /* 存不下就不记，不影响开局 */ }
     return api<GameView>("/games", {
       level: p.level, chips: p.chips, ante: p.ante, maxRounds: p.maxRounds, playerName: p.name.trim() || d.playerName,
       players: roster.filter((c) => picks.includes(c.code)).map((c) => ({ code: c.code, level: p.own[c.code] ?? p.level })),

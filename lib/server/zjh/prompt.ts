@@ -97,7 +97,7 @@ export function cleanSay(raw: unknown, cards: readonly Card[], looked: boolean):
   if (aliases[v.name]!.test(s)) return "";
   for (const r of new Set(cards.map(rankOf))) {
     const l = rankLabel(r);
-    if (new RegExp(`(对|三条|三张|单|带|张)\\s*(老)?${l}`, "i").test(s)) return "";
+    if (new RegExp(`(对|三条|三张|单|带|张|[两俩二三仨]个?)\\s*(老)?${l}(?!\\d)|(^|\\D)${l}${l}+(?!\\d)`, "i").test(s)) return "";
     if (r > 10 && new RegExp(`(^|[^a-z])${l}([^a-z]|$)`, "i").test(s)) return "";
   }
   return s;

@@ -156,9 +156,9 @@
 .over .seat.dead .seat-cards{filter:none}.over .seat.dead .av{filter:grayscale(1) brightness(.62)}.over .seat.dead .seat-name{opacity:1}
 .t-win{background:linear-gradient(180deg,#FBE3A9,#D9A24A);color:#3A2208}
 @keyframes z-pop{from{transform:scale(.4);opacity:0}}
-.bubble{position:absolute;z-index:6;width:max-content;max-width:min(44vw,210px);padding:8px 11px;border-radius:14px;background:var(--ivory);color:#2A1712;font-size:14px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.45);animation:z-bub .3s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+.bubble{position:absolute;z-index:6;width:max-content;max-width:min(calc(50vw - 82px),210px);padding:8px 11px;border-radius:14px;background:var(--ivory);color:#2A1712;font-size:14px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.45);animation:z-bub .3s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
 .side-left .bubble{left:72px;top:-2px;border-top-left-radius:4px;transform-origin:0 0}.side-right .bubble{right:72px;top:-2px;border-top-right-radius:4px;transform-origin:100% 0}
-.side-top .bubble{left:50%;top:calc(100% + 4px);translate:-50% 0;transform-origin:50% 0}
+.side-top .bubble{max-width:min(44vw,210px);left:50%;top:calc(100% + 4px);translate:-50% 0;transform-origin:50% 0}
 @keyframes z-bub{from{transform:scale(.3);opacity:0}}
 
 /* ---------- 自己 ---------- */

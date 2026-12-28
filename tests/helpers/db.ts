@@ -10,5 +10,6 @@ export async function resetDb(): Promise<void> {
   await db.query("UPDATE settings SET v = '50' WHERE k = 'global_daily_cost_cap'");
   await db.query("DELETE FROM settings WHERE k = 'user_allowed_models'");
   await db.query("DELETE FROM settings WHERE k = 'zjh_config'");
+  await db.query("DELETE FROM zjh_characters WHERE code REGEXP '^c[0-9a-f]{10}$'"); // 只清用例新建的角色
   await db.query("UPDATE apps SET secret_hash = NULL");
 }

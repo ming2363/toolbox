@@ -4,18 +4,21 @@ let master: GainNode | null = null;
 let muted = false;
 
 export const isMuted = () => muted;
-export function loadMuted() { muted = localStorage.getItem("zjh_muted") === "1"; return muted; }
-export function setMuted(v: boolean) { muted = v; localStorage.setItem("zjh_muted", v ? "1" : "0"); }
+export function loadMuted() { try { muted = localStorage.getItem("zjh_muted") === "1"; } catch { /* 读不到就按有声音 */ } return muted; }
+export function setMuted(v: boolean) { muted = v; try { localStorage.setItem("zjh_muted", v ? "1" : "0"); } catch { /* 存不下只管这一次 */ } }
 
 // 浏览器要求先有点击才能出声，所以在按钮点击里调用
 export function unlock() {
-  if (!ctx) {
-    ctx = new AudioContext();
-    master = ctx.createGain();
-    master.gain.value = 0.5;
-    master.connect(ctx.destination);
-  }
-  if (ctx.state === "suspended") void ctx.resume();
+  try {
+    if (!ctx) {
+      const c = new AudioContext();
+      master = c.createGain();
+      master.gain.value = 0.5;
+      master.connect(c.destination);
+      ctx = c;
+    }
+    if (ctx.state === "suspended") void ctx.resume();
+  } catch { /* 没有声音设备就静音玩 */ }
 }
 
 function tone(freq: number, at: number, dur: number, vol = 0.3, type: OscillatorType = "sine", to?: number) {

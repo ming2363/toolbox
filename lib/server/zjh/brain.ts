@@ -10,7 +10,8 @@ import type { Character, Game } from "./types";
 
 type Choice = { action: Action["type"]; to?: number; target?: number; ifRaised: "fold" | "call" | "raise"; say: string; think: string };
 export type Decision = { look: boolean; lookThink: string; choice: Choice | null; unit: number; model: string; ms: number };
-type Plan = { promise: Promise<Decision>; done: boolean };
+type Plan = { promise: Promise<Decision>; at: number };
+const PLAN_TTL = 10 * 60_000; // 中途离开的牌局，结论留十分钟就清掉
 
 // 放在 globalThis 上：Next.js 各路由分别打包时仍共用一份。进程重启后按需重新思考，不影响牌局
 const store: Map<string, Plan> = ((globalThis as any).__zjhPlans ??= new Map());
@@ -25,8 +26,10 @@ export function upcoming(h: Hand): { seat: number; round: number }[] {
   const list: { seat: number; round: number }[] = [];
   if (h.result) return list;
   const n = h.seats.length;
+  // 真人已经出局时随时可能点“直接看结果”，只提前想三位，免得白问
+  const max = h.seats.some((s) => s.human && s.status === "active") ? n : 3;
   let round = h.round;
-  for (let k = 0, i = h.turn; k < n; k++) {
+  for (let k = 0, i = h.turn; k < n && list.length < max; k++) {
     const s = h.seats[i]!;
     if (s.status === "active") {
       if (s.human) break;
@@ -40,11 +43,12 @@ export function upcoming(h: Hand): { seat: number; round: number }[] {
 
 export function ensurePlans(g: Game, chars: Map<string, Character>, cfg: ZjhConfig, user: UserRow) {
   const h = g.state.hand;
+  for (const [k, p] of store) if (Date.now() - p.at > PLAN_TTL) store.delete(k);
   for (const { seat, round } of upcoming(h)) {
     const key = keyOf(g.id, h, round, seat);
     if (store.has(key)) continue;
-    const plan: Plan = { done: false, promise: decide({ ...g, state: { ...g.state, hand: { ...h, round } } }, seat, chars, cfg, user) };
-    plan.promise.then(() => { plan.done = true; }, () => { plan.done = true; });
+    const plan: Plan = { at: Date.now(), promise: decide({ ...g, state: { ...g.state, hand: { ...h, round } } }, seat, chars, cfg, user) };
+    plan.promise.catch(() => {}); // 可能没人来取，别变成未处理异常
     store.set(key, plan);
   }
 }
@@ -84,10 +88,11 @@ async function pickModels(c: Character, chars: Map<string, Character>, user: Use
   const cheap = [...new Set([c.model, ...[...chars.values()].map((x) => x.model)])];
   if (user.role === "admin") return cheap;
   const allowed = await getUserModels();
-  if (!allowed?.length) return cheap;
+  if (!allowed) return cheap;
   const ok = cheap.filter((m) => allowed.includes(m));
   if (ok[0] === c.model) return ok;
   const pool = ok.length ? ok : allowed;
+  if (!pool.length) return [];
   return [...pool.slice(seat % pool.length), ...pool.slice(0, seat % pool.length)];
 }
 
@@ -102,27 +107,35 @@ async function decide(g: Game, i: number, chars: Map<string, Character>, cfg: Zj
   if (!c) return none();
   const models = await pickModels(c, chars, user, i);
 
-  const ask = async (hand: Hand): Promise<{ choice: Choice; model: string } | null> => {
+  if (!models.length) return none();
+
+  const once = async (hand: Hand, model: string, mode: ThinkMode, ms: number): Promise<{ choice: Choice; model: string } | null> => {
     const messages = [{ role: "system", content: systemPrompt(c, lv) }, { role: "user", content: userPrompt(hand, i, g.state, lv, g.config.chips) }];
-    const tries: { model: string; mode: ThinkMode; ms: number }[] = [
-      { model: models[0]!, mode: lv.think, ms: lv.timeoutMs },
-      { model: models[0]!, mode: "off", ms: cfg.retryTimeoutMs },
-      ...(models[1] ? [{ model: models[1], mode: "off" as const, ms: cfg.retryTimeoutMs }] : []),
-    ];
-    for (const t of tries) {
-      try {
-        const call = gatewayChat(
-          { user, appCode: "zjh", purpose: "text" },
-          { messages, max_tokens: t.mode === "off" ? 400 : t.mode === "limited" ? 3000 : 12000, temperature: 0.9, extra: thinkingParams(cfg, t.model, t.mode) },
-          t.model, { timeoutMs: t.ms, onlyModels: [t.model], noSearch: true },
-        );
-        const out = await withDeadline(call, t.ms + 1500);
-        return { choice: parseChoice(String(out.json.choices?.[0]?.message?.content ?? ""), hand, i), model: t.model };
-      } catch (e) {
-        console.warn("炸金花对手思考失败，换下一种方式", seat.name, t.model, t.mode, (e as Error).message);
-      }
+    try {
+      const call = gatewayChat(
+        { user, appCode: "zjh", purpose: "text" },
+        { messages, max_tokens: mode === "off" ? 400 : mode === "limited" ? 3000 : 12000, temperature: 0.9, extra: thinkingParams(cfg, model, mode) },
+        model, { timeoutMs: ms, onlyModels: [model], noSearch: true },
+      );
+      const out = await withDeadline(call, ms + 1500);
+      return { choice: parseChoice(String(out.json.choices?.[0]?.message?.content ?? ""), hand, i), model };
+    } catch (e) {
+      console.warn("炸金花对手思考失败，换下一种方式", seat.name, model, mode, (e as Error).message);
+      return null;
     }
-    return null;
+  };
+  const ask = async (hand: Hand) => {
+    const main = models[0]!, quick = cfg.quickTimeoutMs;
+    // 没看牌时没什么可深想的，直接快答
+    if (lv.think === "off" || !hand.seats[i]!.looked) {
+      return (await once(hand, main, "off", quick)) ?? once(hand, models[1] ?? main, "off", quick);
+    }
+    // 深想的同时，到点前备一份快答：想不完就直接用，不用从头再等
+    let done = false;
+    const deep = once(hand, main, lv.think, lv.timeoutMs).then((r) => { if (r) done = true; return r; });
+    const spare = Promise.race([deep.then((r) => !r), new Promise<boolean>((r) => setTimeout(() => r(true), Math.max(0, lv.timeoutMs - quick)))])
+      .then((need) => (need && !done ? once(hand, main, "off", quick) : null));
+    return (await deep) ?? (await spare) ?? (models[1] ? once(hand, models[1], "off", quick) : null);
   };
 
   const first = await ask(h);
@@ -163,7 +176,7 @@ export function applyDecision(h0: Hand, d: Decision | null): Hand {
   const legal = legalActions(h, i);
   const extra: Extra = { ...base, think: c.think, say: c.say || undefined };
   const raised = h.unit > d.unit;
-  let type: Action["type"] = raised && c.action !== "compare" && c.action !== "fold" ? c.ifRaised : c.action;
+  let type: Action["type"] = raised && c.action !== "fold" && !(c.action === "compare" && c.ifRaised !== "fold") ? c.ifRaised : c.action;
   if (type === "fold") return act(h, i, { type }, extra);
   if (legal.canAllin) return act(h, i, { type: "allin" }, extra); // 想继续但筹码不够跟，只能全下
   if (type === "allin") type = "raise";

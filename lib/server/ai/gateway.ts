@@ -75,7 +75,7 @@ async function run<T>(ctx: Ctx, purpose: Purpose, model: string | undefined, cal
   throw last;
 }
 
-async function chatWithWebSearch(ctx: Ctx, t: Target, body: ChatBody) {
+async function chatWithWebSearch(ctx: Ctx, t: Target, body: ChatBody, timeoutMs?: number) {
   let messages = [...body.messages];
   let totalIn = 0;
   let totalOut = 0;
@@ -84,7 +84,7 @@ async function chatWithWebSearch(ctx: Ctx, t: Target, body: ChatBody) {
     const hasCallerTools = Boolean(body.tools?.length);
     const tools = canSearch ? toolsForRound(body.tools, true) : hasCallerTools ? body.tools : toolsForRound(body.tools, true);
     const toolChoice = !canSearch && !hasCallerTools ? "none" : body.tool_choice;
-    const out = await chatCompletion(t, { ...body, messages, tools, ...(toolChoice !== undefined ? { tool_choice: toolChoice } : {}) });
+    const out = await chatCompletion(t, { ...body, messages, tools, ...(toolChoice !== undefined ? { tool_choice: toolChoice } : {}) }, timeoutMs);
     totalIn += out.inputTokens;
     totalOut += out.outputTokens;
     const msg = out.json.choices?.[0]?.message;
@@ -113,7 +113,7 @@ export async function gatewayChat(ctx: Ctx & { purpose: "text" | "vision" | "sea
   if (opts.onlyModels) targets = targets.filter((t) => opts.onlyModels!.includes(t.model));
   if (!targets.length) throw new HttpError(400, "MODEL_NOT_ALLOWED");
   const searchOn = !opts.noSearch && await shouldEnableWebSearch(ctx.purpose, body);
-  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(ctx, t, body) : chatCompletion(t, body, opts.timeoutMs)), targets);
+  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(ctx, t, body, opts.timeoutMs) : chatCompletion(t, body, opts.timeoutMs)), targets);
 }
 
 // 流式对话中自动执行 web_search：未触发工具时零缓冲直出；触发纯 web_search 时在网关内部搜索并续流，对调用方透明

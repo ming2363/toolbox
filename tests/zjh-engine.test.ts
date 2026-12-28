@@ -42,8 +42,9 @@ describe("牌型", () => {
     expect(evaluate(H.同花235).is235).toBe(false);
     expect(compareHands(evaluate(H.同花235), evaluate(H.豹子2))).toBeLessThan(0);
   });
-  it("多人开牌时 235 在有豹子时胜出，没有豹子时垫底", () => {
-    expect(winnersOf([H.豹子A, H.杂235, H.对A].map(evaluate))).toEqual([1]);
+  it("多人开牌时 235 吃掉豹子，剩下的照常比；没有豹子时 235 垫底", () => {
+    expect(winnersOf([H.豹子A, H.杂235].map(evaluate))).toEqual([1]);
+    expect(winnersOf([H.豹子A, H.杂235, H.对A].map(evaluate))).toEqual([2]);
     expect(winnersOf([H.单A, H.杂235, H.对A].map(evaluate))).toEqual([2]);
   });
   it("全部 22100 种组合的牌型数量正确", () => {
@@ -123,6 +124,35 @@ describe("结束和分池", () => {
     let h = deal([H.对A, H.对9大, H.单A].map((x, i) => (i === 2 ? [c(12, 0), c(8, 1), c(3, 2)] : x)), [5000, 5000, 5000], { ...RULES, maxRounds: 3 });
     for (let k = 0; k < 9; k++) h = act(h, h.turn, { type: "call" });
     expect(h.result).toMatchObject({ reason: "showdown", winners: [0] });
+  });
+  it("闷牌付一半也算跟够，封顶开牌时最大的牌通吃", () => {
+    let h = deal([H.对9大, [c(7, 0), c(7, 1), c(7, 2)], H.单A], [1000, 1000, 1000], { ...RULES, maxRounds: 3 });
+    h = act(act(h, 0, { type: "look" }), 0, { type: "raise", to: 50 });
+    h = act(h, 1, { type: "call" });
+    h = act(act(h, 2, { type: "look" }), 2, { type: "call" });
+    while (!h.result) h = act(h, h.turn, { type: "call" });
+    expect(h.seats.map((s) => s.bet)).toEqual([310, 160, 310]);
+    expect(h.result).toMatchObject({ reason: "showdown", winners: [1], payouts: [{ seat: 1, amount: 780 }] });
+  });
+  it("加注加到全下时，剩下那位要先表态", () => {
+    const start = () => act(deal([H.对9大, H.对A], [110, 1000]), 0, { type: "raise", to: 100 });
+    let h = start();
+    expect(h.seats[0]!.status).toBe("allin");
+    expect([h.result, h.turn]).toEqual([null, 1]);
+    expect(act(h, 1, { type: "fold" }).result).toMatchObject({ reason: "last", winners: [0], delta: [10, -10] });
+    h = act(h, 1, { type: "call" });
+    expect(h.result).toMatchObject({ reason: "showdown", winners: [1], delta: [-110, 110] });
+  });
+  it("看牌后全下，只争自己折算后跟得上的部分", () => {
+    // 0 号看牌全下 40（等于闷牌 20），另外两人闷跟到 60
+    let h = deal([[c(7, 0), c(7, 1), c(7, 2)], H.对A, H.对9大], [50, 1000, 1000]);
+    h = act(act(h, 0, { type: "look" }), 0, { type: "raise", to: 20 });
+    expect(h.seats[0]!).toMatchObject({ status: "allin", bet: 50 });
+    h = act(act(h, 1, { type: "raise", to: 50 }), 2, { type: "call" });
+    h = act(h, 1, { type: "look" });
+    h = act(h, 1, { type: "compare", target: 2 });
+    // 主池：0 号 50 + 另外两人各 30；其余归对 A
+    expect(h.result!.payouts).toEqual([{ seat: 0, amount: 110 }, { seat: 1, amount: 50 + 160 + 60 - 110 }]);
   });
   // 随机走法覆盖各种边角，救场逻辑单独跑少量局
   function simulate(games: number, pick: (h: Hand, r: () => number) => ReturnType<typeof ruleAction>) {

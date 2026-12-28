@@ -88,8 +88,8 @@ export function flyChips(layer: HTMLElement, from: Element, to: Element, count: 
     an.onfinish = () => el.remove();
   }
 }
-export function shake(el: Element, power = 8) {
-  if (calm()) return;
+export function shake(el: Element | null, power = 8) {
+  if (!el || calm()) return;
   const k = [0, -1, 0.8, -0.6, 0.4, -0.2, 0];
   el.animate(k.map((v, i) => ({ transform: `translate(${v * power}px,${(i % 2 ? 1 : -1) * v * power * 0.5}px)` })), { duration: 380, easing: "ease-out" });
 }
