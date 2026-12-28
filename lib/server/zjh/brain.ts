@@ -66,10 +66,17 @@ export function forgetPlan(g: Game) {
 const WORDS: [RegExp, Action["type"]][] = [[/look|看牌/, "look"], [/fold|弃/, "fold"], [/raise|加注/, "raise"], [/compare|比牌/, "compare"], [/all.?in|全下/, "allin"], [/call|跟/, "call"]];
 const readAction = (v: unknown) => WORDS.find(([re]) => re.test(String(v ?? "").toLowerCase()))?.[1];
 
+// 取第一个完整的 JSON 对象，模型在后面多写的话不影响
+function firstJson(text: string): Record<string, unknown> {
+  const from = text.indexOf("{");
+  for (let to = text.indexOf("}", from); from >= 0 && to >= 0; to = text.indexOf("}", to + 1)) {
+    try { return JSON.parse(text.slice(from, to + 1)); } catch { /* 还没到结尾，继续往后找 */ }
+  }
+  throw new Error("没有返回 JSON");
+}
+
 function parseChoice(text: string, h: Hand, i: number): Choice {
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error("没有返回 JSON");
-  const o = JSON.parse(m[0]) as Record<string, unknown>;
+  const o = firstJson(text.replace(/<think>[\s\S]*?<\/think>/gi, ""));
   const action = readAction(o.action);
   if (!action) throw new Error("动作无法识别");
   const num = (v: unknown) => { const x = String(v ?? "").match(/\d+/)?.[0]; return x === undefined ? undefined : Number(x); };

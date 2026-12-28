@@ -86,7 +86,7 @@
 .lb-opt input{flex:1;min-width:0;height:40px;border-radius:10px;border:0;background:var(--ink3);padding:0 12px;font-size:16px;color:var(--ivory);user-select:text;-webkit-user-select:text}
 .seg{flex:1;display:flex;background:var(--ink3);border-radius:10px;padding:3px}
 .seg button{flex:1;height:34px;border-radius:8px;font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
-.seg .on{background:#4A2B20;color:var(--gold);font-weight:650}
+.zjh .seg button.on{box-shadow:none;background:#4A2B20;color:var(--gold);font-weight:650}
 .lb-foot{position:fixed;z-index:5;inset:auto 0 0;padding:26px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:10px;background:linear-gradient(180deg,transparent,var(--ink) 38%);pointer-events:none}
 .lb-foot>*{pointer-events:auto}
 .lb-foot .big{flex:1;max-width:420px}.lb-foot .line{min-height:54px;background:#2A1915}

@@ -157,6 +157,15 @@ describe("炸金花接口", () => {
     expect(lost.seats.map((s) => !!s.cards)).toEqual([true, true, false]);
   });
 
+  it("模型在 JSON 前后多写了话也能读懂", async () => {
+    const { token } = await login("a");
+    const text = `<think>{先想想}</think>好的：${JSON.stringify({ ...CALL, say: "跟着{玩}" })}\n补充 {"x":1}`;
+    reply = () => ({ json: { choices: [{ message: { content: text } }], usage: { prompt_tokens: 1, completion_tokens: 1 } } });
+    let v = await run(token, await open(token, ["xiaohei"]));
+    if (!v.hand.log.length) v = await run(token, await (await action(req(token, { seq: v.hand.seq, type: "call" }), ctx(v.id))).json());
+    expect(v.hand.log.find((e) => e.seat === 1)?.say).toBe("跟着{玩}");
+  });
+
   it("高手档想不完时直接用备好的快答，不从头再等", async () => {
     const { token } = await login("a");
     await database().query("INSERT INTO settings (k, v) VALUES ('zjh_config', ?)", [JSON.stringify({ quickTimeoutMs: 500, levels: { hard: { timeoutMs: 800 } } })]);
