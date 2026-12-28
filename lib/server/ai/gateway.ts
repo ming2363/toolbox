@@ -105,10 +105,15 @@ async function chatWithWebSearch(ctx: Ctx, t: Target, body: ChatBody) {
   throw new HttpError(502, "UPSTREAM_ERROR");
 }
 
-export async function gatewayChat(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string) {
-  const targets = await resolveChatTargets(ctx.purpose, model);
-  const searchOn = await shouldEnableWebSearch(ctx.purpose, body);
-  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(ctx, t, body) : chatCompletion(t, body)), targets);
+// 可选参数：timeoutMs 单次时限；onlyModels 出错换模型时只在这些模型里换；noSearch 不挂联网搜索
+export type ChatOptions = { timeoutMs?: number; onlyModels?: string[]; noSearch?: boolean };
+
+export async function gatewayChat(ctx: Ctx & { purpose: "text" | "vision" | "search" }, body: ChatBody, model?: string, opts: ChatOptions = {}) {
+  let targets = await resolveChatTargets(ctx.purpose, model);
+  if (opts.onlyModels) targets = targets.filter((t) => opts.onlyModels!.includes(t.model));
+  if (!targets.length) throw new HttpError(400, "MODEL_NOT_ALLOWED");
+  const searchOn = !opts.noSearch && await shouldEnableWebSearch(ctx.purpose, body);
+  return run(ctx, ctx.purpose, model, (t) => (searchOn ? chatWithWebSearch(ctx, t, body) : chatCompletion(t, body, opts.timeoutMs)), targets);
 }
 
 // 流式对话中自动执行 web_search：未触发工具时零缓冲直出；触发纯 web_search 时在网关内部搜索并续流，对调用方透明

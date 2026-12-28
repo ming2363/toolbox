@@ -9,6 +9,8 @@
 .app-card.theme-mbti:hover{box-shadow:0 14px 32px rgba(122,76,194,.12);border-color:rgba(122,76,194,.34)}
 .app-card.theme-horoscope{border-color:rgba(75,87,196,.18);background:linear-gradient(155deg,#FFFFFF 0%,#F8F9FE 62%,#E9ECFA 100%)}
 .app-card.theme-horoscope:hover{box-shadow:0 14px 32px rgba(75,87,196,.12);border-color:rgba(75,87,196,.34)}
+.app-card.theme-zjh{border-color:rgba(163,22,33,.2);background:linear-gradient(155deg,#FFFFFF 0%,#FFFAF1 58%,#FBE9D2 100%)}
+.app-card.theme-zjh:hover{box-shadow:0 14px 32px rgba(163,22,33,.14);border-color:rgba(163,22,33,.36)}
 .app-card.is-coming{background:linear-gradient(160deg,#F5F5F7 0%,var(--fill) 100%);border-color:var(--sep);pointer-events:none}
 .app-card.is-coming .app-illus{filter:grayscale(1);opacity:.4}
 
@@ -18,6 +20,7 @@
 .app-card.theme-fate .app-badge{background:rgba(154,99,36,.12);color:#8C581D}
 .app-card.theme-mbti .app-badge{background:rgba(122,76,194,.12);color:#7A4CC2}
 .app-card.theme-horoscope .app-badge{background:rgba(75,87,196,.12);color:#4B57C4}
+.app-card.theme-zjh .app-badge{background:rgba(163,22,33,.1);color:#A31621}
 .app-card.is-coming .app-badge{background:rgba(0,0,0,.06);color:var(--label2)}
 .app-card h3{font-size:23px;font-weight:700;line-height:1.25;letter-spacing:-.01em;color:var(--label)}
 .app-desc{font-size:14px;line-height:1.6;color:var(--label2);margin:0}
@@ -27,6 +30,7 @@
 .app-chip:hover{border-color:var(--brand);color:var(--brand);background:#fff}
 .app-card.theme-fate .app-chip:hover{border-color:#8C581D;color:#8C581D}
 .app-card.theme-mbti .app-chip:hover{border-color:#7A4CC2;color:#7A4CC2}
+.app-card.theme-zjh .app-chip:hover{border-color:#A31621;color:#A31621}
 .app-card.theme-horoscope .app-chip:hover{border-color:#4B57C4;color:#4B57C4}
 
 .app-foot{position:relative;z-index:1;margin-top:auto;padding-top:4px}
@@ -36,6 +40,8 @@
 .app-card.theme-fate .app-cta:hover{background:#704514}
 .app-card.theme-mbti .app-cta{background:#7A4CC2}
 .app-card.theme-mbti .app-cta:hover{background:#63399F}
+.app-card.theme-zjh .app-cta{background:#A31621}
+.app-card.theme-zjh .app-cta:hover{background:#820F18}
 .app-card.theme-horoscope .app-cta{background:#4B57C4}
 .app-card.theme-horoscope .app-cta:hover{background:#3A44A6}
 

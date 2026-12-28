@@ -1,7 +1,7 @@
 import { HttpError } from "../errors";
 
 export type Target = { baseUrl: string; apiKey: string; model: string };
-export type ChatBody = { messages: unknown[]; tools?: unknown[]; tool_choice?: unknown; response_format?: unknown; max_tokens?: number; temperature?: number; extra?: { enable_thinking?: boolean; reasoning_effort?: "low" | "medium" | "high" | "max" } };
+export type ChatBody = { messages: unknown[]; tools?: unknown[]; tool_choice?: unknown; response_format?: unknown; max_tokens?: number; temperature?: number; extra?: { enable_thinking?: boolean; thinking_budget?: number; reasoning_effort?: "low" | "medium" | "high" | "max"; thinking?: { type: "enabled" | "disabled" } } };
 const TIMEOUT_MS = 60_000;
 
 async function post(t: Target, path: string, init: { json?: unknown; form?: FormData }, timeoutMs = TIMEOUT_MS): Promise<Response> {
@@ -44,8 +44,8 @@ const payloadOf = (t: Target, body: ChatBody) => {
   return out;
 };
 
-export async function chatCompletion(t: Target, body: ChatBody) {
-  const json: any = await (await post(t, "/chat/completions", { json: payloadOf(t, body) })).json();
+export async function chatCompletion(t: Target, body: ChatBody, timeoutMs = TIMEOUT_MS) {
+  const json: any = await (await post(t, "/chat/completions", { json: payloadOf(t, body) }, timeoutMs)).json();
   return { json, inputTokens: json.usage?.prompt_tokens ?? 0, outputTokens: json.usage?.completion_tokens ?? 0 };
 }
 

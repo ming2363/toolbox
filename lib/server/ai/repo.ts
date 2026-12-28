@@ -157,7 +157,7 @@ export async function providerBoundToNonAsr(providerId: number): Promise<boolean
 type SettingKey = "default_daily_tokens" | "global_daily_cost_cap" | "web_search_enabled";
 const SETTING_DEFAULTS: Record<SettingKey, number> = {
   default_daily_tokens: 100000,
-  global_daily_cost_cap: 20,
+  global_daily_cost_cap: 50,
   web_search_enabled: 1,
 };
 export async function getSetting(k: SettingKey): Promise<number> {

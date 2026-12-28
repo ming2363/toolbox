@@ -12,7 +12,7 @@ type AppMeta = {
   badge: string;
   summary: string;
   cta: string;
-  theme: "health" | "fate" | "mbti" | "horoscope" | "default";
+  theme: "health" | "fate" | "mbti" | "horoscope" | "zjh" | "default";
   illus: string;
   shortcuts: Array<{ label: string; href?: string }>;
 };
@@ -60,6 +60,14 @@ const APP_META: Record<string, AppMeta> = {
     theme: "horoscope",
     illus: "/illus/entry-horoscope.svg",
     shortcuts: [{ label: "今日运势", href: "/horoscope" }],
+  },
+  zjh: {
+    badge: "棋牌对战",
+    summary: "八个性格各异的 AI 对手，会诈唬、会嘴硬，还会记住你的习惯。",
+    cta: "上桌",
+    theme: "zjh",
+    illus: "/illus/entry-zjh.svg",
+    shortcuts: [{ label: "开一桌", href: "/zjh" }],
   },
   feedback: {
     badge: "共建想法",
