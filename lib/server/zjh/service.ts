@@ -80,7 +80,7 @@ function deal(cfg: GameConfig, conf: ZjhConfig, chips: Record<string, number>, d
   const people = [{ key: ME, name: cfg.playerName, human: true }, ...cfg.players.map((p) => ({ key: p.code, name: p.name, human: false }))];
   return startHand(
     people.map((p) => ({ ...p, chips: chips[p.key]! })),
-    { ante: cfg.ante, multiples: conf.multiples, maxRounds: cfg.maxRounds, compareFromRound: conf.compareFromRound },
+    { ante: cfg.ante, multiples: conf.multiples, cap: cfg.ante * conf.raiseCap, maxRounds: cfg.maxRounds, compareFromRound: conf.compareFromRound },
     dealer % people.length, shuffle((m) => crypto.randomInt(m)), no,
   );
 }

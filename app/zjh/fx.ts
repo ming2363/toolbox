@@ -64,17 +64,21 @@ export class Particles {
   };
 }
 
+/* 筹码：越大的面额越深 */
+export const CHIPS = [["#F4EEE2", "#B9AE9A", "#2B4C7E"], ["#D23A36", "#8E1E1C", "#FFF3DF"], ["#2D6FC0", "#1A4377", "#FFF3DF"], ["#23252B", "#0B0C0F", "#E9C27A"], ["#E3B04A", "#94681B", "#FFF8E4"]] as const;
+
 const center = (el: Element, box: DOMRect) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top }; };
 export function centerIn(layer: Element, el: Element) { return center(el, layer.getBoundingClientRect()); }
 
-const CHIP_COLORS = ["#C4161C", "#E9C27A", "#2B6CB0", "#2F855A", "#F1E6D2"];
 export function flyChips(layer: HTMLElement, from: Element, to: Element, count: number, gap = 45) {
   if (calm()) return;
   const box = layer.getBoundingClientRect(), a = center(from, box), b = center(to, box);
   for (let i = 0; i < Math.min(14, Math.max(1, count)); i++) {
     const el = document.createElement("i");
-    el.className = "fly-chip";
-    el.style.setProperty("--c", CHIP_COLORS[i % CHIP_COLORS.length]!);
+    el.className = "chip";
+    el.append(document.createElement("b"));
+    const [c, e, m] = CHIPS[1 + (i % (CHIPS.length - 1))]!;
+    el.style.setProperty("--c", c); el.style.setProperty("--e", e); el.style.setProperty("--m", m);
     layer.append(el);
     const ex = b.x + (Math.random() - 0.5) * 46, ey = b.y + (Math.random() - 0.5) * 22;
     const mx = (a.x + ex) / 2 + (Math.random() - 0.5) * 40, my = Math.min(a.y, ey) - 34 - Math.random() * 34;
@@ -92,28 +96,4 @@ export function shake(el: Element | null, power = 8) {
   if (!el || calm()) return;
   const k = [0, -1, 0.8, -0.6, 0.4, -0.2, 0];
   el.animate(k.map((v, i) => ({ transform: `translate(${v * power}px,${(i % 2 ? 1 : -1) * v * power * 0.5}px)` })), { duration: 380, easing: "ease-out" });
-}
-
-// 对手座位：竖屏沿倒 U 形、横屏沿椭圆上弧，按弧长均匀分布；顺序从真人左手边起
-export function seatPoints(n: number, w: number, h: number, seatW: number, seatH: number): { x: number; y: number; side: "left" | "top" | "right" }[] {
-  const pts: [number, number][] = [];
-  const portrait = w < h * 1.15;
-  const L = seatW / 2 + 4, R = w - L, T = seatH / 2 + 2, B = h - seatH / 2 - 2;
-  if (portrait) {
-    pts.push([L, B], [L, T + 24], [L + 24, T], [R - 24, T], [R, T + 24], [R, B]);
-  } else {
-    const cx = w / 2, cy = h * 0.6, rx = Math.min(w / 2 - seatW * 0.66, h * 1.12), ry = cy - T;
-    for (let k = 0; k <= 80; k++) { const a = Math.PI * (1.1 - (1.2 * k) / 80); pts.push([cx + Math.cos(a) * rx, Math.min(B, cy - Math.sin(a) * ry)]); }
-  }
-  const len = [0];
-  for (let k = 1; k < pts.length; k++) len.push(len[k - 1]! + Math.hypot(pts[k]![0] - pts[k - 1]![0], pts[k]![1] - pts[k - 1]![1]));
-  const total = len.at(-1)!;
-  return Array.from({ length: n }, (_, i) => {
-    const want = (total * (i + 0.5)) / n;
-    let k = 1;
-    while (len[k]! < want) k++;
-    const t = (want - len[k - 1]!) / (len[k]! - len[k - 1]! || 1);
-    const x = pts[k - 1]![0] + (pts[k]![0] - pts[k - 1]![0]) * t, y = pts[k - 1]![1] + (pts[k]![1] - pts[k - 1]![1]) * t;
-    return { x, y, side: x < w * 0.34 ? "left" : x > w * 0.66 ? "right" : "top" };
-  });
 }

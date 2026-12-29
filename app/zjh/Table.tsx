@@ -1,11 +1,13 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { equity, HAND_TYPES, describe } from "@/lib/zjh/cards";
-import type { ActionType, LogEntry } from "@/lib/zjh/engine";
+import type { ActionType, Legal, LogEntry } from "@/lib/zjh/engine";
 import type { GameView, SeatView } from "@/lib/zjh/view";
 import { api, ApiError, type StepView } from "./api";
-import { centerIn, flyChips, Particles, seatPoints, shake, sleep } from "./fx";
-import { Avatar, Ic, Num, PlayingCard } from "./parts";
+import { centerIn, flyChips, Particles, shake, sleep } from "./fx";
+import { sayFont, tableLayout } from "./seating";
+import { Bust, Ic, Num, PlayingCard, StateMark, stateOf } from "./parts";
+import { Pile, TableTop } from "./scene";
 import { actionText, ReplaySheet, RulesSheet } from "./Sheets";
 import { isMuted, loadMuted, setMuted, sfx, unlock } from "./sound";
 
@@ -26,7 +28,7 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
   const [peeled, setPeeled] = useState(initial.seats[0]!.looked || !!initial.hand.result);
   const [sheet, setSheet] = useState<"replay" | "rules" | "leave" | null>(null);
   const [mute, setMute] = useState(false);
-  const [box, setBox] = useState({ w: 0, h: 0, sw: 84, sh: 116 });
+  const [box, setBox] = useState({ w: 0, h: 0, top: 0, dock: 0 });
 
   const root = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null), layer = useRef<HTMLDivElement>(null);
   const pot = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), seatEls = useRef<(HTMLElement | null)[]>([]);
@@ -40,11 +42,12 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
   useEffect(() => { setMute(loadMuted()); }, []);
   useLayoutEffect(() => {
     fx.current = new Particles(canvas.current!);
+    const el = root.current!, [bar, dock] = [el.querySelector<HTMLElement>(".tb-top")!, el.querySelector<HTMLElement>(".dock")!];
     const ro = new ResizeObserver(() => {
-      const el = stage.current!, cs = getComputedStyle(el);
-      setBox({ w: el.clientWidth, h: el.clientHeight, sw: parseFloat(cs.getPropertyValue("--sw")), sh: parseFloat(cs.getPropertyValue("--sh")) });
+      const b = { w: el.clientWidth, h: el.clientHeight, top: bar.offsetHeight, dock: dock.offsetHeight };
+      setBox((o) => (o.w === b.w && o.h === b.h && o.top === b.top && o.dock === b.dock ? o : b));
     });
-    ro.observe(stage.current!);
+    [el, bar, dock].forEach((x) => ro.observe(x));
     return () => { ro.disconnect(); fx.current?.stop(); };
   }, []);
 
@@ -248,8 +251,10 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
   const { seats, hand, legal } = view;
   const me = seats[0]!;
   const rivals = seats.slice(1);
-  const pts = box.w ? seatPoints(rivals.length, box.w, box.h, box.sw, box.sh) : [];
+  const count = rivals.length;
+  const l = useMemo(() => (box.w ? tableLayout(count, box.w, box.h, box.top, box.dock) : null), [count, box]);
   const over = !!hand.result;
+  const iWon = over && hand.result!.winners.includes(0);
   const closed = view.status === "ended"; // 在别处开了新桌，这桌就散了
   const myTurn = !!legal && !busy && !closed;
   const out = !over && (me.status === "folded" || me.status === "lost" || me.status === "allin");
@@ -265,55 +270,66 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
         <button className="z-ic" aria-label={mute ? "打开声音" : "关闭声音"} onClick={() => { unlock(); setMuted(!isMuted()); setMute(isMuted()); }}><Ic n={mute ? "mute" : "sound"} /></button>
       </header>
 
-      <div className={`tb-stage ${over ? "over" : ""} ${menu === "compare" ? "picking" : ""}`} ref={stage}>
-        <div className="felt"><div className="felt-in" /></div>
-        <div className="pot" ref={pot}>
-          <div className="pot-chips" aria-hidden>{!(over && settled) && Array.from({ length: Math.min(9, 2 + Math.floor(Math.log2(hand.pot / hand.ante))) }, (_, i) => <i key={i} className="fly-chip still" style={{ "--c": ["#C4161C", "#E9C27A", "#2B6CB0"][i % 3], left: `${(i % 3) * 17}px`, bottom: `${Math.floor(i / 3) * 5}px` } as CSSProperties} />)}</div>
-          {!(over && settled) && <><strong><Num v={hand.pot} /></strong><span>单注 {hand.unit}</span></>}
-        </div>
-        {pts.map((p, k) => {
-          const s = rivals[k]!, lab = labels[s.i], target = menu === "compare" && legal?.compareTargets.includes(s.i);
-          const thinking = !over && hand.thinking.includes(s.i), dead = s.status === "folded" || s.status === "lost";
-          return (
-            <div key={s.key} className={`seat side-${p.side} ${hand.turn === s.i ? "turn" : ""} ${dead ? "dead" : ""} ${target ? "target" : ""} ${over && hand.result!.winners.includes(s.i) ? "won" : ""}`}
-              style={{ left: p.x, top: p.y, "--ac": s.color, "--dx": `${box.w / 2 - p.x}px`, "--dy": `${box.h / 2 - p.y}px` } as CSSProperties}
-              role={target ? "button" : undefined} tabIndex={target ? 0 : undefined} aria-label={target ? `和${s.name}比牌` : undefined}
-              onClick={target ? () => act("compare", { target: s.i }) : undefined} onKeyDown={target ? (e) => e.key === "Enter" && act("compare", { target: s.i }) : undefined}>
-              <div className="seat-av" ref={(el) => { seatEls.current[s.i] = el; }}>
-                <Avatar avatar={s.avatar} name={s.name} color={s.color} />
-                {hand.dealer === s.i && <i className="dealer">庄</i>}
-                {thinking && <span className="think" aria-label="思考中"><i /><i /><i />{hand.turn === s.i && <Seconds key={hand.seq} />}</span>}
+      <div className={`tb-stage ${over ? "over" : ""} ${menu === "compare" ? "picking" : ""} ${l?.wide ? "wide" : "tall"}`} ref={stage}
+        style={l ? { "--bw": `${l.bw}px`, "--bh": `${l.bh}px`, "--pw": `${l.pw}px`, "--ph": `${l.ph}px`, "--cw": `${l.cw}px`, "--fs": `${l.font}px`, "--k": l.k } as CSSProperties : undefined}>
+        {l && <>
+          <TableTop l={l} w={box.w} h={box.h} />
+          <div className="pot" style={{ left: l.pot.x, top: l.pot.y, width: l.pot.w, height: l.pot.h }}>
+            {!(over && settled) && <>
+              <div className="pot-area" ref={pot}><Pile pot={hand.pot} ante={hand.ante} w={l.pot.w} h={l.pot.h * 0.7} size={Math.max(18, l.cw * 0.95)} /></div>
+              <p><span>底池</span><strong><Num v={hand.pot} /></strong><span>单注 {hand.unit}</span></p>
+            </>}
+          </div>
+          {l.spots.map((p, k) => {
+            const s = rivals[k]!, lab = labels[s.i], target = menu === "compare" && !!legal?.compareTargets.includes(s.i);
+            const thinking = !over && hand.thinking.includes(s.i), dead = s.status === "folded" || s.status === "lost";
+            const won = over && hand.result!.winners.includes(s.i);
+            const held = s.looked && !over && !s.cards && !dead, at = held ? p.hand : p.felt;
+            const pick = target ? () => act("compare", { target: s.i }) : undefined;
+            const cls = `${hand.turn === s.i ? "turn" : ""} ${dead ? "dead" : ""} ${target ? "target" : ""} ${won ? "won" : ""}`;
+            return (
+              <div key={s.key} className={`seat side-${p.side} ${cls}`} style={{ "--ac": s.color } as CSSProperties}>
+                <div className="s-box" style={{ left: p.seat.x, top: p.seat.y, width: p.seat.w, height: p.seat.h }}
+                  role={target ? "button" : undefined} tabIndex={target ? 0 : undefined} aria-label={target ? `和${s.name}比牌` : undefined} onClick={pick} onKeyDown={pick && ((e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } })}>
+                  <Bust avatar={s.avatar} name={s.name} />
+                  {thinking && <span className="think" aria-label="思考中"><i /><i /><i />{hand.turn === s.i && <Seconds key={hand.seq} />}</span>}
+                </div>
+                <div className="plate" ref={(el) => { seatEls.current[s.i] = el; }} style={{ left: p.seat.x, top: p.seat.y + p.seat.h - l.ph }}>
+                  <StateMark key={stateOf(s, won)} k={stateOf(s, won)} />
+                  <span className="pl-t"><b>{s.name}</b><i><Num v={s.chips} /></i></span>
+                  {hand.dealer === s.i && <i className="dealer">庄</i>}
+                  {!over && !dead && lab && lab.type !== "look" && <span key={lab.id} className={`tag t-${lab.type}`}>{lab.text}</span>}
+                </div>
+                <div className={`s-cards ${held ? "held" : "flat"} ${s.cards ? "open" : ""} ${dead && !s.cards ? "muck" : ""}`} key={`c${hand.no}`}
+                  style={{ left: at.x, top: at.y, "--r": `${p.felt.r}deg`, "--dx": `${l.pot.x + l.pot.w / 2 - at.x}px`, "--dy": `${l.pot.y + l.pot.h / 2 - at.y}px` } as CSSProperties}>
+                  {[0, 1, 2].map((x) => <PlayingCard key={x} card={s.cards?.[x] ?? null} style={{ "--k": x, "--delay": `${(s.i + x * seats.length) * 70}ms`, "--flip": `${x * 130}ms` } as CSSProperties} />)}
+                  {over && <span className={`tag ${won ? "t-win" : "t-show"}`}>{hand.result!.desc[s.i]}</span>}
+                </div>
+                {!over && !dead && <span className="s-bet" style={{ left: p.bet.x, top: p.bet.y }}><i className="chip"><b /></i>{s.bet}</span>}
+                {bubbles[s.i] && (l.wide || !over) && <p key={bubbles[s.i]!.id} className={`bubble tail-${p.bubble.tail}`} style={{ left: p.bubble.x, top: p.bubble.y, width: p.bubble.w, height: p.bubble.h, "--at": `${p.bubble.at}px`, "--fs": `${sayFont(bubbles[s.i]!.text, p.bubble.w, l.font)}px` } as CSSProperties}><span>{bubbles[s.i]!.text}</span></p>}
               </div>
-              <div className="seat-cards" key={`c${hand.no}`}>
-                {[0, 1, 2].map((x) => <PlayingCard key={x} card={s.cards?.[x] ?? null} className="sm" style={{ "--k": x, "--delay": `${(s.i + x * seats.length) * 70}ms`, "--flip": `${x * 130}ms` } as CSSProperties} />)}
-                {s.looked && !over && !dead && <em>已看</em>}
-              </div>
-              <div className="seat-name"><b>{s.name}</b><span><Num v={s.chips} /></span></div>
-              {over ? <span className={`tag ${hand.result!.winners.includes(s.i) ? "t-win" : "t-show"}`}>{hand.result!.desc[s.i]}</span>
-                : s.status === "lost" ? <span className="tag t-fold">出局</span> : s.status === "folded" ? <span className="tag t-fold">弃牌</span>
-                : lab && <span key={lab.id} className={`tag t-${lab.type}`}>{lab.text}</span>}
-              {bubbles[s.i] && <p key={bubbles[s.i]!.id} className="bubble">{bubbles[s.i]!.text}</p>}
-            </div>
-          );
-        })}
+            );
+          })}
+        </>}
       </div>
 
-      <section className={`dock ${myTurn ? "on" : ""} ${over && hand.result!.winners.includes(0) ? "won" : ""}`}>
+      <section className={`dock ${myTurn ? "on" : ""} ${iWon ? "won" : ""}`}>
         <div className="me-row">
           <div className="me-id">
-            <span className="me-name"><b>{me.name}</b>{hand.dealer === 0 && <i className="dealer">庄</i>}</span>
-            <strong><Num v={me.chips} /></strong>
-            <small>本局已下 {me.bet}</small>
+            <StateMark key={stateOf(me, iWon)} k={stateOf(me, iWon)} />
+            <div><span className="me-name"><b>{me.name}</b>{hand.dealer === 0 && <i className="dealer">庄</i>}</span>
+              <strong><Num v={me.chips} /></strong>
+              <small>已下 {me.bet}</small></div>
           </div>
-          <div className={`me-cards ${me.status === "folded" || me.status === "lost" ? "dead" : ""}`} key={`m${hand.no}`} ref={(el) => { seatEls.current[0] = el; }}>
+          <div className={`me-cards ${me.looked || over ? "up" : "flat"} ${me.status === "folded" || me.status === "lost" ? "dead" : ""}`} key={`m${hand.no}`} ref={(el) => { seatEls.current[0] = el; }}>
             {[0, 1, 2].map((x) => x === 2 && canPeel
               ? <Peel key="p" card={me.cards![2]!} onOpen={reveal} />
-              : <PlayingCard key={x} card={me.cards?.[x] ?? null} className="lg" style={{ "--k": x, "--delay": `${x * seats.length * 70}ms`, "--flip": `${x * 160}ms` } as CSSProperties} />)}
+              : <PlayingCard key={x} rich card={me.cards?.[x] ?? null} className="lg" style={{ "--k": x, "--delay": `${x * seats.length * 70}ms`, "--flip": `${x * 160}ms` } as CSSProperties} />)}
           </div>
           <div className="me-hint">
             {me.cards && peeled ? <><b>{describe(me.cards)}</b>{!over && <span>单挑胜率 {Math.round(equity(me.cards) * 100)}%</span>}
               {over && <span className={hand.result!.delta[0]! >= 0 ? "up" : "down"}>{hand.result!.delta[0]! > 0 ? "+" : ""}{hand.result!.delta[0]}</span>}</>
-              : canPeel ? <span>搓开看看</span> : me.status === "active" ? <><b className="blind">闷牌中</b><span>下注半价</span></> : null}
+              : canPeel ? <span>搓开看看</span> : me.status === "active" ? <span>闷牌下注半价</span> : null}
           </div>
         </div>
 
@@ -328,8 +344,7 @@ export function Table({ initial, onLeave }: { initial: GameView; onLeave: () => 
             <p className="wait">{me.status === "allin" ? "已全下，等开牌" : "这局你已离场"}</p>
             <button className="z-btn line" disabled={busy} onClick={fast}>直接看结果</button>
           </> : menu === "raise" && legal ? <>
-            <button className="z-btn line slim" onClick={() => setMenu(null)}>取消</button>
-            {legal.raises.map((r) => <button key={r.to} className="z-btn gold two" onClick={() => act("raise", { to: r.to })}><b>加到 {r.to}</b><small>付 {r.cost}</small></button>)}
+            <RaiseBox legal={legal} ante={hand.ante} rate={me.looked ? 2 : 1} onCancel={() => setMenu(null)} onRaise={(to) => act("raise", { to })} />
           </> : menu === "compare" ? <>
             <p className="wait">点一位对手比牌，付 {legal?.callCost}</p>
             <button className="z-btn line slim" onClick={() => setMenu(null)}>取消</button>
@@ -376,6 +391,29 @@ function Seconds() {
   return n >= 3 ? <b className="num">{n}</b> : null;
 }
 
+// 加注：点快捷数额，或者自己填
+function RaiseBox({ legal, ante, rate, onCancel, onRaise }: { legal: Legal; ante: number; rate: number; onCancel: () => void; onRaise: (to: number) => void }) {
+  const { raises, raiseMin: min, raiseMax: max } = legal;
+  const [v, setV] = useState(String(raises[0]?.to ?? min));
+  const n = Number(v), ok = v !== "" && n >= min && n <= max;
+  const quick = [...new Set([...raises.map((r) => r.to), max])];
+  const bump = (d: number) => { sfx("tap"); setV(String(Math.min(max, Math.max(min, (n || min) + d)))); };
+  return (
+    <form className="raise" onSubmit={(e) => { e.preventDefault(); if (ok) onRaise(n); }}>
+      <div className="rz-quick">{quick.map((q) => <button type="button" key={q} aria-label={`加到 ${q}`} aria-pressed={n === q} className={n === q ? "on" : ""} onClick={() => { sfx("tap"); setV(String(q)); }}>{q === max && !raises.some((r) => r.to === max) ? `最高 ${q}` : q}</button>)}</div>
+      <div className="rz-row">
+        <button type="button" className="z-btn line" onClick={onCancel}>取消</button>
+        <div className={`rz-in ${ok ? "" : "bad"}`}>
+          <button type="button" aria-label="减少" onClick={() => bump(-ante)}>−</button>
+          <label><input aria-label="加注到" inputMode="numeric" autoComplete="off" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 7))} onFocus={(e) => e.target.select()} /><small>{min}～{max}</small></label>
+          <button type="button" aria-label="增加" onClick={() => bump(ante)}>+</button>
+        </div>
+        <button className="z-btn gold two" disabled={!ok}><b>加注</b><small>付 {ok ? n * rate : "—"}</small></button>
+      </div>
+    </form>
+  );
+}
+
 // 第三张牌可以拖着搓开，也可以点一下直接翻
 function Peel({ card, onOpen }: { card: number; onOpen: () => void }) {
   const [d, setD] = useState({ x: 0, y: 0 });
@@ -390,7 +428,7 @@ function Peel({ card, onOpen }: { card: number; onOpen: () => void }) {
   return (
     <button className="peel" aria-label="搓开最后一张" onPointerDown={(e) => { unlock(); e.currentTarget.setPointerCapture(e.pointerId); from.current = { x: e.clientX, y: e.clientY }; }} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; setD({ x: 0, y: 0 }); }}
       onClick={(e) => { if (e.detail === 0) onOpen(); /* 键盘和读屏触发的点击 */ }}>
-      <PlayingCard card={card} className="lg flat" />
+      <PlayingCard card={card} rich className="lg flat" />
       <span className="pc-back peel-top" style={{ transform: `translate(${d.x}px,${d.y}px) rotate(${d.x * 0.12}deg)`, transition: from.current ? "none" : undefined }} />
     </button>
   );
@@ -399,8 +437,8 @@ function Peel({ card, onOpen }: { card: number; onOpen: () => void }) {
 function VersusView({ v }: { v: Versus }) {
   const side = (s: SeatView, cls: string) => (
     <div className={`vs-side ${cls} ${v.stage ? (v.loser === s.i ? "lost" : "beat") : ""}`} style={{ "--ac": s.color } as CSSProperties}>
-      <Avatar avatar={s.avatar} name={s.name} color={s.color} /><b>{s.name}</b>
-      <div>{[0, 1, 2].map((x) => <PlayingCard key={x} card={v.stage || s.i === 0 ? s.cards?.[x] ?? null : null} className="md" style={{ "--flip": `${x * 110}ms` } as CSSProperties} />)}</div>
+      <Bust avatar={s.avatar} name={s.name} /><b>{s.name}</b>
+      <div>{[0, 1, 2].map((x) => <PlayingCard key={x} card={v.stage || s.i === 0 ? s.cards?.[x] ?? null : null} className="md" rich style={{ "--flip": `${x * 110}ms` } as CSSProperties} />)}</div>
       <span>{v.stage ? (v.loser === s.i ? "出局" : s.cards ? describe(s.cards) : "胜") : ""}</span>
     </div>
   );

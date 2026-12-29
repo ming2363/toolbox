@@ -16,7 +16,8 @@ export type ZjhConfig = {
   thinking: ThinkRule[];
   defaults: { level: LevelKey; chips: number; ante: number; maxRounds: number; picks: string[]; playerName: string };
   options: { chips: number[]; ante: number[]; maxRounds: number[] };
-  multiples: number[];
+  multiples: number[]; // 加注的快捷档位，底注的倍数
+  raiseCap: number; // 单注最高到底注的多少倍
   compareFromRound: number;
   quickTimeoutMs: number; // 关思考快答的时限
   waitMs: number; // 单个请求最多等模型多久，超过就让页面继续轮询
@@ -41,7 +42,8 @@ export const DEFAULT_CONFIG: ZjhConfig = {
   ],
   defaults: { level: "normal", chips: 1000, ante: 10, maxRounds: 10, picks: ["darouhe", "dizhu", "xiaobaizi", "taomei"], playerName: "老板" },
   options: { chips: [500, 1000, 3000, 10000], ante: [5, 10, 20, 50], maxRounds: [6, 10, 15] },
-  multiples: [1, 2, 5, 10],
+  multiples: [2, 5, 10, 20, 50],
+  raiseCap: 100,
   compareFromRound: 2,
   quickTimeoutMs: 9000,
   waitMs: 20000,

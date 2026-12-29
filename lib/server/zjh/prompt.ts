@@ -14,6 +14,7 @@ const COMMON_TIPS = [
   "拿到大牌别急着吓跑所有人，也别一直只跟不加，要让底池长大。",
   "比牌能直接淘汰一个人，胜率明显占优又不想拖时就用，优先挑气势弱的。",
   "偶尔诈唬，但别对着从不弃牌的人诈唬。",
+  "加注数额要有章法：试探加一点，牌好时付底池的三分之一到一整个，只有极大的牌或关键诈唬才往高了加。",
 ];
 
 export function systemPrompt(c: Character, lv: Level): string {
@@ -73,10 +74,11 @@ export function userPrompt(h: Hand, i: number, st: GameState, lv: Level, startCh
   }
   if (lv.lines && st.lines.length) out.push("0号最近亮牌的打法：" + st.lines.join("；"));
 
+  const common = legal.raises.filter((r) => r.to < legal.raiseMax); // 顶格的数不算常用
   const acts = [
     ...(legal.canLook ? ["look（免费看牌，看完再决定）"] : []),
     ...(legal.canCall ? [`call（跟注，付${legal.callCost}）`] : []),
-    ...(legal.raises.length ? [`raise（to 填 ${legal.raises.map((r) => `${r.to}付${r.cost}`).join(" 或 ")}）`] : []),
+    ...(legal.raises.length ? [`raise（to 填 ${legal.raiseMin}～${legal.raiseMax} 的整数，付 to 的 ${me.looked ? 2 : 1} 倍${common.length ? `，常用 ${common.map((r) => `${r.to}付${r.cost}`).join("、")}` : ""}）`] : []),
     ...(legal.compareTargets.length ? [`compare（付${legal.callCost}，target 填 ${legal.compareTargets.join("/")}）`] : []),
     ...(legal.canAllin ? [`allin（全下${me.chips}）`] : []),
     "fold（弃牌）",
@@ -88,7 +90,11 @@ export function userPrompt(h: Hand, i: number, st: GameState, lv: Level, startCh
 // 台词里报出自己真实的牌型或点数时丢弃，避免把底牌说漏
 export function cleanSay(raw: unknown, cards: readonly Card[], looked: boolean): string {
   let s = String(raw ?? "").replace(/[\r\n]+/g, " ").replace(/^["“「\s]+|["”」\s]+$/g, "").trim();
-  if (s.length > 30) s = s.slice(0, 29) + "…";
+  if (s.length > 20) {
+    // 太长就在最后一个标点处收住，收不住再截断
+    const cut = s.slice(0, 20).match(/^.{7,}[，。！？!?~、；…]/)?.[0];
+    s = cut ? cut.replace(/[，、；]$/, "") : [...s].slice(0, 19).join("") + "…";
+  }
   if (!s || !looked) return s;
   const v = evaluate(cards);
   const aliases: Record<string, RegExp> = {

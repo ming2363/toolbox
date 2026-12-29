@@ -84,11 +84,35 @@ describe("下注", () => {
     const h = deal([H.对A, H.对9大, H.单A]);
     const before = JSON.stringify(h);
     expect(() => act(h, 1, { type: "call" })).toThrow();
-    expect(() => act(h, 0, { type: "raise", to: 33 })).toThrow();
+    for (const to of [10, 5, 0, -20, 101, 20.5, NaN, undefined]) expect(() => act(h, 0, { type: "raise", to })).toThrow();
     expect(() => act(h, 0, { type: "compare", target: 1 })).toThrow();
     act(h, 0, { type: "fold" });
     expect(JSON.stringify(h)).toBe(before);
   });
+});
+
+describe("自填加注数额", () => {
+  const wide: Rules = { ...RULES, multiples: [2, 5, 10, 20, 50], cap: 1000 };
+  it("范围内任意整数都能加，看过牌的付两倍，后面的人按新单注跟", () => {
+    let h = deal([H.对A, H.对9大, H.单A], undefined, wide);
+    expect(legalActions(h, 0)).toMatchObject({ raiseMin: 11, raiseMax: 990 });
+    h = act(h, 0, { type: "look" });
+    expect(legalActions(h, 0)).toMatchObject({ raiseMin: 11, raiseMax: 495 });
+    h = act(h, 0, { type: "raise", to: 137 });
+    expect(h.seats[0]!.bet).toBe(10 + 274);
+    expect(legalActions(h, 1)).toMatchObject({ callCost: 137, raiseMin: 138 });
+  });
+  it("不超过单注上限；筹码加不动时没有加注选项", () => {
+    const rich = deal([H.对A, H.对9大], [9000, 9000], wide);
+    expect(legalActions(rich, 0).raiseMax).toBe(1000);
+    const h = act(rich, 0, { type: "raise", to: 1000 });
+    expect(legalActions(h, 1)).toMatchObject({ raises: [], raiseMin: 0, raiseMax: 0 });
+  });
+  it("够不着快捷档但还能加时，给出最高能加的数", () => {
+    const h = deal([H.对A, H.对9大], [25, 1000], wide);
+    expect(legalActions(h, 0).raises).toEqual([{ to: 15, cost: 15 }]);
+  });
+  it("没有单注上限的老牌局按最大档位封顶", () => expect(legalActions(deal([H.对A, H.对9大]), 0).raiseMax).toBe(100));
 });
 
 describe("结束和分池", () => {
@@ -162,7 +186,7 @@ describe("结束和分池", () => {
       const n = 2 + int(8);
       const start = Array.from({ length: n }, () => 10 + int(g % 3 ? 1500 : 120));
       const sum = start.reduce((a, b) => a + b, 0);
-      let h = startHand(start.map((chips, i) => ({ key: `p${i}`, name: `p${i}`, human: false, chips })), RULES, int(n), shuffle(int), g);
+      let h = startHand(start.map((chips, i) => ({ key: `p${i}`, name: `p${i}`, human: false, chips })), g % 2 ? RULES : { ...RULES, multiples: [2, 5, 10, 20, 50], cap: 1000 }, int(n), shuffle(int), g);
       for (let steps = 0; !h.result; steps++) {
         if (steps > 600) throw new Error("牌局没有结束");
         h = act(h, h.turn, pick(h, r));
@@ -178,7 +202,7 @@ describe("结束和分池", () => {
       const l = legalActions(h, h.turn);
       const options: ReturnType<typeof ruleAction>[] = [{ type: "fold" }, ...(l.canLook ? [{ type: "look" as const }] : []),
         ...(l.canCall ? Array(3).fill({ type: "call" }) : Array(2).fill({ type: "allin" })),
-        ...l.raises.map((x) => ({ type: "raise" as const, to: x.to })), ...l.compareTargets.map((target) => ({ type: "compare" as const, target }))];
+        ...(l.raiseMax ? [{ type: "raise" as const, to: l.raiseMin + Math.floor(r() ** 3 * (l.raiseMax - l.raiseMin + 1)) }] : []), ...l.compareTargets.map((target) => ({ type: "compare" as const, target }))];
       return options[Math.floor(r() * options.length)]!;
     });
   }, 30_000);

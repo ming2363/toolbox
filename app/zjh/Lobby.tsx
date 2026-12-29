@@ -4,7 +4,7 @@ import { HAND_TYPES } from "@/lib/zjh/cards";
 import type { LevelKey } from "@/lib/zjh/config";
 import type { GameView } from "@/lib/zjh/view";
 import { api, type Setup } from "./api";
-import { Avatar, Ic } from "./parts";
+import { Avatar, Bust, Ic } from "./parts";
 import { CharactersSheet, RulesSheet } from "./Sheets";
 import { sfx, unlock } from "./sound";
 
@@ -65,7 +65,6 @@ export function Lobby({ setup, onSetup, onEnter }: { setup: Setup; onSetup: (s: 
 
   return (
     <div className="zjh lobby">
-      <div className="lb-hero" />
       <nav className="lb-nav">
         <a className="z-ic" href="/" aria-label="返回百宝箱"><Ic n="back" /></a>
         <span />
@@ -73,7 +72,7 @@ export function Lobby({ setup, onSetup, onEnter }: { setup: Setup; onSetup: (s: 
         <button className="z-ic" aria-label="玩法规则" onClick={() => setSheet("rules")}><Ic n="help" /></button>
       </nav>
       <main className="lb-main">
-        <header className="lb-title"><h1>炸金花</h1><p>一张桌子，八种性格，看谁先绷不住</p></header>
+        <header className="lb-title"><h1>炸金花</h1><p>{picks.length ? `${roster.filter((c) => picks.includes(c.code)).map((c) => c.name).join("、")}在等你` : "今晚跟谁打"}</p></header>
 
         <section className="lb-panel">
           <div className="lb-h"><h2>挑对手</h2><span>{picks.length} 位上桌</span>
@@ -86,9 +85,8 @@ export function Lobby({ setup, onSetup, onEnter }: { setup: Setup; onSetup: (s: 
               return (
                 <div key={c.code} className={`lb-c ${on ? "on" : ""}`} style={{ "--ac": c.color } as CSSProperties}>
                   <button className="lb-pick" aria-pressed={on} onClick={() => toggle(c.code)}>
-                    <Avatar avatar={c.avatar} name={c.name} color={c.color} />
-                    <b>{c.name}</b><small>{c.tagline}</small>
-                    {c.model && <em>{c.model}</em>}
+                    <Bust avatar={c.avatar} name={c.name} />
+                    <span><b>{c.name}</b><small>{c.tagline}</small>{c.model && <em>{c.model}</em>}</span>
                   </button>
                   {on && <button className={`lb-lv lv-${lv?.key}`} aria-label={`${c.name}的难度：${lv?.label}`} onClick={() => cycle(c.code)}>{lv?.label}</button>}
                 </div>

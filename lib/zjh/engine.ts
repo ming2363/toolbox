@@ -12,7 +12,8 @@ export type Seat = {
   status: SeatStatus;
   cards: Card[];
 };
-export type Rules = { ante: number; multiples: number[]; maxRounds: number; compareFromRound: number };
+export type Rules = { ante: number; multiples: number[]; cap?: number; // cap：单注上限，老牌局没有这一项时取最大档位
+  maxRounds: number; compareFromRound: number };
 export type ActionType = "look" | "fold" | "call" | "raise" | "compare" | "allin";
 export type Action = { type: ActionType; to?: number; target?: number };
 export type LogEntry = {
@@ -53,21 +54,26 @@ export function startHand(entrants: Entrant[], rules: Rules, dealer: number, dec
 
 export type Legal = {
   canLook: boolean; callCost: number; canCall: boolean; canAllin: boolean;
-  raises: { to: number; cost: number }[]; compareTargets: number[];
+  raises: { to: number; cost: number }[]; raiseMin: number; raiseMax: number; // 快捷档位，以及可以自填的范围（0 表示不能加）
+  compareTargets: number[];
 };
 
 export function legalActions(h: Hand, i: number): Legal {
   const s = h.seats[i]!;
-  const none: Legal = { canLook: false, callCost: 0, canCall: false, canAllin: false, raises: [], compareTargets: [] };
+  const none: Legal = { canLook: false, callCost: 0, canCall: false, canAllin: false, raises: [], raiseMin: 0, raiseMax: 0, compareTargets: [] };
   if (h.result || h.turn !== i || s.status !== "active") return none;
   const callCost = payFor(s, h.unit);
   const canCall = s.chips >= callCost;
-  const raises = h.rules.multiples.map((m) => m * h.rules.ante).filter((to) => to > h.unit)
-    .map((to) => ({ to, cost: payFor(s, to) })).filter((r) => s.chips >= r.cost);
+  const steps = h.rules.multiples.map((m) => Math.floor(m * h.rules.ante));
+  const top = Math.min(Math.floor(h.rules.cap ?? Math.max(...steps)), Math.floor(s.chips / payFor(s, 1)));
+  const canRaise = top > h.unit;
+  const quick = steps.filter((to) => to > h.unit && to <= top);
+  const raises = (quick.length || !canRaise ? quick : [top]).map((to) => ({ to, cost: payFor(s, to) }));
   const headsUp = contenders(h).length === 2;
   const compareOk = h.round >= h.rules.compareFromRound && canCall && (s.looked || headsUp);
   return {
     canLook: !s.looked, callCost, canCall, canAllin: !canCall, raises,
+    raiseMin: canRaise ? h.unit + 1 : 0, raiseMax: canRaise ? top : 0,
     compareTargets: compareOk ? actives(h).filter((x) => x !== i) : [],
   };
 }
@@ -101,11 +107,12 @@ export function act(prev: Hand, i: number, a: Action, extra: Extra = {}): Hand {
       log(legal.callCost);
       break;
     case "raise": {
-      const r = legal.raises.find((x) => x.to === a.to);
-      if (!r) throw new RuleError("不能加到这个数");
-      h.unit = r.to;
-      pay(r.cost);
-      log(r.cost);
+      const to = a.to;
+      if (to === undefined || !Number.isInteger(to) || !legal.raiseMax || to < legal.raiseMin || to > legal.raiseMax) throw new RuleError("不能加到这个数");
+      const cost = payFor(s, to);
+      h.unit = to;
+      pay(cost);
+      log(cost);
       break;
     }
     case "allin": {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import type { GameView } from "@/lib/zjh/view";
 import { api, type Setup } from "./api";
 import { Lobby } from "./Lobby";
+import { chipStyle } from "./scene";
 import { Table } from "./Table";
 
 export function ZjhApp() {
@@ -18,7 +19,7 @@ export function ZjhApp() {
   if (setup) return <Lobby setup={setup} onSetup={setSetup} onEnter={setGame} />;
   return (
     <div className="zjh z-load">
-      {error ? <><p>{error}</p><button className="z-btn gold" onClick={load}>重新加载</button></> : <i className="fly-chip spin" style={{ "--c": "#C4161C" } as CSSProperties} />}
+      {error ? <><p>{error}</p><button className="z-btn gold" onClick={load}>重新加载</button></> : <i className="chip spin" style={{ ...chipStyle(1), "--s": "44px" } as CSSProperties}><b /></i>}
     </div>
   );
 }

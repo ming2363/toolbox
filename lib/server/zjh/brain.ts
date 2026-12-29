@@ -197,8 +197,8 @@ export function applyDecision(h0: Hand, d: Decision | null): Hand {
     type = "call";
   }
   if (type === "raise" && legal.raises.length) {
-    const want = c.to ?? legal.raises[0]!.to;
-    const to = [...legal.raises].sort((a, b) => Math.abs(a.to - want) - Math.abs(b.to - want))[0]!.to;
+    // 数额在范围内就照它说的加；没给数，或已经被别人抬过去了，就加到下一档，但最多翻倍，免得没想梭哈却顶到最高
+    const to = c.to === undefined || c.to < legal.raiseMin ? Math.min(legal.raises[0]!.to, h.unit * 2) : Math.min(c.to, legal.raiseMax);
     return act(h, i, { type, to }, extra);
   }
   return act(h, i, { type: "call" }, extra);

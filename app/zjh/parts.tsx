@@ -1,29 +1,26 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { rankLabel, rankOf, suitOf } from "@/lib/zjh/cards";
+import { RichFace, SUIT_PATHS } from "./cardface";
 
-const SUIT = [
-  <path key="s" d="M12 2C9 6.6 3.4 9.6 3.4 14.2a4.4 4.4 0 0 0 7.5 3.1c-.2 1.9-.9 3.4-2.4 4.7h7c-1.5-1.3-2.2-2.8-2.4-4.7a4.4 4.4 0 0 0 7.5-3.1C20.6 9.6 15 6.6 12 2z" />,
-  <path key="h" d="M12 21.5C6.8 17 2.3 13.2 2.3 8.5A5 5 0 0 1 12 6.2a5 5 0 0 1 9.7 2.3c0 4.7-4.5 8.5-9.7 13z" />,
-  <g key="c"><circle cx="12" cy="6.8" r="4.7" /><circle cx="6.7" cy="13.6" r="4.7" /><circle cx="17.3" cy="13.6" r="4.7" /><path d="M11 12h2c0 4.6.8 7.6 2.7 10H8.3c1.9-2.4 2.7-5.4 2.7-10z" /></g>,
-  <path key="d" d="M12 1.8 19.8 12 12 22.2 4.2 12z" />,
-];
-export const Suit = ({ s }: { s: number }) => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>{SUIT[s]}</svg>;
+export const Suit = ({ s }: { s: number }) => <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={SUIT_PATHS[s]} /></svg>;
 
-export function PlayingCard({ card, className = "", style }: { card: number | null; className?: string; style?: CSSProperties }) {
+// rich：大尺寸时画成真牌的样子，小尺寸只留大号点数和花色
+export function PlayingCard({ card, className = "", style, rich }: { card: number | null; className?: string; style?: CSSProperties; rich?: boolean }) {
   const red = card !== null && suitOf(card) % 2 === 1;
   return (
     <span className={`pc ${card !== null ? "is-up" : ""} ${className}`} style={style}>
       <span className="pc-in">
         <span className="pc-back" />
         <span className={`pc-face ${red ? "red" : ""}`}>
-          {card !== null && <><b>{rankLabel(rankOf(card))}</b><i><Suit s={suitOf(card)} /></i><em><Suit s={suitOf(card)} /></em></>}
+          {card !== null && (rich ? <RichFace card={card} /> : <><b>{rankLabel(rankOf(card))}</b><em><Suit s={suitOf(card)} /></em></>)}
         </span>
       </span>
     </span>
   );
 }
 
+// 圆形小头像，用在列表里
 export function Avatar({ avatar, name, color, className = "" }: { avatar: string | null; name: string; color: string; className?: string }) {
   return (
     <span className={`av ${className}`} style={{ "--ac": color } as CSSProperties}>
@@ -31,6 +28,15 @@ export function Avatar({ avatar, name, color, className = "" }: { avatar: string
     </span>
   );
 }
+// 半身像，坐在牌桌边
+export function Bust({ avatar, name }: { avatar: string | null; name: string }) {
+  return avatar ? <img className="bust" src={`/zjh/${avatar}.webp`} alt="" draggable={false} /> : <span className="bust me"><b>{name.slice(0, 1)}</b></span>;
+}
+
+const STATES = { blind: "闷牌", looked: "看牌", allin: "全下", folded: "弃牌", lost: "出局", won: "赢家" };
+export type StateKey = keyof typeof STATES;
+export const stateOf = (s: { looked: boolean; status: string }, won = false): StateKey => (won ? "won" : s.status === "active" ? (s.looked ? "looked" : "blind") : (s.status as StateKey));
+export const StateMark = ({ k }: { k: StateKey }) => <span className={`mark k-${k}`}>{STATES[k]}</span>;
 
 // 数字滚动
 export function Num({ v }: { v: number }) {

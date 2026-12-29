@@ -247,9 +247,15 @@ describe("思考结论落地", () => {
   });
   it("不合法的动作换成最接近的合法动作", () => {
     expect(applyDecision(h, d({ action: "compare", target: 2 })).log.at(-1)!.type).toBe("call");
-    expect(applyDecision(h, d({ action: "raise", to: 70 })).unit).toBe(50);
+    expect(applyDecision(h, d({ action: "raise", to: 9999 })).unit).toBe(100);
+    expect(applyDecision(h, d({ action: "raise", to: 3 })).unit).toBe(20);
     expect(applyDecision(h, d({ action: "allin" })).unit).toBe(20);
   });
+  it("单注已高过所有快捷档时，没给准数只加一倍，不会顶到最高", () => {
+    const up = { ...h, unit: 60, rules: { ...rules, multiples: [2, 5], cap: 1000 } };
+    expect(applyDecision(up, d({ action: "raise", to: 40, ifRaised: "raise" }, 60)).unit).toBe(120);
+  });
+  it("对手也能自己定加注数额", () => expect(applyDecision(h, d({ action: "raise", to: 37 })).unit).toBe(37));
   it("一起思考的名单到真人为止", () => {
     expect(upcoming(h).map((x) => x.seat)).toEqual([1, 2]);
     const folded = { ...h, seats: h.seats.map((s, i) => (i === 0 ? { ...s, status: "folded" as const } : s)) };
@@ -263,6 +269,10 @@ describe("台词和配置", () => {
     for (const bad of ["对子9，先跟一手", "我有一对，怕不怕", "老K在手", "单9也敢跟", "两个9等你", "我拿99呢"]) expect(cleanSay(bad, pair9, true)).toBe("");
     for (const ok of ["跟一手看看", "我可是豹子哦", "加到90，怕了吧", "两三个回合见"]) expect(cleanSay(ok, pair9, true)).toBe(ok);
     expect(cleanSay("对子9", pair9, false)).toBe("对子9");
+  });
+  it("太长的台词在标点处收住，最多 20 个字", () => {
+    expect(cleanSay("先闷一手跟到底，攒够底池好开饭，大家都别急着走啊", pair9, false)).toBe("先闷一手跟到底，攒够底池好开饭");
+    expect(cleanSay("一二三四五六七八九十一二三四五六七八九十一二三", pair9, false)).toHaveLength(20);
   });
   it("各家模型用各自的思考参数，配置可以局部覆盖", () => {
     expect(thinkingParams(DEFAULT_CONFIG, "doubao-seed-2-1-lite-260915", "off")).toEqual({ thinking: { type: "disabled" } });
