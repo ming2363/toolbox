@@ -45,8 +45,10 @@ flowchart LR
     Nginx -->|"/"| TB["🧰 toolbox<br/>登录 · 首页 · 后台 · AI 网关"]
     Nginx -->|"/health/"| HA["🏥 health-assistant"]
     Nginx -->|"/fate/"| FA["🔮 fate-ai"]
+    Nginx -->|"/zjh/"| GF["🃏 golden-flower-ai"]
     HA -->|"内网：校验会话 / 调用 AI"| TB
     FA -->|"内网：校验会话 / 调用 AI"| TB
+    GF -->|"内网：校验会话 / 调用 AI"| TB
     TB -->|"OpenAI 兼容<br/>虚拟 Key"| NA["new-api<br/>真实 Key · 渠道"]
     NA --> LLM["百炼等平台<br/>文字 · 看图 · 向量"]
     TB -->|"直连"| ASR["豆包语音识别"]

@@ -1,6 +1,6 @@
 # 部署说明
 
-三个服务跑在同一台服务器，Nginx 按路径转发到同一域名，登录 Cookie 共享。配置模板见 `deploy/nginx.conf.example`，`proxy_params` 需包含 Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto、X-Forwarded-Host。其中 `X-Real-IP` 必须写成 `proxy_set_header X-Real-IP $remote_addr;`：登录按 IP 锁定读的是这个头，`X-Forwarded-For` 的第一段由客户端控制，不能当作真实地址。域名、服务器与备案在部署前另行确定。
+四个应用跑在同一台服务器，Nginx 按路径转发到同一域名，登录 Cookie 共享。配置模板见 `deploy/nginx.conf.example`，`proxy_params` 需包含 Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto、X-Forwarded-Host。其中 `X-Real-IP` 必须写成 `proxy_set_header X-Real-IP $remote_addr;`：登录按 IP 锁定读的是这个头，`X-Forwarded-For` 的第一段由客户端控制，不能当作真实地址。域名、服务器与备案在部署前另行确定。
 
 ## 服务与启动命令
 
@@ -9,6 +9,7 @@
 | 百宝箱 | toolbox | 3000 | `pnpm build && pnpm start` |
 | 健康小助手 | health-assistant | 3001 | `pnpm build && pnpm start` |
 | 知命 | fate-ai | 3002 | `pnpm build && pnpm start` |
+| 炸金花 | golden-flower-ai | 3005 | `pnpm migrate && pnpm build && pnpm start` |
 | 知命报告 Worker | fate-ai | 无 | systemd，单元文件沿用 fate-ai 的 `ops/fate-worker.service` |
 
 ## 环境变量
@@ -18,7 +19,7 @@
 - `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_DATABASE=toolbox`
 - `TB_MASTER_KEY`：32 字节十六进制，用于加密模型 API Key，生成方式见 `.env.example`
 - `COOKIE_SECURE=true`
-- 不设置 `HEALTH_DEV_ORIGIN`、`FATE_DEV_ORIGIN`
+- 不设置 `HEALTH_DEV_ORIGIN`、`FATE_DEV_ORIGIN`、`ZJH_DEV_ORIGIN`
 
 健康小助手 `.env`：
 
@@ -27,6 +28,12 @@
 - `TOOLBOX_APP_CODE=health`、`TOOLBOX_APP_SECRET`：在百宝箱后台重置凭证后填入
 - `UPLOAD_DIR=./data/uploads`
 - `COOKIE_SECURE=true`
+
+炸金花 `.env`：
+
+- `MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_USER`、`MYSQL_PASSWORD`、`MYSQL_DATABASE=golden_flower`
+- `NEXT_PUBLIC_BASE_PATH=/zjh`：构建时生效
+- `TOOLBOX_INTERNAL_URL=http://127.0.0.1:3000`、`TOOLBOX_APP_CODE=zjh`、`TOOLBOX_APP_SECRET`
 
 知命 `.env`：
 

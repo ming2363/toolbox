@@ -22,6 +22,7 @@
 | `https://域名/` | toolbox | 登录、首页、管理后台、AI 网关 |
 | `https://域名/health/` | health-assistant | 健康小助手（Next.js `basePath: '/health'`） |
 | `https://域名/fate/` | fate-ai | 知命（第三期接入） |
+| `https://域名/zjh/` | golden-flower-ai | 炸金花（2026-12-29 拆成独立仓库） |
 
 选择同域名按路径而不是子域名的原因：iPhone 上「添加到主屏幕」的网页应用打开其他域名时会弹出浏览器浮层，且登录 Cookie 与 Safari 分开；同域名下各应用都在同一个桌面应用窗口里，登录 Cookie 天然共享。
 
@@ -87,6 +88,11 @@ POST /api/internal/ai/chat
   "messages": [...],                      // OpenAI chat 格式，图片用 data URL
   "responseFormat": "json" | "text",
   "maxTokens": 2000,
+  "temperature": 0.9,                     // 可选
+  "timeoutMs": 9000,                      // 可选，单次时限 1～120 秒，仅非流式
+  "strictModel": false,                   // 可选，为 true 时只用 model 指定的模型，出错不换；必须带 model，仅非流式
+  "webSearch": true,                      // 可选，为 false 时不挂联网搜索，仅非流式
+  "extra": { "enable_thinking": false },  // 可选，还有 thinking_budget、reasoning_effort、thinking
   "stream": false
 }
 响应：{ "content": "...", "model": "qwen3.7-plus", "usage": { "inputTokens": 1200, "outputTokens": 300 } }   // model 为实际用的模型（可能是自动换后的）
