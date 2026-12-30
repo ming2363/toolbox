@@ -1,6 +1,6 @@
 # 部署说明
 
-四个应用跑在同一台服务器，Nginx 按路径转发到同一域名，登录 Cookie 共享。配置模板见 `deploy/nginx.conf.example`，`proxy_params` 需包含 Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto、X-Forwarded-Host。其中 `X-Real-IP` 必须写成 `proxy_set_header X-Real-IP $remote_addr;`：登录按 IP 锁定读的是这个头，`X-Forwarded-For` 的第一段由客户端控制，不能当作真实地址。域名、服务器与备案在部署前另行确定。
+五个应用跑在同一台服务器，Nginx 按路径转发到同一域名，登录 Cookie 共享。配置模板见 `deploy/nginx.conf.example`，`proxy_params` 需包含 Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto、X-Forwarded-Host。其中 `X-Real-IP` 必须写成 `proxy_set_header X-Real-IP $remote_addr;`：登录按 IP 锁定读的是这个头，`X-Forwarded-For` 的第一段由客户端控制，不能当作真实地址。域名、服务器与备案在部署前另行确定。
 
 ## 服务与启动命令
 
@@ -10,6 +10,7 @@
 | 健康小助手 | health-assistant | 3001 | `pnpm build && pnpm start` |
 | 知命 | fate-ai | 3002 | `pnpm build && pnpm start` |
 | 炸金花 | golden-flower-ai | 3005 | `pnpm migrate && pnpm build && pnpm start` |
+| PMP 练题 | pmp-practice | 3006 | `pnpm migrate && pnpm questions && pnpm build && pnpm start` |
 | 知命报告 Worker | fate-ai | 无 | systemd，单元文件沿用 fate-ai 的 `ops/fate-worker.service` |
 
 ## 环境变量

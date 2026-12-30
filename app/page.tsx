@@ -12,7 +12,7 @@ type AppMeta = {
   badge: string;
   summary: string;
   cta: string;
-  theme: "health" | "fate" | "mbti" | "horoscope" | "zjh" | "default";
+  theme: "health" | "fate" | "mbti" | "horoscope" | "zjh" | "pmp" | "default";
   illus: string;
   shortcuts: Array<{ label: string; href?: string }>;
 };
@@ -68,6 +68,17 @@ const APP_META: Record<string, AppMeta> = {
     theme: "zjh",
     illus: "/illus/entry-zjh.svg",
     shortcuts: [{ label: "开一桌", href: "/zjh" }],
+  },
+  pmp: {
+    badge: "备考练题",
+    summary: "章节练题、错题按时复习、仿真模考，看清强项和弱项。",
+    cta: "开始练题",
+    theme: "pmp",
+    illus: "/illus/entry-pmp.svg",
+    shortcuts: [
+      { label: "练题", href: "/pmp/practice" },
+      { label: "错题本", href: "/pmp/wrong" },
+    ],
   },
   feedback: {
     badge: "共建想法",

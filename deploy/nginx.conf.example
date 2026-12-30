@@ -10,6 +10,8 @@ server {
   location /fate/   { proxy_pass http://127.0.0.1:3002; include proxy_params; proxy_buffering off; proxy_read_timeout 300s; }
   location /zjh/    { proxy_pass http://127.0.0.1:3005; include proxy_params; proxy_read_timeout 60s; }
   location = /zjh   { proxy_pass http://127.0.0.1:3005; include proxy_params; }
+  location /pmp/    { proxy_pass http://127.0.0.1:3006; include proxy_params; proxy_read_timeout 60s; }
+  location = /pmp   { proxy_pass http://127.0.0.1:3006; include proxy_params; }
   location /        { proxy_pass http://127.0.0.1:3000; include proxy_params; proxy_buffering off; proxy_read_timeout 180s; }
 }
 # proxy_params 需包含：Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto、X-Forwarded-Host
