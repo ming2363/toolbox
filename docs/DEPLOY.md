@@ -129,3 +129,9 @@ server {
 - 三个应用的 MySQL 库和 `newapi` 库：每日全量备份，保留异机副本（`newapi` 库里有真实 Key，备份文件只放在自己能访问的地方）
 - `health-assistant/data/uploads`：与数据库备份同周期，恢复时与数据库一起恢复
 - 知命 `.data/mbti` 为缓存，丢失后自动重建，不需要备份
+
+## 发版记录
+
+| 时间 | 服务 | 版本 | 提交 | 改动 | 方式 | 结果 |
+|---|---|---|---|---|---|---|
+| 2026-12-30 | toolbox | 74a0f61 → 7dd23ce | 7dd23ce | 首页新增 PMP 练题入口；应用表登记 `pmp`（仅管理员可见） | git archive + docker compose；回滚用镜像 `toolbox:before-pmp`、代码 `src.before-pmp` | 已上线，登录后验收通过 |
